@@ -377,13 +377,17 @@ export async function planConIa(d: DatosRuta): Promise<PlanRuta> {
   let r = (await pedirJson(mensajes, { maxTokens: 2500, temperatura: 0.4 })) as RespuestaIa;
   let problemas = verificarRespuesta(r, d, fechas.length);
   if (problemas.length) {
+    console.warn(`[RUTA] la IA no pasó la verificación; se le pide corregir (segunda llamada): ${problemas.join(" ")}`);
     r = (await pedirJson(
       [...mensajes, { role: "assistant", content: JSON.stringify(r) }, { role: "user", content: `${problemas.join(" ")} Corrige y responde solo el json.` }],
       { maxTokens: 2500, temperatura: 0.2 },
     )) as RespuestaIa;
     problemas = verificarRespuesta(r, d, fechas.length);
   }
-  if (problemas.length) return { ...planPorReglas(d), aviso: "La IA no pasó la verificación; se muestra el plan por reglas." };
+  if (problemas.length) {
+    console.warn(`[RUTA] la IA no pasó la verificación tras corregir; se usa el plan por reglas: ${problemas.join(" ")}`);
+    return { ...planPorReglas(d), aviso: "La IA no pasó la verificación; se muestra el plan por reglas." };
+  }
   return planDeIa(r, d, fechas, cierres);
 }
 

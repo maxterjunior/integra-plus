@@ -26,7 +26,11 @@ const MODELO = Bun.env.LLM_MODEL ?? "deepseek-chat";
 const CLAVE = Bun.env.LLM_API_KEY;
 // Piso de max_tokens para cualquier llamada: los modelos que razonan antes de responder (p. ej. Claude Opus
 // vía devlum) gastan cientos de tokens que cuentan dentro del límite; con 1.200 el json salía vacío o cortado.
-const MAX_TOKENS = Number(Bun.env.LLM_MAX_TOKENS ?? 4000);
+const MAX_TOKENS = Number(Bun.env.LLM_MAX_TOKENS ?? 12000);   // la ruta llega a ~7.300 tokens con Opus
+const TIMEOUT_MS = Number(Bun.env.LLM_TIMEOUT_S ?? 90) * 1000;
+
+// Al arrancar queda en el log con qué configuración corre la IA (para confirmar que el contenedor tomó el .env)
+console.log(`[LLM] ${CLAVE ? "configurado" : "SIN LLM_API_KEY"} · ${MODELO} · ${new URL(URL_LLM).host} · max_tokens mínimo ${MAX_TOKENS} · timeout ${TIMEOUT_MS / 1000} s`);
 
 export const llmDisponible = () => !!CLAVE;
 export const modeloLlm = () => MODELO;
@@ -93,9 +97,29 @@ export function sinCercoMarkdown(texto: string): string {
   return m ? m[1]! : texto;
 }
 
+/**
+ * Lee el json de la respuesta: tal cual, sin cerco markdown o, si el modelo agregó texto antes o después,
+ * desde la primera "{" hasta la última "}". Lanza el error de JSON.parse si nada de eso es json válido.
+ */
+export function extraerJson(texto: string): unknown {
+  const limpio = sinCercoMarkdown(texto);
+  try {
+    return JSON.parse(limpio);
+  } catch (e) {
+    const ini = limpio.indexOf("{");
+    const fin = limpio.lastIndexOf("}");
+    if (ini < 0 || fin <= ini) throw e;
+    return JSON.parse(limpio.slice(ini, fin + 1));
+  }
+}
+
 /** Llama al LLM pidiendo un objeto json y lo devuelve parseado (sin validar su forma). */
 export async function pedirJson(mensajes: MensajeLlm[], opciones: { maxTokens?: number; temperatura?: number } = {}): Promise<unknown> {
   if (!CLAVE) throw new ErrorApi(503, "LLM_NO_CONFIGURADO", "Falta LLM_API_KEY en api/.env para usar la IA.");
+  const maxTokens = Math.max(opciones.maxTokens ?? 0, MAX_TOKENS);
+  const inicio = Date.now();
+  // una línea por llamada en el log del contenedor (sin la clave ni el contenido)
+  const log = (estado: string) => `[LLM] ${MODELO} · max_tokens ${maxTokens} · ${estado} · ${((Date.now() - inicio) / 1000).toFixed(1)} s`;
   let res: Response;
   try {
     res = await fetch(URL_LLM, {
@@ -105,24 +129,37 @@ export async function pedirJson(mensajes: MensajeLlm[], opciones: { maxTokens?: 
         model: MODELO,
         messages: mensajes,
         temperature: opciones.temperatura ?? 0.3,
-        max_tokens: Math.max(opciones.maxTokens ?? 0, MAX_TOKENS),
+        max_tokens: maxTokens,
         response_format: { type: "json_object" },
       }),
-      signal: AbortSignal.timeout(90_000),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (e) {
+    console.error(log(`sin respuesta: ${String(e)}`));
     throw new ErrorApi(502, "LLM_SIN_RESPUESTA", "El servicio de IA no respondió a tiempo. Intenta de nuevo.", String(e));
   }
   if (!res.ok) {
     const cuerpo = await res.text();
+    console.error(log(`HTTP ${res.status}: ${cuerpo.slice(0, 300)}`));
     const status = res.status === 401 ? 502 : res.status === 402 ? 402 : 502;
     throw new ErrorApi(status, "LLM_ERROR", `El servicio de IA devolvió un error (${res.status}).`, cuerpo.slice(0, 300));
   }
-  const datos = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  const datos = (await res.json()) as {
+    choices?: { message?: { content?: string }; finish_reason?: string }[];
+    usage?: { completion_tokens?: number; reasoning_tokens?: number; completion_tokens_details?: { reasoning_tokens?: number } };
+  };
   const texto = datos.choices?.[0]?.message?.content ?? "";
+  const fin = datos.choices?.[0]?.finish_reason ?? "?";
+  const razonando = datos.usage?.reasoning_tokens ?? datos.usage?.completion_tokens_details?.reasoning_tokens;
+  const resumen = `fin ${fin} · ${datos.usage?.completion_tokens ?? "?"} tokens${razonando !== undefined ? ` (${razonando} razonando)` : ""}`;
   try {
-    return JSON.parse(sinCercoMarkdown(texto));
-  } catch {
+    const json = extraerJson(texto);
+    console.log(log(`ok · ${resumen}`));
+    return json;
+  } catch (e) {
+    // "fin length" = se acabó max_tokens antes de terminar el json: subir LLM_MAX_TOKENS
+    console.error(log(`json inválido (${(e as Error).message}) · ${resumen} · ${texto.length} caracteres · ` +
+      `inicio: ${JSON.stringify(texto.slice(0, 120))} · final: ${JSON.stringify(texto.slice(-160))}`));
     throw new ErrorApi(502, "LLM_FORMATO", "La IA no devolvió el formato esperado. Intenta de nuevo.", texto.slice(0, 300));
   }
 }

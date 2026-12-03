@@ -39,6 +39,8 @@ export const app = new Elysia({ systemRouter: false, prefix: "/api" })
   )
   .onError(({ error, code, set }) => {
     if (error instanceof ErrorApi) {
+      // los errores de negocio (4xx) son respuestas normales; los 5xx (IA, servicios externos) van al log
+      if (error.status >= 500) console.error(`[API] ${error.status} ${error.codigo}: ${error.message}`, error.detalle ?? "");
       set.status = error.status;
       return { error: error.codigo, mensaje: error.message, detalle: error.detalle };
     }
