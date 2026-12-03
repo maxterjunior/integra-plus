@@ -39,21 +39,27 @@ describe("ret.get_priorizacion", () => {
     }
   });
 
-  test("el monto sugerido respeta el umbral, el tope por analista y el fondo de cada agencia", async () => {
+  test("el monto sugerido respeta el umbral, el tope por analista y el fondo institucional", async () => {
     const r = await proc("ret.get_priorizacion", { usuario_id: await usuarioDe("patricia.linares1@demo.integra.test"), hoy: HOY });
     const { tope_por_analista, umbral_perdida_esperada, fondo_pct_bolsa } = r.parametros;
-    for (const a of r.analistas as Analista[]) {
+    const lista = r.analistas as Analista[];
+    for (const a of lista) {
       expect(a.monto_sugerido).toBeLessThanOrEqual(tope_por_analista);
       expect(a.monto_sugerido).toBeLessThanOrEqual(a.perdida_esperada);
       if (a.perdida_esperada < umbral_perdida_esperada) expect(a.monto_sugerido).toBe(0);
     }
+    let fondo = 0;
     for (const f of r.fondo) {
       expect(f.fondo).toBeCloseTo(f.bolsa * fondo_pct_bolsa, 2);
-      const suma = (r.analistas as Analista[]).filter((a) => a.agencia_id === f.agencia_id).reduce((s, a) => s + a.monto_sugerido, 0);
-      expect(suma).toBe(f.sugerido);
-      expect(suma).toBeLessThanOrEqual(f.fondo);
+      expect(lista.filter((a) => a.agencia_id === f.agencia_id).reduce((s, a) => s + a.monto_sugerido, 0)).toBe(f.sugerido);
+      fondo += f.fondo;
     }
-    expect((r.analistas as Analista[]).some((a) => a.monto_sugerido > 0)).toBe(true);
+    // un solo fondo para toda la Caja: lo sugerido no pasa el total
+    expect(lista.reduce((s, a) => s + a.monto_sugerido, 0)).toBeLessThanOrEqual(fondo);
+    // a más pérdida esperada, nunca menos monto (salvo que el de arriba ya esté en su tope)
+    const elegibles = lista.filter((a) => a.perdida_esperada >= umbral_perdida_esperada);
+    expect(elegibles.length).toBeGreaterThan(0);
+    for (let i = 1; i < elegibles.length; i++) expect(elegibles[i - 1]!.monto_sugerido).toBeGreaterThanOrEqual(elegibles[i]!.monto_sugerido);
   });
 
   test("Gerencia puede filtrar por agencia", async () => {

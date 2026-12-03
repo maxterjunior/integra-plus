@@ -1,10 +1,12 @@
 -- Priorización de retención: riesgo de fuga (modelo) × costo de perder al analista.
 -- La usan GET /retencion (ret.get_priorizacion) y el perfilado (kpi.get_perfil_analistas agrega "retencion"
--- a cada analista). El cálculo es siempre sobre todos los analistas, porque el fondo se reparte por agencia
--- y la prioridad es institucional; cada llamada filtra después lo que el usuario puede ver.
+-- a cada analista). El cálculo es siempre sobre todos los analistas, porque el fondo y la prioridad son
+-- institucionales; cada llamada filtra después lo que el usuario puede ver.
 --   * pérdida esperada = prob. de salir en 3 meses (ret.riesgo_fuga, último modelo del periodo) × costo (ret.costos_perdida)
---   * fondo de retención = % de la bolsa BONO de p_bolsa por agencia, repartido en proporción a la pérdida
---     esperada entre quienes superan el umbral, con tope por analista y sin pasar su pérdida esperada.
+--   * fondo de retención = % de las bolsas BONO de p_bolsa de todas las agencias, en un solo fondo institucional
+--     (así quien más le costaría perder a la Caja recibe más, sin importar cuántos casos tenga su agencia).
+--     Se reparte en proporción a la pérdida esperada entre quienes superan el umbral, con tope por analista y
+--     sin pasar su pérdida esperada; lo que liberan los que llegan al tope se reparte otra vez entre los demás.
 --   Es una sugerencia: no reserva presupuesto.
 
 -- Modelo con el que se puntuó p_periodo (NULL si no hay puntuación).
@@ -58,13 +60,28 @@ AS $function$
         JOIN modelo m ON m.modelo_version_id = r.modelo_version_id
         WHERE r.periodo_id = p_periodo
     ),
-    fondo AS (
-        SELECT b.agencia_id,
-               coalesce(max(pr.monto_asignado), 0) * (SELECT (p->>'fondo_pct_bolsa')::float8 FROM par) AS fondo,
-               sum(b.perdida_esperada) FILTER (WHERE b.perdida_esperada >= (SELECT (p->>'umbral_perdida_esperada')::float8 FROM par)) AS pe_elegible
+    fondo AS (   -- un solo fondo: % de la suma de las bolsas BONO de las agencias con analistas puntuados
+        SELECT coalesce(sum(pr.monto_asignado), 0)::float8 * (SELECT (p->>'fondo_pct_bolsa')::float8 FROM par) AS total
+        FROM inc.presupuesto pr
+        WHERE pr.periodo_id = p_bolsa AND pr.tipo = 'BONO' AND pr.agencia_id IN (SELECT agencia_id FROM base)
+    ),
+    elegibles AS (
+        SELECT b.analista_id, b.perdida_esperada,
+               least((SELECT (p->>'tope_por_analista')::float8 FROM par), b.perdida_esperada) AS tope
         FROM base b
-        LEFT JOIN inc.presupuesto pr ON pr.agencia_id = b.agencia_id AND pr.periodo_id = p_bolsa AND pr.tipo = 'BONO'
-        GROUP BY b.agencia_id
+        WHERE b.perdida_esperada >= (SELECT (p->>'umbral_perdida_esperada')::float8 FROM par)
+    ),
+    ronda1 AS (   -- reparto proporcional; marca a quienes llegan a su tope
+        SELECT e.*, f.total * e.perdida_esperada / nullif(sum(e.perdida_esperada) OVER (), 0) >= e.tope AS topado
+        FROM elegibles e CROSS JOIN fondo f
+    ),
+    reparto AS (   -- los topados reciben su tope; lo que sobra se reparte entre el resto (sin pasar su tope)
+        SELECT r.analista_id,
+               CASE WHEN r.topado THEN r.tope
+                    ELSE least(r.tope, greatest(0, f.total - (SELECT coalesce(sum(tope), 0) FROM ronda1 WHERE topado))
+                                       * r.perdida_esperada
+                                       / nullif((SELECT sum(perdida_esperada) FROM ronda1 WHERE NOT topado), 0)) END AS monto
+        FROM ronda1 r CROSS JOIN fondo f
     )
     SELECT b.analista_id, b.agencia_id, jsonb_build_object(
         'prioridad', row_number() OVER (ORDER BY b.perdida_esperada DESC),
@@ -78,14 +95,12 @@ AS $function$
         'causas', b.causas,
         'acciones', (SELECT coalesce(jsonb_agg(DISTINCT ret.accion_sugerida(cz->>'variable', (cz->>'valor')::float8)), '[]'::jsonb)
                      FROM jsonb_array_elements(b.causas) cz),
-        'monto_sugerido', CASE WHEN b.perdida_esperada >= (par.p->>'umbral_perdida_esperada')::float8 AND f.fondo > 0
-                               THEN floor(least((par.p->>'tope_por_analista')::float8, b.perdida_esperada,
-                                                f.fondo * b.perdida_esperada / nullif(f.pe_elegible, 0)) / 10) * 10
-                               ELSE 0 END)
-    FROM base b CROSS JOIN par JOIN fondo f ON f.agencia_id = b.agencia_id;
+        'monto_sugerido', coalesce(floor(rp.monto / 10) * 10, 0))
+    FROM base b LEFT JOIN reparto rp ON rp.analista_id = b.analista_id;
 $function$;
 
--- Fondo de retención por agencia: bolsa, % apartado y cuánto se sugiere repartir.
+-- Aporte de cada agencia al fondo institucional (bolsa y % apartado) y cuánto se sugiere a sus analistas.
+-- El fondo es uno solo: lo sugerido a una agencia puede pasar lo que ella aporta.
 CREATE OR REPLACE FUNCTION ret.fondo_retencion(p_periodo integer, p_bolsa integer)
 RETURNS TABLE (agencia_id integer, agencia text, bolsa float8, fondo float8, sugerido float8)
 LANGUAGE sql STABLE
@@ -171,6 +186,10 @@ AS $function$
         WHEN 'mora_30'            THEN 'Apoyo de recuperaciones en su cartera morosa'
         WHEN 'delta_mora_3m'      THEN 'Apoyo de recuperaciones en su cartera morosa'
         WHEN 'es_junior'          THEN 'Mentoría de un analista master'
+        WHEN 'caida_visitas'      THEN 'Conversación uno a uno con su jefatura: bajó su trabajo de campo'
+        WHEN 'ausencias_no_programadas' THEN 'Conversación de bienestar con RRHH por los permisos repentinos'
+        WHEN 'cancelaciones_anticipadas' THEN 'Llamar a los clientes que prepagaron para saber a dónde se van'
+        WHEN 'competencia_zona'   THEN 'Revisar su paquete frente a la oferta de la competencia en su zona'
         ELSE 'Conversación de seguimiento con su jefatura'
     END;
 $function$;
