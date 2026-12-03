@@ -16,6 +16,7 @@ const DEMO = [
   { email: "diego.cruz11@demo.integra.test", nombre: "Diego Cruz", rol: "Analista · Trujillo Centro" },
   { email: "martin.salazar8@demo.integra.test", nombre: "Martín Salazar", rol: "Jefatura · Virú (informes con IA)" },
   { email: "carlos.gutierrez9@demo.integra.test", nombre: "Carlos Gutiérrez", rol: "Jefatura · Virú" },
+  { email: "ana.bazan0@demo.integra.test", nombre: "Ana Lucía Bazán", rol: "Gerencia · todas las agencias" },
 ];
 
 function Montanas() {
