@@ -1,0 +1,36 @@
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"];
+
+/** S/ 74.800 — formato peruano con punto de miles, sin decimales. */
+export const soles = (n: number) => `S/ ${Math.round(n).toLocaleString("es-PE").replace(/,/g, ".")}`;
+
+/** S/ 110 mil */
+export const solesMil = (n: number) => `S/ ${Math.round(n / 1000)} mil`;
+
+export const miles = (n: number) => Math.round(n).toLocaleString("es-PE").replace(/,/g, ".");
+
+export const pct = (x: number | null | undefined, dec = 0) =>
+  x === null || x === undefined ? "—" : `${(x * 100).toFixed(dec).replace(".", ",")}%`;
+
+export const mesDe = (periodo: number) => MESES[(periodo % 100) - 1] ?? "";
+
+export const mesMayus = (periodo: number) => mesDe(periodo).toUpperCase();
+
+export const fechaCorta = (iso: string) => {
+  const [, m, d] = iso.slice(0, 10).split("-");
+  return `${Number(d)} de ${MESES[Number(m) - 1]}`;
+};
+
+export const NOMBRE_META: Record<string, string> = { SEGURA: "Segura", RETADORA: "Retadora", AMBICIOSA: "Ambiciosa" };
+
+export const nivelBonito = (n: string) => n.charAt(0) + n.slice(1).toLowerCase();
+
+export const primerNombre = (nombre: string) => nombre.split(" ")[0] ?? nombre;
+
+export const iniciales = (nombre: string) =>
+  nombre
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
