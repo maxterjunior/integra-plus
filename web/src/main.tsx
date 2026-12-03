@@ -14,6 +14,7 @@ import { Ruta } from "@/pages/ruta";
 import { Premios } from "@/pages/premios";
 import { Mas } from "@/pages/mas";
 import { Equipo, InformeEquipo } from "@/pages/equipo";
+import { MetasEquipo } from "@/pages/equipo-metas";
 import "./index.css";
 
 const qc = new QueryClient({
@@ -53,8 +54,9 @@ function Rutas() {
       <Route path="/ruta" element={<Protegida rol="analista"><Ruta /></Protegida>} />
       <Route path="/premios" element={<Protegida rol="analista"><Premios /></Protegida>} />
       <Route path="/mas" element={<Protegida rol="analista"><Mas /></Protegida>} />
-      <Route path="/equipo" element={<Protegida rol="jefatura"><Equipo /></Protegida>} />
-      <Route path="/equipo/:id" element={<Protegida rol="jefatura"><InformeEquipo /></Protegida>} />
+      <Route path="/equipo" element={<Protegida rol="jefatura"><MetasEquipo /></Protegida>} />
+      <Route path="/equipo/informes" element={<Protegida rol="jefatura"><Equipo /></Protegida>} />
+      <Route path="/equipo/informes/:id" element={<Protegida rol="jefatura"><InformeEquipo /></Protegida>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
