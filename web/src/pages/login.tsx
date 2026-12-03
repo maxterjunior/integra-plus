@@ -197,8 +197,7 @@ export function Login() {
           <DrawerHeader>
             <DrawerTitle className="text-title-lg text-primary">Recuperar contraseña</DrawerTitle>
             <DrawerDescription>
-              En la Caja, el acceso usa tu cuenta corporativa: la restablece Mesa de Ayuda de TI. En esta demostración todos los
-              usuarios usan la contraseña integra-demo.
+              La restablece Mesa de Ayuda de TI. En esta demo, la contraseña es integra-demo.
             </DrawerDescription>
           </DrawerHeader>
           <div className="px-4 pb-6">

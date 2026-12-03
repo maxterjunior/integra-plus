@@ -158,3 +158,61 @@ export interface InformeDetalle {
     cifras_ok: number;
   }[];
 }
+
+/** Ruta sugerida de clientes (GET /ruta): la lista la decide la base; el plan por días, reglas o IA. */
+export type AccionRuta = "COBRANZA" | "COBRANZA_PREVENTIVA" | "COYUNTURA" | "RENOVAR" | "RECUPERAR";
+export type CanalRuta = "VISITA" | "LLAMADA";
+
+export interface ClienteRuta {
+  prioridad: number;
+  cliente_id: string;
+  codigo: string;
+  tipo_persona: "N" | "J";
+  zona: string | null;
+  zona_tipo: string | null;
+  sector: string | null;
+  accion: AccionRuta;
+  canal: CanalRuta;
+  puntaje: number;
+  monto_potencial: number;
+  saldo: number;
+  dias_atraso: number;
+  avance_cuotas: number;
+  vence: string | null;
+  peor_atraso_24m: number;
+  ultima_visita: string | null;
+  ultimo_pago: string | null;
+  coyuntura: string | null;
+  motivos: string[];
+}
+
+export interface PlanRuta {
+  origen: "IA" | "REGLAS";
+  modelo: string | null;
+  resumen: string;
+  dias: { fecha: string; enfoque: string; paradas: { codigo: string; consejo: string }[] }[];
+  consejos: string[];
+  cierres_para_meta: number | null;
+  aviso?: string;
+}
+
+export interface RutaClientes {
+  hoy: string;
+  dias_habiles_restantes: number;
+  meta: {
+    nivel: "RETADORA" | "AMBICIOSA" | null;
+    objetivo: number | null;
+    colocado: number;
+    falta: number;
+    mora: number | null;
+    mora_max: number | null;
+  };
+  resumen: { clientes: number; visitas: number; llamadas: number; potencial: number; por_accion: Partial<Record<AccionRuta, number>> } | null;
+  aprendizajes: {
+    devoluciones: { motivo: string; veces: number }[];
+    informe: { periodo: number; para_atender: string[] | null; sugerencias: string[] | null } | null;
+  };
+  clientes: ClienteRuta[];
+  plan: PlanRuta;
+  ia: { disponible: boolean };
+}

@@ -82,8 +82,11 @@ Reglas obligatorias:
 Responde únicamente con un objeto json con esta forma:
 {"resumen": string, "fortalezas": string[2..3], "para_atender": string[1..2], "sugerencias": string[2], "satisfaccion": string}`;
 
-async function llamar(mensajes: { role: string; content: string }[]): Promise<ContenidoInforme> {
-  if (!CLAVE) throw new ErrorApi(503, "LLM_NO_CONFIGURADO", "Falta LLM_API_KEY en api/.env para generar borradores.");
+export type MensajeLlm = { role: "system" | "user" | "assistant"; content: string };
+
+/** Llama al LLM pidiendo un objeto json y lo devuelve parseado (sin validar su forma). */
+export async function pedirJson(mensajes: MensajeLlm[], opciones: { maxTokens?: number; temperatura?: number } = {}): Promise<unknown> {
+  if (!CLAVE) throw new ErrorApi(503, "LLM_NO_CONFIGURADO", "Falta LLM_API_KEY en api/.env para usar la IA.");
   let res: Response;
   try {
     res = await fetch(URL_LLM, {
@@ -92,8 +95,8 @@ async function llamar(mensajes: { role: string; content: string }[]): Promise<Co
       body: JSON.stringify({
         model: MODELO,
         messages: mensajes,
-        temperature: 0.3,
-        max_tokens: 1200,
+        temperature: opciones.temperatura ?? 0.3,
+        max_tokens: opciones.maxTokens ?? 1200,
         response_format: { type: "json_object" },
       }),
       signal: AbortSignal.timeout(90_000),
@@ -109,17 +112,22 @@ async function llamar(mensajes: { role: string; content: string }[]): Promise<Co
   const datos = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   const texto = datos.choices?.[0]?.message?.content ?? "";
   try {
-    const c = JSON.parse(texto) as ContenidoInforme;
-    return {
-      resumen: String(c.resumen ?? ""),
-      fortalezas: (c.fortalezas ?? []).map(String),
-      para_atender: (c.para_atender ?? []).map(String),
-      sugerencias: (c.sugerencias ?? []).map(String),
-      satisfaccion: c.satisfaccion ? String(c.satisfaccion) : undefined,
-    };
+    return JSON.parse(texto);
   } catch {
     throw new ErrorApi(502, "LLM_FORMATO", "La IA no devolvió el formato esperado. Intenta de nuevo.", texto.slice(0, 300));
   }
+}
+
+async function llamar(mensajes: MensajeLlm[]): Promise<ContenidoInforme> {
+  const c = (await pedirJson(mensajes)) as Partial<ContenidoInforme>;
+  const lista = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+  return {
+    resumen: String(c.resumen ?? ""),
+    fortalezas: lista(c.fortalezas),
+    para_atender: lista(c.para_atender),
+    sugerencias: lista(c.sugerencias),
+    satisfaccion: c.satisfaccion ? String(c.satisfaccion) : undefined,
+  };
 }
 
 export async function generarBorrador(
@@ -132,7 +140,7 @@ Tabla de entrada (única fuente de cifras):
 ${filas(tabla)}
 
 Redacta el informe en json.`;
-  const mensajes = [
+  const mensajes: MensajeLlm[] = [
     { role: "system", content: SISTEMA },
     { role: "user", content: prompt },
   ];

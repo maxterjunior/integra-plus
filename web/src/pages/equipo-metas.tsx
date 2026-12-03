@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { coincide, FiltroRapido } from "@/components/integra/filtro-rapido";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
@@ -139,6 +140,10 @@ function TablaCompromisos({ filas, meta }: { filas: Fila[]; meta: number }) {
   const soloRetadora = filas.filter((f) => !f.pendiente && f.compromiso?.estado !== "CONFIRMADO").length;
   const total = filas.reduce((s, f) => s + (enJuego(f)?.monto_vigente ?? 0), 0);
   const escala = Math.max(total, meta) * 1.04;
+  const [filtro, setFiltro] = useState("");
+  const etiquetaChip = (f: Fila) =>
+    f.pendiente ? "Por aprobar" : f.compromiso?.estado === "CONFIRMADO" ? "Ambiciosa" : f.compromiso?.estado === "PENDIENTE" ? "Pide Ambiciosa" : "Solo Retadora";
+  const visibles = filas.filter((f) => coincide(filtro, f.nombre, etiquetaChip(f)));
 
   return (
     <Panel>
@@ -150,6 +155,7 @@ function TablaCompromisos({ filas, meta }: { filas: Fila[]; meta: number }) {
         </div>
       </div>
 
+      <FiltroRapido valor={filtro} onCambio={setFiltro} etiqueta="Filtrar analistas" placeholder="Nombre o compromiso" />
       <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
         <table className="w-full min-w-[560px] border-collapse text-body">
           <thead>
@@ -162,7 +168,14 @@ function TablaCompromisos({ filas, meta }: { filas: Fila[]; meta: number }) {
             </tr>
           </thead>
           <tbody>
-            {filas.map((f) => {
+            {filtro.trim() && !visibles.length && (
+              <tr>
+                <td colSpan={5} className="py-4 text-body-sm text-on-surface-variant">
+                  Ningún analista coincide con «{filtro.trim()}».
+                </td>
+              </tr>
+            )}
+            {visibles.map((f) => {
               const o = enJuego(f);
               const p = o?.probabilidad ?? 0;
               return (
@@ -472,7 +485,7 @@ function Lectura({ filas, liq }: { filas: Fila[]; liq?: Liquidacion }) {
   if (baja && baja.retadora!.probabilidad < 0.6)
     notas.push(`La Retadora de ${primerNombre(baja.nombre)} es la menos probable del equipo (${pct(baja.retadora!.probabilidad)}). Revisa con su ruta qué renovaciones puede adelantar.`);
 
-  if (!notas.length) notas.push("Las metas del equipo están dentro de sus bandas de probabilidad y no hay compromisos que requieran seguimiento especial.");
+  if (!notas.length) notas.push("Metas dentro de lo esperado y sin compromisos en riesgo.");
 
   return (
     <section className="flex flex-col gap-3 rounded-[24px] bg-ambiciosa-container/70 p-4 md:p-5">
@@ -528,7 +541,7 @@ export function MetasEquipo() {
     <PantallaJefatura>
       <CabeceraJefatura
         titulo={d ? `Metas del equipo · ${mesDe(d.ciclo.periodo_id)} ${Math.floor(d.ciclo.periodo_id / 100)}` : "Metas del equipo"}
-        subtitulo="Las metas Segura y Retadora son obligatorias; la Ambiciosa es voluntaria. El sistema revisa el conjunto y tú apruebas cada meta y cada compromiso."
+        subtitulo="Segura y Retadora son obligatorias; la Ambiciosa, voluntaria."
         fichas={
           d && (
             <>

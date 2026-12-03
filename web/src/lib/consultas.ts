@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
-import type { Canje, EventoCoyuntura, InformeResumen, Liquidacion, MiMeta, Mision, Puntos, Recompensa } from "./tipos";
+import type { Canje, EventoCoyuntura, InformeResumen, Liquidacion, MiMeta, Mision, Puntos, Recompensa, RutaClientes } from "./tipos";
 
 export const claves = {
   miMeta: ["mi-meta"] as const,
@@ -11,6 +11,7 @@ export const claves = {
   eventos: ["coyuntura"] as const,
   historial: ["historial"] as const,
   informes: ["informes"] as const,
+  rutaClientes: ["ruta-clientes"] as const,
 };
 
 export const useMiMeta = () => useQuery({ queryKey: claves.miMeta, queryFn: () => api<MiMeta>("/mi-meta") });
@@ -21,3 +22,4 @@ export const useMisiones = () => useQuery({ queryKey: claves.misiones, queryFn: 
 export const useEventos = () => useQuery({ queryKey: claves.eventos, queryFn: () => api<EventoCoyuntura[]>("/coyuntura/eventos") });
 export const useHistorial = () => useQuery({ queryKey: claves.historial, queryFn: () => api<Liquidacion[]>("/mi-meta/historial") });
 export const useInformes = () => useQuery({ queryKey: claves.informes, queryFn: () => api<InformeResumen[]>("/informes") });
+export const useRutaClientes = () => useQuery({ queryKey: claves.rutaClientes, queryFn: () => api<RutaClientes>("/ruta") });

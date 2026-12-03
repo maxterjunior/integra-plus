@@ -227,8 +227,7 @@ function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }
           <DrawerHeader>
             <DrawerTitle className="text-title-lg text-primary">Cálculo de tu meta</DrawerTitle>
             <DrawerDescription>
-              Tu meta {NOMBRE_META[nivel]} parte del promedio de analistas comparables (misma zona, segmento y antigüedad) y de tu propio
-              historial. Estos son los factores que más pesaron:
+              Parte de analistas comparables (zona, segmento y antigüedad) y de tu historial. Lo que más pesó:
             </DrawerDescription>
           </DrawerHeader>
           <ul className="flex flex-col gap-2 px-4">
@@ -306,7 +305,7 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
     <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-x-5 md:gap-y-4 lg:gap-x-6">
       <section className="flex flex-col gap-0.5 md:col-span-2">
         <h1 className="text-headline text-primary">Tu yo del futuro</h1>
-        <p className="text-body-sm text-on-surface-variant text-pretty">¿Qué pasa con tu bono, tus puntos y tu nivel si gestionas estas oportunidades este mes?</p>
+        <p className="text-body-sm text-on-surface-variant text-pretty">Tu bono, puntos y nivel si gestionas estas oportunidades.</p>
       </section>
       <section className="flex flex-col gap-2 rounded-[24px] bg-gradient-to-br from-brand-red to-primary p-4 text-white shadow-hero" aria-live="polite">
         <div className="flex items-center justify-between gap-2">
@@ -395,7 +394,7 @@ function ContextoTab({ datos }: { datos: MiMeta }) {
           <h1 className="text-headline text-primary">Contexto Inteligente</h1>
           <Destello className="-mt-1 size-4 shrink-0" />
         </div>
-        <p className="text-body-sm text-on-surface-variant text-pretty">¿Por qué la IA te propuso esta meta considerando tu situación?</p>
+        <p className="text-body-sm text-on-surface-variant text-pretty">Lo que la IA consideró para tu meta.</p>
       </section>
       <section className="relative flex items-center justify-between gap-2 overflow-hidden rounded-[24px] bg-tile-rose p-4 shadow-card md:col-start-1">
         <div className="flex max-w-[230px] flex-col items-start gap-2 md:max-w-none">

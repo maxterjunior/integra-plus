@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BarraSuave, Encabezado, Icono, Pantalla, Tarjeta, TituloPagina } from "@/components/integra/marca";
 import { Cargando, ErrorCarga } from "@/components/integra/estados";
+import { RutaClientesSeccion } from "@/components/integra/ruta-clientes";
 import { useMiMeta, useMisiones } from "@/lib/consultas";
 import { fechaCorta, pct, soles } from "@/lib/formato";
 import { useIr } from "@/lib/usar";
@@ -283,6 +284,8 @@ export function Ruta() {
             </Button>
           </Tarjeta>
         )}
+
+        <RutaClientesSeccion className="pb-6 md:col-span-2 md:row-start-4" />
       </main>
     </Pantalla>
   );

@@ -69,7 +69,7 @@ export function Equipo() {
     <PantallaJefatura>
       <CabeceraJefatura
         titulo="Informes del equipo"
-        subtitulo={`Hola, ${usuario ? primerNombre(usuario.nombre) : ""}. La IA convierte los indicadores del mes en un informe en texto; tú lo revisas, lo apruebas y lo compartes con cada analista.`}
+        subtitulo={`Hola, ${usuario ? primerNombre(usuario.nombre) : ""}. Revisa y aprueba los informes de tu equipo.`}
       />
       <Tabs value={filtro} onValueChange={setFiltro} variant="segment" className="md:max-w-sm">
         <TabsList className="grid w-full grid-cols-2">
@@ -239,7 +239,7 @@ export function InformeEquipo() {
           </Link>
         }
         titulo={d ? `Informe de desempeño · ${d.analista.split(" ").slice(0, 2).join(" ")}` : "Informe de desempeño"}
-        subtitulo={`La IA convierte la tabla de indicadores en un informe en texto. Tú lo revisas, lo editas y lo apruebas antes de que ${nombre} lo vea.`}
+        subtitulo={`Revisa el borrador de la IA antes de que ${nombre} lo vea.`}
         fichas={
           d && (
             <>

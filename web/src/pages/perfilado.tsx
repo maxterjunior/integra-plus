@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { VistaInformeJefatura, type ContenidoInforme } from "@/components/integra/informe";
 import { Icono } from "@/components/integra/marca";
+import { coincide, FiltroRapido } from "@/components/integra/filtro-rapido";
 import { Cargando, ErrorCarga, Vacio } from "@/components/integra/estados";
 import { CabeceraJefatura, NAV_GERENCIA, NAV_INSTITUCIONAL, NAV_JEFATURA, PantallaJefatura } from "@/components/integra/jefatura";
 import { toast } from "@/components/ui/toast";
@@ -279,6 +280,7 @@ function TablaOrdenable<T extends { analista_id: string }>({
   titulo: tituloTabla,
   inicial,
   tarjeta,
+  buscar,
 }: {
   filas: T[];
   columnas: Columna<T>[];
@@ -286,8 +288,11 @@ function TablaOrdenable<T extends { analista_id: string }>({
   inicial: Orden;
   /** cómo se ve cada fila en móvil */
   tarjeta: (f: T, posicion: number) => ReactNode;
+  /** textos en los que busca el filtro rápido */
+  buscar: (f: T) => (string | null | undefined)[];
 }) {
   const [orden, setOrden] = useState(inicial);
+  const [filtro, setFiltro] = useState("");
   const [aviso, setAviso] = useState("");
   const idCaption = useId();
   const idOrden = useId();
@@ -307,6 +312,11 @@ function TablaOrdenable<T extends { analista_id: string }>({
       return f * (typeof x === "number" && typeof y === "number" ? x - y : collator.compare(String(x), String(y)));
     });
   }, [filas, columnas, orden]);
+  // la posición se mantiene la del orden completo: filtrar no cambia el puesto de nadie
+  const visibles = useMemo(
+    () => ordenadas.map((f, i) => ({ f, n: i + 1 })).filter(({ f }) => coincide(filtro, ...buscar(f))),
+    [ordenadas, filtro, buscar],
+  );
 
   function aplicar(o: Orden) {
     const c = columnas.find((x) => x.id === o.id);
@@ -317,6 +327,15 @@ function TablaOrdenable<T extends { analista_id: string }>({
 
   return (
     <>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <FiltroRapido valor={filtro} onCambio={setFiltro} etiqueta="Filtrar analistas" placeholder="Nombre, agencia o categoría" />
+        {filtro && (
+          <span className="text-label-sm text-on-surface-variant tabular-nums">
+            {visibles.length} de {filas.length}
+          </span>
+        )}
+      </div>
+      {filtro && !visibles.length && <p className="py-4 text-body-sm text-on-surface-variant">Ningún analista coincide con «{filtro.trim()}».</p>}
       {/* móvil: tarjetas con selector de orden */}
       <div className="flex flex-col gap-3 lg:hidden">
         <div className="flex items-center gap-2 sm:max-w-md">
@@ -343,8 +362,8 @@ function TablaOrdenable<T extends { analista_id: string }>({
           </select>
         </div>
         <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label={tituloTabla}>
-          {ordenadas.map((f, i) => (
-            <li key={f.analista_id}>{tarjeta(f, i + 1)}</li>
+          {visibles.map(({ f, n }) => (
+            <li key={f.analista_id}>{tarjeta(f, n)}</li>
           ))}
         </ol>
       </div>
@@ -392,7 +411,7 @@ function TablaOrdenable<T extends { analista_id: string }>({
             </tr>
           </thead>
           <tbody>
-            {ordenadas.map((f, i) => (
+            {visibles.map(({ f, n }) => (
               <tr key={f.analista_id} className="align-middle hover:bg-surface-low">
                 {columnas.map((c) => {
                   const Celda = c.fila ? "th" : "td";
@@ -402,7 +421,7 @@ function TablaOrdenable<T extends { analista_id: string }>({
                       {...(c.fila ? { scope: "row" } : {})}
                       className={cn("border-b border-outline-variant/60 px-2 py-3 font-normal", c.numero ? "text-right tabular-nums" : "text-left", c.clase)}
                     >
-                      {c.celda(f, i + 1)}
+                      {c.celda(f, n)}
                     </Celda>
                   );
                 })}
@@ -561,7 +580,7 @@ function SeccionRetencion({ r }: { r: Retencion }) {
           </ul>
         </div>
       )}
-      <p className="text-label-sm text-on-surface-variant">Es una sugerencia: el monto no reserva presupuesto y la decisión es de la jefatura y RRHH.</p>
+      <p className="text-label-sm text-on-surface-variant">Sugerencia: no reserva presupuesto.</p>
     </Seccion>
   );
 }
@@ -728,7 +747,7 @@ function FichaAnalista({ a, tituloId }: { a: PerfilAnalista; tituloId: string })
             <Dato etiqueta="Ingreso" valor={fechaCorta(pf.fecha_ingreso)} nota={pf.fecha_ingreso.slice(0, 4)} />
             <Dato etiqueta="Ascensos" valor={num(pf.ascensos)} nota={pf.ultimo_ascenso ? `último ${fechaCorta(pf.ultimo_ascenso)} ${pf.ultimo_ascenso.slice(0, 4)}` : "sin ascensos"} />
             <Dato etiqueta="Se fue y volvió" valor={pf.reingresos ? `Sí (${pf.reingresos})` : "No"} />
-            <Dato etiqueta="Edad" valor={pf.edad === null ? "—" : `${pf.edad} años`} nota="solo descriptivo: no entra en los puntajes" />
+            <Dato etiqueta="Edad" valor={pf.edad === null ? "—" : `${pf.edad} años`} nota="no entra en los puntajes" />
           </dl>
         </Seccion>
 
@@ -1013,7 +1032,7 @@ function EditorParametros({ parametros, alGuardar, tituloId }: { parametros: Par
             Parámetros del perfilado
           </h1>
           <p className="text-body-sm text-on-surface-variant">
-            Cada cambio crea una versión nueva de la regla y el perfil la usa al instante. Queda registrado en la bitácora.
+            Los cambios aplican al instante y quedan en la bitácora.
           </p>
         </div>
         <button
@@ -1159,6 +1178,8 @@ function Filtro<T extends string | number | null>({ opciones, valor, onCambio, e
     </div>
   );
 }
+
+const textosAnalista = (a: PerfilAnalista) => [a.nombre, a.agencia, a.perfil.categoria];
 
 function NombreAnalista({ a, abrir }: { a: PerfilAnalista; abrir: (a: PerfilAnalista) => void }) {
   return (
@@ -1473,20 +1494,20 @@ export function Perfilado() {
               <p className="max-w-3xl text-body-sm text-on-surface-variant text-pretty">
                 {vista === "fuga"
                   ? ret.modelo
-                    ? "Ordenado por pérdida esperada: la probabilidad de que deje la Caja en los próximos 3 meses por lo que le costaría perderlo (cartera que se lleva, mora de la que queda sin dueño y reemplazo). Toca un nombre para ver su ficha."
-                    : "Ordenado por prioridad de retención: el riesgo de fuga multiplicado por lo que le cuesta a la Caja perderlo según su categoría. Toca un nombre para ver su ficha."
-                  : "Índice de 0 a 100: el percentil de cada analista frente a los demás en cada dimensión, ponderado según los parámetros vigentes. Toca un nombre para ver su ficha."}
+                    ? "Ordenado por pérdida esperada: probabilidad de irse en 3 meses × costo de perderlo."
+                    : "Ordenado por prioridad de retención: riesgo de fuga × costo de perderlo."
+                  : "Índice de 0 a 100: percentil ponderado por dimensión."}
               </p>
             </div>
             {vista === "fuga" && ret.modelo && (
               <p className="rounded-[16px] bg-surface-low px-3.5 py-2.5 text-label-sm text-on-surface-variant text-pretty">
-                Fondo de retención de {mesDe(ret.periodo_bolsa)}: {pct(ret.parametros?.fondo_pct_bolsa ?? 0)} de la bolsa de bonos ({soles(fondo.fondo)}). Se sugiere repartir{" "}
-                <strong className="text-on-surface">{soles(fondo.sugerido)}</strong> entre quienes tienen más pérdida esperada, con tope de {soles(ret.parametros?.tope_por_analista ?? 0)} por persona.
-                El modelo de fuga se entrenó con datos sintéticos: en la prueba, el 20 % de mayor riesgo concentró el {pct(ret.modelo.captura_top20)} de las salidas. El nivel bajo la probabilidad sale de las señales de las reglas.
+                Fondo de retención de {mesDe(ret.periodo_bolsa)}: {soles(fondo.fondo)} ({pct(ret.parametros?.fondo_pct_bolsa ?? 0)} de la bolsa de bonos). Sugerido:{" "}
+                <strong className="text-on-surface">{soles(fondo.sugerido)}</strong>, tope {soles(ret.parametros?.tope_por_analista ?? 0)} por persona. El 20 % de mayor riesgo concentró el{" "}
+                {pct(ret.modelo.captura_top20)} de las salidas en la prueba del modelo (datos sintéticos).
               </p>
             )}
             {vista === "fuga" ? (
-              <TablaOrdenable key="fuga" filas={filas} columnas={colFuga} titulo="Analistas con más riesgo de dejar la Caja" inicial={{ id: "prioridad", dir: "descending" }} tarjeta={tarjetaFuga} />
+              <TablaOrdenable key="fuga" filas={filas} columnas={colFuga} titulo="Analistas con más riesgo de dejar la Caja" inicial={{ id: "prioridad", dir: "descending" }} tarjeta={tarjetaFuga} buscar={textosAnalista} />
             ) : (
               <TablaOrdenable
                 key={`desempeno-${dimensiones.join()}`}
@@ -1495,6 +1516,7 @@ export function Perfilado() {
                 titulo="Ranking de desempeño de analistas"
                 inicial={{ id: "indice", dir: "descending" }}
                 tarjeta={tarjetaDesempeno}
+                buscar={textosAnalista}
               />
             )}
           </div>
@@ -1513,7 +1535,7 @@ export function Perfilado() {
         titulo="Perfilado de analistas"
         subtitulo={
           <>
-            Quién rinde mejor y a quién conviene retener, con cartera, calidad, productividad, incentivos y señales de fuga del último mes cerrado.
+            Desempeño y riesgo de fuga de cada analista al último mes cerrado.
             {versiones && <span className="mt-1 block text-label-sm text-on-surface-variant/80">{versiones}</span>}
           </>
         }

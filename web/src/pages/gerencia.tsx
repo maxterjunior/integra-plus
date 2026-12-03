@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Icono } from "@/components/integra/marca";
 import { Cargando, ErrorCarga, Vacio } from "@/components/integra/estados";
+import { coincide, FiltroRapido } from "@/components/integra/filtro-rapido";
 import { NAV_GERENCIA, PantallaJefatura } from "@/components/integra/jefatura";
 import { api } from "@/lib/api";
 import { mesDe, miles, pct, soles } from "@/lib/formato";
@@ -280,66 +281,78 @@ function Cierre({ c }: { c: NonNullable<Tablero["cierre"]> }) {
 
 function TablaAnalistas({ analistas, ritmo, varias }: { analistas: AnalistaMes[]; ritmo: number; varias: boolean }) {
   const [todos, setTodos] = useState(false);
-  const visibles = todos ? analistas : analistas.slice(0, 6);
+  const [filtro, setFiltro] = useState("");
+  // al filtrar se busca en todos, no solo en el top
+  const visibles = filtro.trim()
+    ? analistas.filter((a) => coincide(filtro, a.analista, a.agencia, ESTADO[estadoDe(a.avance, ritmo)].texto, a.con_ambiciosa ? "Ambiciosa" : null))
+    : todos
+      ? analistas
+      : analistas.slice(0, 6);
   return (
     <Tarjeta
       icono="groups"
-      titulo={todos ? "Analistas" : "Top analistas"}
+      titulo={todos || filtro.trim() ? "Analistas" : "Top analistas"}
       className="xl:col-span-7"
       extra={
-        analistas.length > 6 && (
+        analistas.length > 6 &&
+        !filtro.trim() && (
           <button type="button" onClick={() => setTodos(!todos)} className="rounded-full bg-primary-container px-3 py-1 text-label-sm text-primary transition-colors hover:bg-outline-variant">
             {todos ? "Ver solo el top" : `Ver los ${analistas.length} →`}
           </button>
         )
       }
     >
-      <div className="-mx-1 overflow-x-auto px-1">
-        <table className="w-full min-w-[560px] border-collapse text-left text-body-sm">
-          <thead>
-            <tr className="border-b border-outline-variant text-label-sm tracking-wider text-on-surface-variant uppercase">
-              <th className="py-2 pr-3 font-semibold">Analista</th>
-              <th className="py-2 px-3 font-semibold">Avance vs. Retadora</th>
-              <th className="py-2 px-3 text-right font-semibold">Mora</th>
-              <th className="py-2 pl-3 text-right font-semibold">Estado</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-outline-variant/60">
-            {visibles.map((a) => {
-              const e = estadoDe(a.avance, ritmo);
-              const moraAlta = a.mora !== null && a.mora > a.mora_max;
-              return (
-                <tr key={a.analista_id}>
-                  <td className="py-2.5 pr-3">
-                    <span className="flex flex-col leading-tight">
-                      <span className="font-medium text-on-surface">
-                        {nombreCorto(a.analista)}
-                        {a.con_ambiciosa && <span className="ml-1.5 rounded-full bg-ambiciosa-container px-1.5 text-label-sm text-on-ambiciosa-container">Ambiciosa</span>}
+      <FiltroRapido valor={filtro} onCambio={setFiltro} etiqueta="Filtrar analistas" placeholder={varias ? "Nombre, agencia o estado" : "Nombre o estado"} />
+      {filtro.trim() && !visibles.length ? (
+        <p className="py-2 text-body-sm text-on-surface-variant">Ningún analista coincide con «{filtro.trim()}».</p>
+      ) : (
+        <div className="-mx-1 overflow-x-auto px-1">
+          <table className="w-full min-w-[560px] border-collapse text-left text-body-sm">
+            <thead>
+              <tr className="border-b border-outline-variant text-label-sm tracking-wider text-on-surface-variant uppercase">
+                <th className="py-2 pr-3 font-semibold">Analista</th>
+                <th className="py-2 px-3 font-semibold">Avance vs. Retadora</th>
+                <th className="py-2 px-3 text-right font-semibold">Mora</th>
+                <th className="py-2 pl-3 text-right font-semibold">Estado</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/60">
+              {visibles.map((a) => {
+                const e = estadoDe(a.avance, ritmo);
+                const moraAlta = a.mora !== null && a.mora > a.mora_max;
+                return (
+                  <tr key={a.analista_id}>
+                    <td className="py-2.5 pr-3">
+                      <span className="flex flex-col leading-tight">
+                        <span className="font-medium text-on-surface">
+                          {nombreCorto(a.analista)}
+                          {a.con_ambiciosa && <span className="ml-1.5 rounded-full bg-ambiciosa-container px-1.5 text-label-sm text-on-ambiciosa-container">Ambiciosa</span>}
+                        </span>
+                        {varias && <span className="text-label-sm text-on-surface-variant">{sinAgencia(a.agencia)}</span>}
                       </span>
-                      {varias && <span className="text-label-sm text-on-surface-variant">{sinAgencia(a.agencia)}</span>}
-                    </span>
-                  </td>
-                  <td className="py-2.5 px-3" title={`${soles(a.colocado)} de ${soles(a.retadora)}`}>
-                    <span className="flex items-center gap-2">
-                      <span className="block h-2 w-24 shrink-0 overflow-hidden rounded-full bg-surface-container">
-                        <span className={cn("block h-full rounded-full", ESTADO[e].barra)} style={{ width: `${Math.min(1, a.avance ?? 0) * 100}%` }} />
+                    </td>
+                    <td className="py-2.5 px-3" title={`${soles(a.colocado)} de ${soles(a.retadora)}`}>
+                      <span className="flex items-center gap-2">
+                        <span className="block h-2 w-24 shrink-0 overflow-hidden rounded-full bg-surface-container">
+                          <span className={cn("block h-full rounded-full", ESTADO[e].barra)} style={{ width: `${Math.min(1, a.avance ?? 0) * 100}%` }} />
+                        </span>
+                        <span className="font-medium tabular-nums">{pct(a.avance)}</span>
                       </span>
-                      <span className="font-medium tabular-nums">{pct(a.avance)}</span>
-                    </span>
-                  </td>
-                  <td className={cn("py-2.5 px-3 text-right tabular-nums", moraAlta ? "font-semibold text-brand-red" : "text-on-surface")} title={`Máximo permitido ${pct(a.mora_max, 1)}`}>
-                    {moraAlta && <Icono nombre="warning" className="mr-1 text-[14px]" />}
-                    {pct(a.mora, 1)}
-                  </td>
-                  <td className="py-2.5 pl-3 text-right">
-                    <span className={cn("rounded-full px-2.5 py-0.5 text-label-sm whitespace-nowrap", ESTADO[e].chip)}>{ESTADO[e].texto}</span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    </td>
+                    <td className={cn("py-2.5 px-3 text-right tabular-nums", moraAlta ? "font-semibold text-brand-red" : "text-on-surface")} title={`Máximo permitido ${pct(a.mora_max, 1)}`}>
+                      {moraAlta && <Icono nombre="warning" className="mr-1 text-[14px]" />}
+                      {pct(a.mora, 1)}
+                    </td>
+                    <td className="py-2.5 pl-3 text-right">
+                      <span className={cn("rounded-full px-2.5 py-0.5 text-label-sm whitespace-nowrap", ESTADO[e].chip)}>{ESTADO[e].texto}</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </Tarjeta>
   );
 }
@@ -358,7 +371,7 @@ function Alertas({ t, ritmo }: { t: Tablero; ritmo: number }) {
     items.push({
       icono: "report",
       titulo: "Mora sobre su máximo",
-      detalle: `${moraAlta.length} analistas (${pct(moraAlta.length / n)}) · su bono queda bloqueado (RN-07)`,
+      detalle: `${moraAlta.length} analistas (${pct(moraAlta.length / n)}) · bono bloqueado`,
       nivel: "riesgo",
     });
   if (enRiesgo.length)
@@ -516,7 +529,7 @@ function Cartera({ cartera, mora }: { cartera: Tablero["cartera"]; mora: number 
           ))}
         </ul>
       </div>
-      <p className="text-label-sm text-on-surface-variant">Monto desembolsado de créditos vigentes, vencidos y en judicial · mora del último mes cerrado, ponderada por saldo.</p>
+      <p className="text-label-sm text-on-surface-variant">Créditos vigentes, vencidos y en judicial · mora ponderada por saldo.</p>
     </Tarjeta>
   );
 }
