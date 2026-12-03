@@ -186,7 +186,7 @@ export function Ruta() {
       <Encabezado />
       <main className="relative z-10 flex flex-col gap-3 px-page pt-2 md:grid md:grid-cols-[340px_minmax(0,1fr)] lg:grid-cols-[380px_minmax(0,1fr)] md:items-start md:gap-x-6 md:gap-y-4">
         <div className="md:col-span-2">
-        <TituloPagina titulo="Mi Ruta" subtitulo="Avanza en los hitos de tu meta y potencia tu crecimiento en Caja Trujillo." />
+        <TituloPagina titulo="Mi Ruta" />
         </div>
 
         <Tarjeta className="flex-row items-center justify-between gap-2 py-3 md:col-start-2 md:row-start-2 lg:px-6 lg:py-5">
