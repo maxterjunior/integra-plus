@@ -50,12 +50,17 @@ Niño Costero 2017 → colocación −5%, mora +1,3 pp · COVID-19 2020 → colo
 En la demo ningún analista se va, y 50 analistas darían unas 30 salidas: muy pocas para entrenar.
 `etl/generar_historico_fuga.py` simula **450 plazas durante 60 meses** (periodos ficticios 2020-2024; al salir
 alguien entra un junior), calibradas con las distribuciones de la demo: colocación y mora por categoría,
-~53% de meses con bono, ~10% de liquidaciones bloqueadas por RN-07 y **rotación anual de ~17%**
-(supuesto, no viene de la SBS). Resultado: ~865 analistas, ~415 bajas, 25.650 meses-analista.
-La etiqueta es "sale en los 3 meses siguientes" (4,5% de positivos).
+~54% de meses con bono, ~10% de liquidaciones bloqueadas por RN-07, las señales del perfilado (caída de
+visitas, permisos repentinos, prepagos sin renovar, competencia en la zona) y **rotación anual de ~18%**
+(supuesto, no viene de la SBS). Resultado: ~906 analistas, ~456 bajas, 25.650 meses-analista.
+La etiqueta es "sale en los 3 meses siguientes" (5% de positivos).
 
 Las causas de salida las fija el simulador (meses sin bono, bloqueo RN-07, sobrecarga de clientes, ser muy
-productivo, primer año, satisfacción y un factor personal no observable); están en la cabecera del script.
+productivo, primer año, satisfacción, competencia en la zona y un factor personal no observable); están en
+la cabecera del script. Irse tiene dos pasos: las causas llevan a **buscar trabajo**, y mientras busca el
+analista deja ver **señales adelantadas** (menos visitas, permisos repentinos, clientes que prepagan) con las
+mismas definiciones de `kpi.perfil_variables`; un 25% se va de golpe, sin aviso. Que la búsqueda deje esas
+señales es un **supuesto** que hay que validar con datos reales.
 `prob_mes_real` guarda esa verdad **solo para validar** que el modelo la redescubre: no es una variable.
 Esto prueba que el flujo funciona, no que prediga salidas reales: en producción se entrena con los ceses de RRHH.
 

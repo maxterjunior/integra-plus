@@ -872,6 +872,11 @@ CREATE TABLE ret.hist_analista_mes (
     bloqueos_rn07_6m   SMALLINT NOT NULL,       -- liquidaciones bloqueadas por calidad en 6 meses
     tasa_devolucion_3m NUMERIC(7,4) NOT NULL,
     satisfaccion_3m    NUMERIC(4,2) NOT NULL,
+    -- señales adelantadas, con las definiciones de kpi.perfil_variables
+    caida_visitas      NUMERIC(7,4) NOT NULL,   -- visitas de 3 meses frente a los 6 anteriores (0,3 = 30% menos)
+    ausencias_no_programadas SMALLINT NOT NULL, -- días de permisos no programados en 90 días
+    cancelaciones_anticipadas NUMERIC(7,4) NOT NULL, -- prepagos sin renovar en 90 días / clientes
+    competencia_zona   SMALLINT NOT NULL,       -- intensidad (0 a 3) de competencia captando en su zona
     se_va_3m           BOOLEAN NOT NULL,        -- etiqueta: sale en alguno de los 3 meses siguientes
     prob_mes_real      NUMERIC(7,5) NOT NULL,   -- verdad del simulador, SOLO para validar (no es variable)
     PRIMARY KEY (sim_id, periodo_id)

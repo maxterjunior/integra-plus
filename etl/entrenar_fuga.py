@@ -41,10 +41,14 @@ DIR_MODELOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "modelos"
 
 VARIABLES = ["antiguedad_meses", "es_junior", "es_master", "coloc_rel_3m", "tendencia_coloc", "saldo_rel",
              "clientes_rel", "mora_30", "delta_mora_3m", "meses_sin_bono", "bloqueos_rn07_6m",
-             "tasa_devolucion_3m", "satisfaccion_3m"]
-# Restricciones de sentido común: el riesgo no puede bajar con más meses sin bono o más bloqueos,
-# ni subir con mejor satisfacción. Hace las explicaciones coherentes y no cuesta precisión.
-MONOTONIA = {"meses_sin_bono": 1, "bloqueos_rn07_6m": 1, "satisfaccion_3m": -1}
+             "tasa_devolucion_3m", "satisfaccion_3m",
+             # señales adelantadas, con las mismas definiciones del perfilado (kpi.perfil_variables)
+             "caida_visitas", "ausencias_no_programadas", "cancelaciones_anticipadas", "competencia_zona"]
+# Restricciones de sentido común: el riesgo no puede bajar con más meses sin bono, más bloqueos, menos visitas,
+# más permisos repentinos, más prepagos o más competencia, ni subir con mejor satisfacción.
+# Hace las explicaciones coherentes y no cuesta precisión.
+MONOTONIA = {"meses_sin_bono": 1, "bloqueos_rn07_6m": 1, "satisfaccion_3m": -1, "caida_visitas": 1,
+             "ausencias_no_programadas": 1, "cancelaciones_anticipadas": 1, "competencia_zona": 1}
 PARAMS = dict(objective="binary", learning_rate=0.03, num_leaves=15, min_child_samples=80,
               subsample=0.8, subsample_freq=1, colsample_bytree=0.8, reg_lambda=1.0,
               random_state=SEED, verbose=-1)
@@ -54,7 +58,9 @@ def lgbm(variables: list[str], **kw) -> lgb.LGBMClassifier:
     return lgb.LGBMClassifier(monotone_constraints=[MONOTONIA.get(v, 0) for v in variables], **PARAMS, **kw)
 # Causas que el simulador usa de verdad (para comparar con lo que aprende el modelo)
 CAUSAS_REALES = {"meses_sin_bono", "bloqueos_rn07_6m", "clientes_rel", "coloc_rel_3m",
-                 "antiguedad_meses", "es_master", "satisfaccion_3m"}
+                 "antiguedad_meses", "es_master", "satisfaccion_3m", "competencia_zona"}
+# Señales que el simulador genera a partir del desenganche (avisan, no causan)
+SENALES_ADELANTADAS = {"caida_visitas", "ausencias_no_programadas", "cancelaciones_anticipadas"}
 
 
 def num(x: float, dec: int = 1) -> str:
@@ -80,6 +86,12 @@ def texto(var: str, v: float) -> str:
         "mora_30": lambda: f"mora > 30 días de {num(v * 100)}%",
         "delta_mora_3m": lambda: f"la mora {'subió' if v > 0 else 'bajó'} {num(abs(v) * 100)} pp en 3 meses",
         "tasa_devolucion_3m": lambda: f"{num(v * 100, 0)}% de expedientes devueltos",
+        "caida_visitas": lambda: (f"{num(v * 100, 0)}% menos visitas de campo que antes" if v > 0
+                                  else f"{num(-v * 100, 0)}% más visitas de campo que antes"),
+        "ausencias_no_programadas": lambda: f"{int(v)} {'día' if int(v) == 1 else 'días'} de permisos repentinos en 90 días",
+        "cancelaciones_anticipadas": lambda: f"{num(v * 100)}% de sus clientes prepagaron y no renovaron",
+        "competencia_zona": lambda: (f"competencia captando analistas en su zona (intensidad {int(v)} de 3)" if v
+                                     else "sin competencia activa en su zona"),
     }[var]()
 
 
@@ -150,9 +162,10 @@ def main():
     explicador = shap.TreeExplainer(final)
     imp = pd.Series(np.abs(explicador.shap_values(hist[usadas])).mean(0), index=usadas)
     imp = (imp / imp.sum()).sort_values(ascending=False)
-    print("\nImportancia (SHAP medio) · ✓ = causa real del simulador")
+    print("\nImportancia (SHAP medio) · ✓ = causa real del simulador · ◆ = señal adelantada del desenganche")
     for v, x in imp.items():
-        print(f"  {'✓' if v in CAUSAS_REALES else ' '} {v:20} {x:6.1%}")
+        marca = "✓" if v in CAUSAS_REALES else ("◆" if v in SENALES_ADELANTADAS else " ")
+        print(f"  {marca} {v:26} {x:6.1%}")
 
     # Puntuación de los analistas reales
     reales = preparar(pd.read_sql("SELECT * FROM ret.variables_fuga(%s)", con, params=(PERIODO,)))
