@@ -410,6 +410,8 @@ END
 $function$;
 
 -- Perfil de los analistas visibles para el usuario (jefatura: su agencia; roles institucionales: todos).
+-- Cada analista trae además "retencion" (ret.priorizacion): probabilidad del modelo, costo en soles, pérdida
+-- esperada, causas, acciones y monto sugerido del fondo.
 -- req: usuario_id, hoy, periodo? (por defecto el último cerrado), agencia?, analista_id?
 CREATE OR REPLACE FUNCTION kpi.get_perfil_analistas(req json)
 RETURNS json
@@ -420,6 +422,7 @@ DECLARE
     v_hoy      date := (req->>'hoy')::date;
     v_periodo  integer;
     v_visibles integer[];
+    v_bolsa    integer := kpi.sumar_periodo(kpi.periodo_de(v_hoy), 1);   -- bolsa del fondo de retención
     result1    json;
 BEGIN
     IF NOT (org.es_institucional(v_usuario, v_hoy) OR cardinality(org.agencias_jefatura(v_usuario, v_hoy)) > 0) THEN
@@ -433,9 +436,19 @@ BEGIN
         'reglas', (SELECT json_object_agg(c, json_build_object('id', r->'id', 'version', r->'version'))
                    FROM unnest(ARRAY['PERFIL_CATEGORIAS', 'PERFIL_PONDERACION', 'PROVISION_SBS']) c,
                         LATERAL inc.regla_vigente(c, v_periodo) r),
-        'analistas', COALESCE(json_agg(t.perfil ORDER BY (t.perfil->'desempeno'->>'indice')::numeric DESC NULLS LAST), '[]'::json))
+        -- retención (postgres/ret): modelo de fuga × costo de perder al analista; NULL si el periodo no está puntuado
+        'retencion', json_build_object(
+            'modelo', ret.resumen_modelo(v_periodo),
+            'periodo_bolsa', v_bolsa,
+            'parametros', (ret.parametros_de(v_periodo)).parametros,
+            'fondo', (SELECT COALESCE(json_agg(f ORDER BY f.agencia), '[]'::json) FROM ret.fondo_retencion(v_periodo, v_bolsa) f
+                      WHERE (v_visibles IS NULL OR f.agencia_id = ANY (v_visibles))
+                        AND (req->>'agencia' IS NULL OR f.agencia_id = (req->>'agencia')::integer))),
+        'analistas', COALESCE(json_agg(t.perfil || jsonb_build_object('retencion', rp.datos)
+                                       ORDER BY (t.perfil->'desempeno'->>'indice')::numeric DESC NULLS LAST), '[]'::json))
     INTO result1
     FROM kpi.perfil_puntajes(v_periodo) t
+    LEFT JOIN ret.priorizacion(v_periodo, v_bolsa) rp ON rp.analista_id = t.analista_id
     WHERE (v_visibles IS NULL OR t.agencia_id = ANY (v_visibles))
       AND (req->>'agencia' IS NULL OR t.agencia_id = (req->>'agencia')::integer)
       AND (req->>'analista_id' IS NULL OR t.analista_id = (req->>'analista_id')::uuid);

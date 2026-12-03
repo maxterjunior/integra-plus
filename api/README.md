@@ -62,6 +62,7 @@ Todas cuelgan de `/api` (por ejemplo `GET /api/mi-meta`).
 | Coyuntura | `GET /coyuntura/eventos` · `GET /coyuntura/eventos/:id` · `POST /coyuntura/eventos/:id/decision` |
 | Informes | `GET /informes` · `GET /informes/:id` · `GET /informes/ia` · `POST /informes` (crea + IA) · `POST /informes/:id/generar` (IA) · `POST /informes/:id/versiones` · `POST /informes/:id/aprobar` · `POST /informes/:id/publicar` |
 | Gerencia | `GET /gerencia/tablero` (`?agencia=` opcional) |
+| Retención | `GET /retencion` (`?agencia=` opcional; Gerencia, RRHH): riesgo de fuga (LightGBM) × costo de perder al analista, causas, acciones y monto sugerido del fondo |
 
 ## Reglas que aplica la API
 
