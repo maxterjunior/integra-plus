@@ -1,0 +1,299 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Integra+ - Contexto Inteligente</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8B0029',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FCE8EC',
+        'on-primary-container': '#67001C',
+        'brand-red': '#C8102E',
+        'on-brand-red': '#FFFFFF',
+        'brand-rose-soft': '#F28BA0',
+        'accent': '#F5B71A',
+        'on-accent': '#261900',
+        'accent-container': '#FFEFD6',
+        'on-accent-container': '#5C4200',
+        'success': '#2E9B47',
+        'on-success': '#212121',
+        'success-container': '#D8F3DC',
+        'on-success-container': '#00531C',
+        'success-bright': '#6DE03B',
+        'surface': '#FDF7F8',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FFF9FA',
+        'surface-container': '#F7EFF1',
+        'surface-container-high': '#ECE9EA',
+        'on-surface': '#291618',
+        'on-surface-variant': '#5F5A5C',
+        'outline': '#958F91',
+        'outline-variant': '#E8E0E3',
+        'tile-rose': '#FDF2F4',
+        'tile-amber': '#FEF8EC',
+        'tile-mint': '#EFFAF3',
+        'tile-lavender': '#F5F0FA',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'progress-fill': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'progress-fill': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'progress-fill': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="relative min-h-[884px] max-w-[390px] mx-auto bg-surface flex flex-col justify-start pb-24 overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Bottom decorative soft pink wave -->
+    <div class="absolute inset-x-0 bottom-16 h-28 pointer-events-none overflow-hidden" aria-hidden="true">
+      <svg viewBox="0 0 390 110" fill="none" class="w-full h-full text-primary-container">
+        <path d="M0 70C95 25 180 95 290 35C340 8 370 20 390 45V110H0V70Z" fill="currentColor" opacity="0.65"></path>
+      </svg>
+    </div>
+
+    <!-- Top App Header -->
+    <header class="relative z-10 flex items-center justify-between px-page-margin pt-4 pb-2">
+      <div class="flex items-center gap-gutter-sm">
+        <svg viewBox="0 0 40 42" class="w-8 h-8 shrink-0" aria-hidden="true">
+          <circle cx="20" cy="4.5" r="3" class="text-brand-red" fill="currentColor"></circle>
+          <path d="M8 16C8 11.58 11.58 8 16 8H24C28.42 8 32 11.58 32 16V33H25V24H15V33H8V16ZM15 15V19H25V15C25 13.9 24.1 13 23 13H17C15.9 13 15 13.9 15 15Z" class="text-brand-red" fill="currentColor"></path>
+          <path d="M6 36.5C14 38.5 26 37.5 34 39.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="text-accent"></path>
+        </svg>
+        <div class="flex flex-col leading-none">
+          <span class="font-headline text-label-md text-brand-red tracking-tight">CAJA</span>
+          <span class="font-headline text-label-md text-brand-red tracking-tight">TRUJILLO</span>
+        </div>
+        <span class="w-px h-6 bg-outline-variant mx-1" aria-hidden="true"></span>
+        <div class="flex items-center">
+          <span class="font-headline text-title-lg italic text-brand-red tracking-tight" data-design-text-token="title-lg">Integra</span>
+          <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-accent -mt-2.5 ml-0.5 shrink-0" aria-hidden="true">
+            <path d="M8 2V14M2 8H14" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+          </svg>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Title Bar -->
+    <div class="relative z-10 flex items-center justify-between px-page-margin pt-1 pb-2">
+      <a href="../inicio-v4/InicioV4.html" data-component-id="button-back" data-component-type="button" data-component-variant="icon" aria-label="Volver a Inicio" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary-container text-primary hover:bg-outline-variant transition-colors duration-state-change shrink-0">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <span class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">Metas</span>
+      <span class="w-9 h-9 shrink-0" aria-hidden="true"></span>
+    </div>
+
+    <!-- Top Tabs -->
+    <div class="relative z-10 grid grid-cols-3 border-b border-outline-variant px-page-margin text-center" role="tablist" aria-label="Secciones de metas">
+      <a href="../metas/Metas.html" role="tab" aria-selected="false" class="py-2.5 font-label text-label-md text-on-surface-variant hover:text-primary">
+        <span data-design-text-token="label-md">Mi meta</span>
+      </a>
+      <a href="../metas/Metas.html#simulador" role="tab" aria-selected="false" class="py-2.5 font-label text-label-md text-on-surface-variant hover:text-primary">
+        <span data-design-text-token="label-md">Simulador</span>
+      </a>
+      <a href="../contexto-inteligente/ContextoInteligente.html" role="tab" aria-selected="true" class="py-2.5 font-label text-label-md text-primary border-b-2 border-brand-red">
+        <span data-design-text-token="label-md">Contexto Inteligente</span>
+      </a>
+    </div>
+
+    <!-- Main Content -->
+    <main class="relative z-10 flex flex-col gap-gutter-lg px-page-margin pt-4">
+
+      <!-- Heading & Subtitle -->
+      <section class="flex flex-col gap-1" aria-label="Descripción de contexto inteligente">
+        <div class="inline-flex items-start gap-1">
+          <h1 class="font-headline text-headline-lg text-primary" data-design-text-token="headline-lg">Contexto Inteligente</h1>
+          <svg viewBox="0 0 24 24" class="w-4 h-4 text-accent -mt-1 shrink-0" aria-hidden="true">
+            <path d="M5 12L9 4M11 14L19 10M12 18L20 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+          Factores de tu entorno que el modelo considera para una meta más realista.
+        </p>
+      </section>
+
+      <!-- Hero Context Card -->
+      <section class="relative rounded-xl bg-tile-rose p-gutter-lg shadow-[0_8px_24px_-4px_rgba(139,0,41,0.08)] flex items-center justify-between gap-gutter-sm overflow-hidden" aria-label="Contexto de tu zona">
+        <div class="relative z-10 flex flex-col items-start gap-gutter-sm max-w-[215px]">
+          <span class="font-label text-label-sm tracking-wider uppercase text-primary" data-design-text-token="label-sm">
+            CONTEXTO DE TU ZONA
+          </span>
+          <div class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-full bg-brand-red text-on-brand-red shadow-sm">
+            <span id="hero-context-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">eco</span>
+            <span id="hero-context-label" class="font-label text-label-md" data-design-text-token="label-md">Temporada de cosecha</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+            Puede influir en las oportunidades de este periodo.
+          </p>
+        </div>
+
+        <div class="relative z-10 w-24 h-24 shrink-0 flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="absolute -top-1 right-0 w-4 h-4 text-accent" aria-hidden="true">
+            <path d="M5 12L9 4M11 14L19 10M12 18L20 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path>
+          </svg>
+          <img src="img/6ba688a7d0.png" alt="Brote de temporada de cosecha" class="w-24 h-24 object-contain rounded-DEFAULT mix-blend-multiply">
+        </div>
+      </section>
+
+      <!-- 3 Context Factor Selector Cards -->
+      <section class="grid grid-cols-3 gap-gutter-sm items-stretch" role="radiogroup" aria-label="Seleccionar contexto">
+
+        <!-- Factor 1: Habitual -->
+        <button type="button" data-context-card data-context-title="Campaña habitual" data-context-icon="calendar_today" aria-checked="false" role="radio" class="relative rounded-xl bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-sm text-on-surface hover:bg-primary-container/40 transition-colors duration-state-change">
+          <span class="context-check hidden absolute -top-2 -right-2 w-6 h-6 rounded-full bg-surface-container-lowest text-brand-red shadow-sm items-center justify-center">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+          </span>
+          <span class="context-icon material-symbols-outlined text-[26px] text-brand-red" aria-hidden="true">calendar_today</span>
+          <span class="context-text font-label text-label-md text-center" data-design-text-token="label-md">Habitual</span>
+        </button>
+
+        <!-- Factor 2: Cosecha (Active) -->
+        <button type="button" data-context-card data-context-title="Temporada de cosecha" data-context-icon="eco" aria-checked="true" role="radio" class="relative rounded-xl bg-gradient-to-br from-brand-red to-primary border border-primary p-gutter-md flex flex-col items-center justify-center gap-gutter-sm text-on-primary shadow-[0_10px_24px_-6px_rgba(139,0,41,0.32)] transition-colors duration-state-change">
+          <span class="context-check flex absolute -top-2 -right-2 w-6 h-6 rounded-full bg-surface-container-lowest text-brand-red shadow-sm items-center justify-center">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+          </span>
+          <span class="context-icon material-symbols-outlined text-[26px] text-on-primary" aria-hidden="true">eco</span>
+          <span class="context-text font-label text-label-md text-center" data-design-text-token="label-md">Cosecha</span>
+        </button>
+
+        <!-- Factor 3: Evento verificado -->
+        <button type="button" data-context-card data-context-title="Evento verificado" data-context-icon="thunderstorm" aria-checked="false" role="radio" class="relative rounded-xl bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-sm text-on-surface hover:bg-primary-container/40 transition-colors duration-state-change">
+          <span class="context-check hidden absolute -top-2 -right-2 w-6 h-6 rounded-full bg-surface-container-lowest text-brand-red shadow-sm items-center justify-center">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+          </span>
+          <span class="context-icon material-symbols-outlined text-[26px] text-brand-red" aria-hidden="true">thunderstorm</span>
+          <span class="context-text font-label text-label-md text-center leading-tight" data-design-text-token="label-md">Evento verificado</span>
+        </button>
+
+      </section>
+
+      <!-- Info Note Card -->
+      <article data-component-id="card-info" data-component-type="card" data-component-variant="filled" class="rounded-xl bg-surface-container-low border border-outline-variant/60 px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
+        <span class="material-symbols-outlined text-[24px] text-on-surface-variant shrink-0" aria-hidden="true">info</span>
+        <span class="w-px h-8 bg-outline-variant shrink-0" aria-hidden="true"></span>
+        <p class="font-body text-body-sm text-on-surface text-pretty" data-design-text-token="body-sm">
+          La meta considera historial, cartera y estacionalidad.
+        </p>
+      </article>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav aria-label="Navegación principal" class="fixed bottom-0 inset-x-0 max-w-[390px] mx-auto z-30 bg-surface-container-lowest rounded-t-2xl shadow-[0_-6px_20px_-4px_rgba(139,0,41,0.08)] px-gutter-sm py-2 grid grid-cols-5 items-center">
+      <a href="../inicio-v4/InicioV4.html" class="flex flex-col items-center justify-center gap-0.5 py-1.5 text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Inicio</span>
+      </a>
+      <a href="../metas/Metas.html" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl bg-primary-container text-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">track_changes</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Metas</span>
+      </a>
+      <a href="../mi-ruta-v2/MiRutaV2.html" class="flex flex-col items-center justify-center gap-0.5 py-1.5 text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">flag</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Ruta</span>
+      </a>
+      <a href="../premios/Premios.html" class="flex flex-col items-center justify-center gap-0.5 py-1.5 text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">redeem</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Premios</span>
+      </a>
+      <a href="../login/Login.html" class="flex flex-col items-center justify-center gap-0.5 py-1.5 text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Perfil</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    const contextCards = document.querySelectorAll('[data-context-card]');
+    const heroLabel = document.getElementById('hero-context-label');
+    const heroIcon = document.getElementById('hero-context-icon');
+
+    contextCards.forEach((card) => {
+      card.addEventListener('click', () => {
+        contextCards.forEach((item) => {
+          item.setAttribute('aria-checked', 'false');
+          item.classList.remove('bg-gradient-to-br', 'from-brand-red', 'to-primary', 'border-primary', 'text-on-primary', 'shadow-[0_10px_24px_-6px_rgba(139,0,41,0.32)]');
+          item.classList.add('bg-surface-container-low', 'border-outline-variant', 'text-on-surface');
+          const check = item.querySelector('.context-check');
+          const icon = item.querySelector('.context-icon');
+          if (check) { check.classList.add('hidden'); check.classList.remove('flex'); }
+          if (icon) { icon.classList.remove('text-on-primary'); icon.classList.add('text-brand-red'); }
+        });
+
+        card.setAttribute('aria-checked', 'true');
+        card.classList.remove('bg-surface-container-low', 'border-outline-variant', 'text-on-surface');
+        card.classList.add('bg-gradient-to-br', 'from-brand-red', 'to-primary', 'border-primary', 'text-on-primary', 'shadow-[0_10px_24px_-6px_rgba(139,0,41,0.32)]');
+        const check = card.querySelector('.context-check');
+        const icon = card.querySelector('.context-icon');
+        if (check) { check.classList.remove('hidden'); check.classList.add('flex'); }
+        if (icon) { icon.classList.remove('text-brand-red'); icon.classList.add('text-on-primary'); }
+
+        if (heroLabel) heroLabel.textContent = card.dataset.contextTitle;
+        if (heroIcon) heroIcon.textContent = card.dataset.contextIcon;
+      });
+    });
+  </script>
+
+
+</body></html>

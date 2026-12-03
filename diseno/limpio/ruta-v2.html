@@ -1,0 +1,292 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Integra+ - Mi Ruta v2</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8B0029',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FCE8EC',
+        'on-primary-container': '#67001C',
+        'brand-red': '#C8102E',
+        'on-brand-red': '#FFFFFF',
+        'brand-rose-soft': '#F28BA0',
+        'accent': '#F5B71A',
+        'on-accent': '#261900',
+        'accent-container': '#FFEFD6',
+        'on-accent-container': '#5C4200',
+        'success': '#2E9B47',
+        'on-success': '#212121',
+        'success-container': '#D8F3DC',
+        'on-success-container': '#00531C',
+        'success-bright': '#6DE03B',
+        'surface': '#FDF7F8',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FFF9FA',
+        'surface-container': '#F7EFF1',
+        'surface-container-high': '#ECE9EA',
+        'on-surface': '#291618',
+        'on-surface-variant': '#5F5A5C',
+        'outline': '#958F91',
+        'outline-variant': '#E8E0E3',
+        'tile-rose': '#FDF2F4',
+        'tile-amber': '#FEF8EC',
+        'tile-mint': '#EFFAF3',
+        'tile-lavender': '#F5F0FA',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'progress-fill': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'progress-fill': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'progress-fill': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="relative min-h-[884px] max-w-[390px] mx-auto bg-surface flex flex-col justify-start pb-8 overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Header -->
+    <header class="relative z-10 flex items-center justify-between px-page-margin pt-4 pb-2">
+      <div class="flex items-center gap-gutter-sm">
+        <svg viewBox="0 0 40 42" class="w-8 h-8 shrink-0" aria-hidden="true">
+          <circle cx="20" cy="4.5" r="3" class="text-brand-red" fill="currentColor"></circle>
+          <path d="M8 16C8 11.58 11.58 8 16 8H24C28.42 8 32 11.58 32 16V33H25V24H15V33H8V16ZM15 15V19H25V15C25 13.9 24.1 13 23 13H17C15.9 13 15 13.9 15 15Z" class="text-brand-red" fill="currentColor"></path>
+          <path d="M6 36.5C14 38.5 26 37.5 34 39.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="text-accent"></path>
+        </svg>
+        <div class="flex flex-col leading-none">
+          <span class="font-headline text-label-md text-brand-red tracking-tight">CAJA</span>
+          <span class="font-headline text-label-md text-brand-red tracking-tight">TRUJILLO</span>
+        </div>
+        <span class="w-px h-6 bg-outline-variant mx-1" aria-hidden="true"></span>
+        <div class="flex items-center">
+          <span class="font-headline text-title-lg italic text-brand-red tracking-tight" data-design-text-token="title-lg">Integra</span>
+          <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-accent -mt-2.5 ml-0.5 shrink-0" aria-hidden="true">
+            <path d="M8 2V14M2 8H14" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notificaciones" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-lowest text-on-surface shadow-sm border border-outline-variant hover:bg-primary-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Nueva notificación" class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-brand-red ring-2 ring-surface-container-lowest"></span>
+        </button>
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrD4jctQMLo6d4glD0XDVPg6zMQBGyOmFKuWEsFVkjsiJ_EjwzrBPxNoCRyoBrlJ1gmZb-D6crCJHyreHI4WSECOoaqJ5OPgxBYHRDQmlBEd9mwuS4wanLrtKDqsPUf6mA_w9H3UNTvDZSgdrf9wkZsEo42ybqHzLsVINHcIJF6VdyJqXIn5C5l7jKC-cfEPNYsJsuUZk_pzIH26xLJam87Rfl6U5iIPhYcgZ0JnDRCiSf3I3Nqc" alt="Rosa" class="w-10 h-10 rounded-full object-cover border-2 border-surface-container-lowest shadow-sm shrink-0">
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="relative z-10 flex flex-col gap-gutter-md px-page-margin pt-2">
+
+      <!-- Page Title & Back Button -->
+      <section class="flex items-start gap-gutter-md">
+        <a href="../inicio-v4/InicioV4.html" data-component-id="button-back" data-component-type="button" data-component-variant="icon" aria-label="Volver a Inicio" class="mt-0.5 inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary-container text-primary hover:bg-outline-variant transition-colors duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="flex flex-col">
+          <h1 class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">Mi Ruta</h1>
+          <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+            Avanza en los hitos de tu meta y potencia tu crecimiento en Caja Trujillo.
+          </p>
+        </div>
+      </section>
+
+      <!-- White Summary Card (Meta Retadora + Avance general + Trophy) -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest rounded-xl px-gutter-lg py-gutter-md shadow-[0_8px_24px_-4px_rgba(139,0,41,0.08)] flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[26px] text-brand-red" aria-hidden="true">track_changes</span>
+          <div class="flex flex-col">
+            <span class="font-body text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Meta Retadora</span>
+            <span class="font-headline text-headline-md text-primary tabular-nums" data-design-text-token="headline-md">S/ 110,000</span>
+          </div>
+        </div>
+
+        <span class="w-px h-10 bg-outline-variant" aria-hidden="true"></span>
+
+        <div class="flex items-center gap-gutter-sm">
+          <div class="flex flex-col gap-1">
+            <span class="font-body text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Avance general</span>
+            <span class="font-headline text-headline-md text-primary tabular-nums leading-none" data-design-text-token="headline-md">68%</span>
+            <div class="w-20 h-1.5 rounded-full bg-primary-container overflow-hidden">
+              <div class="h-full w-[68%] rounded-full bg-brand-red"></div>
+            </div>
+          </div>
+          <div class="w-10 h-10 rounded-full bg-accent-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[24px] text-accent" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">emoji_events</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 3D-style Winding Mountain Path -->
+      <section class="relative h-[340px] w-full" aria-label="Mapa de progreso">
+        <!-- SVG Mountain & Winding Road -->
+        <svg viewBox="0 0 358 340" fill="none" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+          <!-- Mountain on Left -->
+          <path d="M12 150L75 68L115 112L145 150H12Z" class="text-brand-rose-soft" fill="currentColor" opacity="0.5"></path>
+          <path d="M75 68L115 150H42L75 68Z" class="text-brand-red" fill="currentColor" opacity="0.45"></path>
+          <line x1="75" y1="68" x2="75" y2="42" stroke="currentColor" stroke-width="2.5" class="text-primary"></line>
+          <path d="M75 42L95 49L75 56V42Z" class="text-brand-red" fill="currentColor"></path>
+
+          <!-- Locked Upper Road -->
+          <path d="M235 42 C 155 60, 125 95, 195 125" stroke="currentColor" stroke-width="18" stroke-linecap="round" class="text-outline-variant"></path>
+          <path d="M235 42 C 155 60, 125 95, 195 125" stroke="currentColor" stroke-width="2" stroke-dasharray="6 6" stroke-linecap="round" class="text-surface-container-lowest"></path>
+
+          <!-- Active Winding Road -->
+          <path d="M195 125 C 245 150, 245 190, 175 215 C 95 245, 70 285, 165 325" stroke="currentColor" stroke-width="20" stroke-linecap="round" class="text-brand-red" opacity="0.85"></path>
+          <path d="M195 125 C 245 150, 245 190, 175 215 C 95 245, 70 285, 165 325" stroke="currentColor" stroke-width="2" stroke-dasharray="7 7" stroke-linecap="round" class="text-surface-container-lowest"></path>
+        </svg>
+
+        <!-- Summit Trophy + Liderazgo (Locked) -->
+        <div class="absolute right-4 top-2 flex flex-col items-end gap-1">
+          <div class="w-12 h-12 rounded-full bg-primary-container border-2 border-brand-rose-soft flex items-center justify-center shadow-sm mr-8">
+            <span class="material-symbols-outlined text-[26px] text-accent" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">emoji_events</span>
+          </div>
+          <div class="bg-surface-container-lowest rounded-full px-3 py-1.5 shadow-sm flex items-center gap-2">
+            <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">lock</span>
+            <span class="font-title text-label-md text-on-surface" data-design-text-token="label-md">Liderazgo</span>
+          </div>
+        </div>
+
+        <!-- Milestone: Renovaciones (Completed) -->
+        <div class="absolute left-4 top-24 flex items-center gap-2 bg-surface-container-lowest rounded-full pr-4 pl-1.5 py-1.5 shadow-[0_8px_20px_-4px_rgba(139,0,41,0.1)]">
+          <div class="w-9 h-9 rounded-full bg-success text-surface-container-lowest flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">sync</span>
+          </div>
+          <div class="flex flex-col leading-tight">
+            <span class="font-title text-label-md text-on-surface" data-design-text-token="label-md">Renovaciones</span>
+            <span class="inline-flex items-center gap-1 font-label text-label-sm text-on-success-container" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-[12px] text-success" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+              Completado
+            </span>
+          </div>
+        </div>
+
+        <!-- Character on Road -->
+        <div class="absolute left-36 top-36 flex flex-col items-center z-10">
+          <img src="img/1d3f4aea45.png" alt="Tu avatar" class="w-14 h-16 object-contain rounded-full mix-blend-multiply">
+          <div class="w-12 h-3 rounded-full bg-accent-container border-2 border-accent -mt-1.5" aria-hidden="true"></div>
+        </div>
+
+        <!-- Milestone: Colaboración (En curso) -->
+        <div class="absolute right-2 top-44 flex items-center gap-2 bg-surface-container-lowest rounded-xl pr-4 pl-2 py-2 border-2 border-primary shadow-[0_10px_24px_-4px_rgba(139,0,41,0.16)] z-10">
+          <div class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">groups</span>
+          </div>
+          <div class="flex flex-col leading-tight gap-0.5">
+            <span class="font-title text-label-md text-primary" data-design-text-token="label-md">Colaboración</span>
+            <span class="self-start px-2 py-0.5 rounded-full bg-primary-container text-primary font-label text-label-sm" data-design-text-token="label-sm">En curso</span>
+          </div>
+        </div>
+
+        <!-- Milestone: Calidad (Completed) -->
+        <div class="absolute left-3 bottom-6 flex items-center gap-2 bg-surface-container-lowest rounded-full pr-4 pl-1.5 py-1.5 shadow-[0_8px_20px_-4px_rgba(139,0,41,0.1)]">
+          <div class="w-9 h-9 rounded-full bg-success text-surface-container-lowest flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span>
+          </div>
+          <div class="flex flex-col leading-tight">
+            <span class="font-title text-label-md text-on-surface" data-design-text-token="label-md">Calidad</span>
+            <span class="inline-flex items-center gap-1 font-label text-label-sm text-on-success-container" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-[12px] text-success" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+              Completado
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Active Milestone Detail Sheet -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-lowest rounded-xl p-gutter-lg shadow-[0_8px_28px_-4px_rgba(139,0,41,0.12)] flex flex-col gap-gutter-md">
+        <div class="w-10 h-1 rounded-full bg-outline-variant mx-auto" aria-hidden="true"></div>
+        <div class="flex items-center gap-gutter-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAmM3tf5p4y9gXga_goRGh2QGlJ9e-QhIceAwwXeQbUTy9aRQxhfueirgEbhPyR4w1k9hzs5VXKuCrpDQjaOnI8yvhvoxVl7jOKtyR8X-Dch7MmXldhnbLk8maxxWf40ck0-cSUt3O1Ht3HhC57E8HGwlXil53CDHRTBp9rtiMngagX-cEs4GTRRaaphszVqkSnkdcb1wXwFHIF6QhbQkIQEm7sPyIzMoMO4nYtoN4p7ZN14gOR23khjIBrxgo" alt="Equipo celebrando colaboración" class="w-24 h-20 object-contain rounded-DEFAULT shrink-0">
+          <div class="flex flex-col gap-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="font-headline text-title-md text-primary" data-design-text-token="title-md">Colaboración</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm" data-design-text-token="label-sm">En curso</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+              Impulsa el trabajo en equipo con iniciativas de tu agencia.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <span class="font-body text-body-sm text-on-surface-variant shrink-0" data-design-text-token="body-sm">Progreso del hito</span>
+          <div class="flex-1 h-2.5 rounded-full bg-primary-container overflow-hidden">
+            <div class="h-full w-[68%] rounded-full bg-primary"></div>
+          </div>
+          <span class="font-headline text-label-lg text-primary tabular-nums shrink-0" data-design-text-token="label-lg">68%</span>
+        </div>
+
+        <a href="../premios/Premios.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-brand-red transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Continuar</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+        </a>
+      </article>
+    </main>
+
+  </div>
+
+
+</body></html>

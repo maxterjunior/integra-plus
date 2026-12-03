@@ -1,0 +1,283 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Integra+ - Iniciar Sesión</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8B0029',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FCE8EC',
+        'on-primary-container': '#67001C',
+        'brand-red': '#C8102E',
+        'on-brand-red': '#FFFFFF',
+        'brand-rose-soft': '#F28BA0',
+        'accent': '#F5B71A',
+        'on-accent': '#261900',
+        'accent-container': '#FFEFD6',
+        'on-accent-container': '#5C4200',
+        'success': '#2E9B47',
+        'on-success': '#212121',
+        'success-container': '#D8F3DC',
+        'on-success-container': '#00531C',
+        'success-bright': '#6DE03B',
+        'surface': '#FDF7F8',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FFF9FA',
+        'surface-container': '#F7EFF1',
+        'surface-container-high': '#ECE9EA',
+        'on-surface': '#291618',
+        'on-surface-variant': '#5F5A5C',
+        'outline': '#958F91',
+        'outline-variant': '#E8E0E3',
+        'tile-rose': '#FDF2F4',
+        'tile-amber': '#FEF8EC',
+        'tile-mint': '#EFFAF3',
+        'tile-lavender': '#F5F0FA',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'progress-fill': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'progress-fill': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'progress-fill': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="relative min-h-[884px] max-w-[390px] mx-auto bg-surface overflow-hidden flex flex-col justify-start" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top decorative soft pink wave -->
+    <div class="absolute inset-x-0 top-0 h-72 pointer-events-none overflow-hidden" aria-hidden="true">
+      <svg viewBox="0 0 390 280" fill="none" class="w-full h-full text-primary-container">
+        <path d="M0 0H390V170C310 220 190 120 0 210V0Z" fill="currentColor" opacity="0.65"></path>
+        <path d="M220 0H390V115C335 140 275 80 220 0Z" fill="currentColor" opacity="0.85"></path>
+      </svg>
+    </div>
+
+    <!-- Bottom decorative red mountain silhouettes -->
+    <div class="absolute inset-x-0 bottom-0 h-20 pointer-events-none overflow-hidden" aria-hidden="true">
+      <svg viewBox="0 0 390 80" fill="none" class="w-full h-full">
+        <path d="M0 80L0 58C45 45 95 45 150 66L220 80H0Z" class="text-brand-red" fill="currentColor" opacity="0.85"></path>
+        <path d="M210 80L275 26L315 52L345 20L390 58V80H210Z" class="text-primary" fill="currentColor"></path>
+        <path d="M295 80L345 20L390 58V80H295Z" class="text-brand-red" fill="currentColor" opacity="0.7"></path>
+      </svg>
+    </div>
+
+    <!-- Main Content -->
+    <main class="relative z-10 flex flex-col items-center px-page-margin pt-8 pb-12">
+
+      <!-- Brand Lockup Header -->
+      <header class="flex items-center justify-center gap-gutter-md mb-4">
+        <div class="flex items-center gap-gutter-sm">
+          <!-- Caja Trujillo Logo Mark -->
+          <svg viewBox="0 0 40 42" class="w-9 h-9 shrink-0" aria-hidden="true">
+            <circle cx="20" cy="4.5" r="3" class="text-brand-red" fill="currentColor"></circle>
+            <path d="M8 16C8 11.58 11.58 8 16 8H24C28.42 8 32 11.58 32 16V33H25V24H15V33H8V16ZM15 15V19H25V15C25 13.9 24.1 13 23 13H17C15.9 13 15 13.9 15 15Z" class="text-brand-red" fill="currentColor"></path>
+            <path d="M6 36.5C14 38.5 26 37.5 34 39.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="text-accent"></path>
+          </svg>
+          <div class="flex flex-col leading-none">
+            <span class="font-headline text-label-lg text-brand-red tracking-tight">CAJA</span>
+            <span class="font-headline text-label-lg text-brand-red tracking-tight">TRUJILLO</span>
+          </div>
+        </div>
+        <span class="w-px h-7 bg-outline-variant" aria-hidden="true"></span>
+        <div class="flex items-center">
+          <span class="font-headline text-headline-md italic text-brand-red tracking-tight" data-design-text-token="headline-md">Integra</span>
+          <svg viewBox="0 0 16 16" class="w-4 h-4 text-accent -mt-3 ml-0.5 shrink-0" aria-hidden="true">
+            <path d="M8 2V14M2 8H14" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+          </svg>
+        </div>
+      </header>
+
+      <!-- Hero Illustration Area -->
+      <section class="relative w-full flex items-center justify-center h-44 mb-[-18px]" aria-label="Ilustración de bienvenida">
+        <!-- Soft pink backdrop arch -->
+        <div class="absolute bottom-2 w-64 h-28 rounded-t-full bg-primary-container opacity-80" aria-hidden="true"></div>
+
+        <!-- Floating Trophy Badge (Left) -->
+        <div class="absolute left-5 top-5 z-20 w-12 h-12 rounded-md bg-surface-container-lowest shadow-[0_8px_20px_-4px_rgba(139,0,41,0.14)] flex items-center justify-center -rotate-6">
+          <span class="material-symbols-outlined text-[26px] text-accent" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">emoji_events</span>
+        </div>
+
+        <!-- Floating Chart Graphic (Right) -->
+        <div class="absolute right-6 top-2 z-10 flex items-end gap-1.5 opacity-90" aria-hidden="true">
+          <div class="w-2.5 h-5 rounded-t-sm bg-brand-rose-soft"></div>
+          <div class="w-2.5 h-8 rounded-t-sm bg-brand-rose-soft"></div>
+          <div class="w-2.5 h-12 rounded-t-sm bg-brand-red"></div>
+          <span class="material-symbols-outlined text-[24px] text-brand-red -ml-6 -mt-8 rotate-[-12deg]">trending_up</span>
+        </div>
+
+        <!-- Employee Portrait -->
+        <div class="relative z-10 w-36 h-40 overflow-hidden rounded-t-full flex items-end justify-center">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrADjfZ72SVMRft5AjuiaMwJYmVO_1b_xZj76n40jrmWEJD-jeNdhraPx_tuC85z3iRtxjYuTU-2JFZeSORtjukdCAtDtw2Ro4d1OXWtq8vjecMVTmlY8UeYyvw14BsipRMKNVTjjlvD3lC4XYx78Tqq5Ks1EoCVrXYOSQhhqd3ZnCYYFsfZDxvJqAHm1SpIE2dUhOy95zcBQy2j9uh6Uxy37PuvlCuIYQTXQDwdFh-qV1lkXUNoB2nLr-z7Vw4" alt="Colaboradora de Caja Trujillo sosteniendo su teléfono" class="w-36 h-40 object-cover object-top mix-blend-multiply">
+        </div>
+
+        <!-- Floating Checkmark Badge (Bottom Right) -->
+        <div class="absolute right-7 bottom-7 z-20 w-12 h-12 rounded-md bg-surface-container-lowest shadow-[0_8px_20px_-4px_rgba(139,0,41,0.14)] flex items-center justify-center rotate-6">
+          <div class="w-7 h-7 rounded-full bg-success flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px] text-on-primary" aria-hidden="true">check</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Login Card -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="relative z-20 w-full bg-surface-container-lowest rounded-xl px-gutter-xl pt-7 pb-6 shadow-[0_12px_32px_-8px_rgba(139,0,41,0.12)] flex flex-col gap-gutter-lg">
+        <!-- Title & Subtitle -->
+        <header class="text-center flex flex-col items-center gap-gutter-xs">
+          <div class="relative inline-flex items-center">
+            <h1 class="font-headline text-headline-md text-primary text-balance" data-design-text-token="headline-md">
+              ¡Bienvenido a Integra
+            </h1>
+            <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-accent -mt-3 ml-0.5 shrink-0" aria-hidden="true">
+              <path d="M8 2V14M2 8H14" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+            </svg>
+            <!-- Sparkle rays -->
+            <svg viewBox="0 0 24 24" class="w-5 h-5 text-accent -mt-4 ml-0.5 shrink-0" aria-hidden="true">
+              <path d="M5 12L9 4M11 14L19 10M12 18L20 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-variant text-pretty max-w-[260px]" data-design-text-token="body-sm">
+            Tu plataforma de metas, desarrollo y reconocimiento en Caja Trujillo.
+          </p>
+        </header>
+
+        <!-- Form -->
+        <form action="../inicio-v4/InicioV4.html" class="flex flex-col gap-gutter-md">
+          <!-- DNI Field -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="block">
+            <span class="sr-only font-label text-label-md" data-design-text-token="label-md">DNI</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-3.5 text-[20px] text-on-surface-variant pointer-events-none" aria-hidden="true">person</span>
+              <input type="text" inputmode="numeric" maxlength="8" placeholder="DNI" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest pl-11 pr-4 py-3 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+          </label>
+
+          <!-- Password Field -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="block">
+            <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Contraseña</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-3.5 text-[20px] text-on-surface-variant pointer-events-none" aria-hidden="true">lock</span>
+              <input id="password-input" type="password" placeholder="Contraseña" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest pl-11 pr-11 py-3 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary">
+              <button type="button" id="toggle-password" aria-label="Mostrar contraseña" class="absolute right-3 text-on-surface-variant hover:text-primary p-1">
+                <span class="material-symbols-outlined text-[20px]" id="toggle-password-icon" aria-hidden="true">visibility_off</span>
+              </button>
+            </div>
+          </label>
+
+          <!-- Remember me & Forgot Password -->
+          <div class="flex items-center justify-between gap-gutter-sm pt-0.5">
+            <label class="inline-flex items-center gap-gutter-sm cursor-pointer">
+              <input type="checkbox" checked class="w-4 h-4 rounded-sm border-outline-variant text-primary focus:ring-primary">
+              <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Recordarme</span>
+            </label>
+            <a href="#recuperar" class="font-label text-label-md text-primary underline underline-offset-2 hover:text-brand-red" data-design-text-token="label-md">
+              ¿Olvidaste tu contraseña?
+            </a>
+          </div>
+
+          <!-- Primary CTA -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="mt-1 w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded-full bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-brand-red focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.98] transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Iniciar sesión</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </button>
+        </form>
+
+        <!-- Divider -->
+        <div class="flex items-center gap-gutter-md">
+          <div class="flex-1 h-px bg-outline-variant"></div>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">o ingresa con</span>
+          <div class="flex-1 h-px bg-outline-variant"></div>
+        </div>
+
+        <!-- Fingerprint Secondary Button -->
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="window.location.href=&#39;../inicio-v4/InicioV4.html&#39;" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3 rounded-full bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-outline-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary active:scale-[0.98] transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">fingerprint</span>
+          <span data-design-text-token="label-lg">Huella digital</span>
+        </button>
+
+        <!-- Create Account Link -->
+        <div class="text-center">
+          <a href="#crear-cuenta" class="font-label text-label-lg text-primary hover:text-brand-red" data-design-text-token="label-lg">
+            Crear cuenta
+          </a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    const toggleBtn = document.getElementById('toggle-password');
+    const pwdInput = document.getElementById('password-input');
+    const pwdIcon = document.getElementById('toggle-password-icon');
+    if (toggleBtn && pwdInput && pwdIcon) {
+      toggleBtn.addEventListener('click', () => {
+        const isPassword = pwdInput.type === 'password';
+        pwdInput.type = isPassword ? 'text' : 'password';
+        pwdIcon.textContent = isPassword ? 'visibility' : 'visibility_off';
+      });
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,303 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Integra+ - Inicio v4</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8B0029',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FCE8EC',
+        'on-primary-container': '#67001C',
+        'brand-red': '#C8102E',
+        'on-brand-red': '#FFFFFF',
+        'brand-rose-soft': '#F28BA0',
+        'accent': '#F5B71A',
+        'on-accent': '#261900',
+        'accent-container': '#FFEFD6',
+        'on-accent-container': '#5C4200',
+        'success': '#2E9B47',
+        'on-success': '#212121',
+        'success-container': '#D8F3DC',
+        'on-success-container': '#00531C',
+        'success-bright': '#6DE03B',
+        'surface': '#FDF7F8',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FFF9FA',
+        'surface-container': '#F7EFF1',
+        'surface-container-high': '#ECE9EA',
+        'on-surface': '#291618',
+        'on-surface-variant': '#5F5A5C',
+        'outline': '#958F91',
+        'outline-variant': '#E8E0E3',
+        'tile-rose': '#FDF2F4',
+        'tile-amber': '#FEF8EC',
+        'tile-mint': '#EFFAF3',
+        'tile-lavender': '#F5F0FA',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'progress-fill': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'progress-fill': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'progress-fill': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="relative min-h-[884px] max-w-[390px] mx-auto bg-surface flex flex-col justify-start pb-24 overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top decorative soft pink wave -->
+    <div class="absolute inset-x-0 top-0 h-44 pointer-events-none overflow-hidden" aria-hidden="true">
+      <svg viewBox="0 0 390 180" fill="none" class="w-full h-full text-primary-container">
+        <path d="M180 0H390V145C320 175 245 120 180 0Z" fill="currentColor" opacity="0.65"></path>
+      </svg>
+    </div>
+
+    <!-- Top App Header (Brand Lockup) -->
+    <header class="relative z-10 flex items-center justify-between px-page-margin pt-4 pb-2">
+      <div class="flex items-center gap-gutter-sm">
+        <svg viewBox="0 0 40 42" class="w-8 h-8 shrink-0" aria-hidden="true">
+          <circle cx="20" cy="4.5" r="3" class="text-brand-red" fill="currentColor"></circle>
+          <path d="M8 16C8 11.58 11.58 8 16 8H24C28.42 8 32 11.58 32 16V33H25V24H15V33H8V16ZM15 15V19H25V15C25 13.9 24.1 13 23 13H17C15.9 13 15 13.9 15 15Z" class="text-brand-red" fill="currentColor"></path>
+          <path d="M6 36.5C14 38.5 26 37.5 34 39.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="text-accent"></path>
+        </svg>
+        <div class="flex flex-col leading-none">
+          <span class="font-headline text-label-md text-brand-red tracking-tight">CAJA</span>
+          <span class="font-headline text-label-md text-brand-red tracking-tight">TRUJILLO</span>
+        </div>
+        <span class="w-px h-6 bg-outline-variant mx-1" aria-hidden="true"></span>
+        <div class="flex items-center">
+          <span class="font-headline text-title-lg italic text-brand-red tracking-tight" data-design-text-token="title-lg">Integra</span>
+          <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 text-accent -mt-2.5 ml-0.5 shrink-0" aria-hidden="true">
+            <path d="M8 2V14M2 8H14" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+          </svg>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="relative z-10 flex flex-col gap-gutter-lg px-page-margin pt-2">
+
+      <!-- Profile Greeting + Notification Bell -->
+      <section class="flex items-center justify-between gap-gutter-md" aria-label="Perfil de usuario">
+        <div class="flex items-center gap-gutter-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDyUGpW-b7pf33L5TFHitw-QmOyTFZfLpsE9Wd548tnC-lYQa4HN7zRK8fLpRvj-cloSzgowQVHrPIk2v7vx_bG3v8O2UEdQKJg6ShYwRoLN2Q6B2_QhPVes1pzK0Ow3FDUgHpApp2BrBtxtfUlELY5iKTEaCvAnaXB5hgY34xqoykeMHSwYOcC6FT_NW1lGZt-6puzWcsoH9pRyF7qu-gmSIZd1WE5zUrYC_haID_-vSkHBs9slW4Sxw" alt="Avatar de Rosa" class="w-16 h-16 rounded-full object-cover border-2 border-surface-container-lowest shadow-sm shrink-0">
+          <div class="flex flex-col">
+            <div class="inline-flex items-center gap-1.5">
+              <h1 class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">Hola, Rosa</h1>
+              <span class="material-symbols-outlined text-[20px] text-accent" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">waving_hand</span>
+            </div>
+            <div class="inline-flex items-center gap-1 mt-0.5">
+              <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">location_on</span>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Agencia Virú</span>
+            </div>
+          </div>
+        </div>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notificaciones" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-lowest text-on-surface shadow-sm border border-outline-variant hover:bg-primary-container transition-colors duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Nueva notificación" class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-brand-red ring-2 ring-surface-container-lowest"></span>
+        </button>
+      </section>
+
+      <!-- Meta Retadora Banner Card -->
+      <section class="relative rounded-xl bg-gradient-to-br from-brand-red to-primary text-on-primary p-gutter-lg pb-20 shadow-[0_12px_28px_-6px_rgba(139,0,41,0.32)] overflow-hidden flex flex-col gap-gutter-md" aria-label="Meta retadora de diciembre">
+        <!-- Top Row: Eyebrow + En curso pill -->
+        <div class="relative z-10 flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-sm tracking-wide uppercase text-on-primary opacity-95" data-design-text-token="label-sm">
+            META RETADORA · DICIEMBRE
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest text-on-success-container font-label text-label-sm shadow-sm shrink-0" data-design-text-token="label-sm">
+            <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            En curso
+          </span>
+        </div>
+
+        <!-- Goal Amount Inline -->
+        <div class="relative z-10 flex items-baseline gap-2 flex-wrap">
+          <span class="font-display text-display-lg-mobile text-on-primary tabular-nums" data-design-text-token="display-lg-mobile">S/ 74.800</span>
+          <span class="font-body text-body-md text-on-primary opacity-90 tabular-nums" data-design-text-token="body-md">de S/ 110.000</span>
+        </div>
+
+        <!-- White Progress Bar -->
+        <div class="relative z-10 w-full h-3.5 rounded-full bg-on-primary/25 overflow-hidden">
+          <div class="h-full w-[68%] rounded-full bg-surface-container-lowest"></div>
+        </div>
+
+        <!-- Bottom Metrics Row -->
+        <div class="relative z-10 flex items-center justify-between gap-gutter-sm text-on-primary">
+          <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">68% alcanzado</span>
+          <span class="font-body text-body-sm tabular-nums opacity-95" data-design-text-token="body-sm">Faltan <strong class="font-semibold">S/ 35.200</strong></span>
+        </div>
+
+        <!-- Bottom-Centered Mountain Peak Illustration -->
+        <svg viewBox="0 0 360 110" fill="none" class="absolute inset-x-0 bottom-0 w-full h-24 pointer-events-none" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <path d="M0 110C45 86 90 92 135 110H0Z" class="text-brand-rose-soft" fill="currentColor" opacity="0.25"></path>
+          <path d="M225 110C270 88 315 84 360 110H225Z" class="text-brand-rose-soft" fill="currentColor" opacity="0.25"></path>
+          <ellipse cx="112" cy="64" rx="18" ry="7" class="text-on-primary" fill="currentColor" opacity="0.22"></ellipse>
+          <ellipse cx="248" cy="66" rx="16" ry="6" class="text-on-primary" fill="currentColor" opacity="0.22"></ellipse>
+          <path d="M98 110L148 56L172 78L192 40L246 110H98Z" class="text-brand-rose-soft" fill="currentColor" opacity="0.6"></path>
+          <path d="M150 110L192 40L234 110H150Z" class="text-brand-red" fill="currentColor" opacity="0.75"></path>
+          <path d="M175 68L192 40L209 68L199 61L192 67L185 61L175 68Z" class="text-surface-container-lowest" fill="currentColor"></path>
+          <line x1="192" y1="40" x2="192" y2="14" stroke="currentColor" stroke-width="2" class="text-on-primary"></line>
+          <path d="M192 14L216 21L192 28V14Z" class="text-brand-red" fill="currentColor"></path>
+        </svg>
+      </section>
+
+      <!-- Tu siguiente paso Section -->
+      <section class="flex flex-col gap-gutter-sm" aria-label="Siguiente paso">
+        <div class="flex items-baseline justify-between gap-gutter-sm">
+          <h2 class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">Tu siguiente paso</h2>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Esta semana</span>
+        </div>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest rounded-xl p-gutter-lg shadow-[0_8px_24px_-4px_rgba(139,0,41,0.08)] flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <!-- Left Sync Icon Tile -->
+            <div class="w-12 h-12 rounded-md bg-primary-container text-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">sync</span>
+            </div>
+
+            <!-- Center Title, Subtitle & 3-Step Stepper -->
+            <div class="flex-1 flex flex-col gap-1 min-w-0">
+              <h3 class="font-headline text-title-md text-primary leading-tight" data-design-text-token="title-md">Completar renovaciones</h3>
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">2 de 3 verificadas</span>
+
+              <!-- 3-Step Milestone Stepper -->
+              <div class="flex items-center mt-1.5 pr-2" aria-label="Progreso 2 de 3 pasos">
+                <span class="w-5 h-5 rounded-full bg-primary text-on-primary inline-flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[13px]" aria-hidden="true">check</span>
+                </span>
+                <span class="flex-1 h-0.5 bg-primary"></span>
+                <span class="w-5 h-5 rounded-full bg-primary text-on-primary inline-flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[13px]" aria-hidden="true">check</span>
+                </span>
+                <span class="flex-1 h-0.5 bg-outline-variant"></span>
+                <span class="w-5 h-5 rounded-full bg-surface-container-high shrink-0"></span>
+              </div>
+            </div>
+
+            <!-- Right 3D Checklist Illustration -->
+            <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 24 24" class="absolute -top-1 -right-1 w-4 h-4 text-accent" aria-hidden="true">
+                <path d="M5 12L9 4M11 14L19 10M12 18L20 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path>
+              </svg>
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAjGTsK0oIDBetFNBfQQqI-SinIWHQqwdS4vIh4-XMWs0LBC16QfvX1WddIM6lJQc-O4WjVlml8ZzFTeT8SqCw548zxDTnnhiRGoxo2xkps3Ec4O6qsiWiXM3T6di8ZB--bMdjE0e2Ce1Ydm9dFA4g4_JkTL777uZlNU3ytSNXXi0vz0MG8Eu0veayJhGkYUi-KWU0Xk-LFhBAEQk4sC0FatuYTT7B_HweZ4GSON4JZFvohd1P5dMpabpg2" alt="Checklist de renovaciones" class="w-16 h-16 object-contain rounded-DEFAULT mix-blend-multiply">
+            </div>
+          </div>
+
+          <a href="../mi-ruta-v2/MiRutaV2.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-1 px-gutter-md py-3 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-brand-red transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Ver siguiente hito</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+          </a>
+        </article>
+      </section>
+
+      <!-- Reconocimiento reciente Card -->
+      <a href="../premios/Premios.html" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest rounded-xl p-gutter-lg shadow-[0_8px_24px_-4px_rgba(139,0,41,0.08)] flex items-center gap-gutter-md hover:bg-surface-container-low transition-colors duration-state-change">
+        <div class="relative w-14 h-14 rounded-md bg-primary-container/70 shrink-0 flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="absolute -top-1.5 -right-1.5 w-4 h-4 text-accent" aria-hidden="true">
+            <path d="M5 12L9 4M11 14L19 10M12 18L20 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path>
+          </svg>
+          <img src="img/c87a024e3c.png" alt="Medalla de reconocimiento" class="w-11 h-11 object-contain rounded-DEFAULT mix-blend-multiply">
+        </div>
+
+        <div class="flex-1 flex flex-col gap-0.5 min-w-0">
+          <h3 class="font-headline text-title-md text-primary" data-design-text-token="title-md">Reconocimiento reciente</h3>
+          <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+            Tu mejora en calidad de expedientes fue validada.
+          </p>
+        </div>
+
+        <span class="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+      </a>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav aria-label="Navegación principal" class="fixed bottom-0 inset-x-0 max-w-[390px] mx-auto z-30 bg-surface-container-lowest rounded-t-2xl shadow-[0_-6px_20px_-4px_rgba(139,0,41,0.08)] px-gutter-sm py-2 grid grid-cols-5 items-center">
+      <a href="../inicio-v4/InicioV4.html" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl bg-primary-container text-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Inicio</span>
+      </a>
+      <a href="../metas/Metas.html" class="flex flex-col items-center justify-center gap-0.5 py-1.5 text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">track_changes</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Metas</span>
+      </a>
+      <a href="../mi-ruta-v2/MiRutaV2.html" class="flex flex-col items-center justify-center gap-0.5 py-1.5 text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">flag</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Ruta</span>
+      </a>
+      <a href="../premios/Premios.html" class="flex flex-col items-center justify-center gap-0.5 py-1.5 text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">redeem</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Premios</span>
+      </a>
+      <a href="../login/Login.html" class="flex flex-col items-center justify-center gap-0.5 py-1.5 text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">grid_view</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Más</span>
+      </a>
+    </nav>
+  </div>
+
+
+</body></html>
