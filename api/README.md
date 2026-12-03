@@ -1,0 +1,95 @@
+# INTEGRA+ API
+
+API de la demo INTEGRA+ (Cajathon, Caja Trujillo) con **Bun + Elysia** sobre la base PostgreSQL `integra`.
+Usa el cliente Postgres nativo de Bun (`Bun.SQL`), sin ORM.
+
+## Arranque
+
+```bash
+cd api
+bun install
+cp .env.example .env        # completa JWT_SECRET (32+ caracteres) y DEMO_PASSWORD
+bun run dev                 # http://localhost:3000  ·  documentación: http://localhost:3000/docs
+bun test                    # pruebas de las reglas de negocio
+bun run typecheck
+```
+
+La base debe estar levantada (`podman start integra-pg`). En este equipo Podman expone el puerto solo en IPv6,
+por eso `DATABASE_URL` usa `[::1]`.
+
+## Sesión
+
+`POST /auth/login` con `{ email, password }` devuelve un JWT (8 h). La base no guarda contraseñas:
+todos los usuarios demo comparten `DEMO_PASSWORD`. En producción se reemplaza por el SSO de la Caja.
+El token solo lleva el id; roles y agencias se leen de `org.usuario_rol` en cada pedido.
+
+| Usuario | Correo | Rol |
+|---|---|---|
+| Rosa Elena Vásquez | rosa.vasquez41@demo.integra.test | Analista, Virú |
+| Raúl Mendoza | raul.mendoza42@demo.integra.test | Analista, Virú |
+| Diego Cruz | diego.cruz11@demo.integra.test | Analista, Trujillo Centro |
+| Martín Salazar | martin.salazar8@demo.integra.test | Jefatura, Virú |
+| Carlos Gutiérrez | carlos.gutierrez9@demo.integra.test | Jefatura, Virú |
+| Ana Lucía Bazán | ana.bazan0@demo.integra.test | Gerencia y Comité |
+| Patricia Linares | patricia.linares1@demo.integra.test | RRHH y Comité |
+| Elena Rojas | elena.rojas4@demo.integra.test | Auditoría |
+
+**Visibilidad:** el analista ve solo lo suyo; la jefatura, su agencia; Gerencia, RRHH, Comité, Auditoría y Admin, todo.
+
+## Fecha de la demo
+
+Los datos están cortados al 19-dic-2026, así que la API trabaja con `FECHA_DEMO` como "hoy": los plazos
+(RN-06 compromiso hasta el día 10, 48 h para confirmar), el saldo de puntos y las fechas que escribe usan ese reloj.
+
+## Rutas
+
+| Módulo | Rutas |
+|---|---|
+| Sesión | `POST /auth/login` · `GET /auth/me` |
+| Catálogos | `GET /contexto` · `/agencias` · `/indicadores` · `/reglas` · `/niveles` |
+| Analistas | `GET /analistas` · `/analistas/:id/resumen` · `/analistas/:id/kpis` |
+| Mi Meta | `GET /mi-meta` · `POST /mi-meta/compromiso` · `POST /mi-meta/simular` · `GET /mi-meta/historial` |
+| Ciclos | `GET /ciclos` · `GET /ciclos/:id` · `POST /ofertas/:id/revision` · `POST /ciclos/:id/enviar` · `POST /ciclos/:id/decision` · `POST /ciclos/:id/publicar` · `GET /ciclos/:id/liquidacion` |
+| Compromisos | `GET /compromisos` · `POST /compromisos/:id/decision` |
+| Misiones | `GET /misiones` · `GET /misiones/:id` · `POST /misiones/:id/evidencias` · `POST /misiones/:id/validacion` |
+| Puntos | `GET /puntos` · `GET /recompensas` · `POST /canjes` |
+| Coyuntura | `GET /coyuntura/eventos` · `GET /coyuntura/eventos/:id` · `POST /coyuntura/eventos/:id/decision` |
+| Informes | `GET /informes` · `GET /informes/:id` · `GET /informes/ia` · `POST /informes` (crea + IA) · `POST /informes/:id/generar` (IA) · `POST /informes/:id/versiones` · `POST /informes/:id/aprobar` · `POST /informes/:id/publicar` |
+
+## Reglas que aplica la API
+
+| Regla | Dónde |
+|---|---|
+| RN-01 meta ≥ línea base; probabilidad dentro de la banda del nivel (avisa si sale) | revisión de ofertas + CHECK en la base |
+| RN-02 a RN-05, RN-07, RN-11 liquidación | `src/reglas/meta.ts::liquidar` (misma función para el simulador) |
+| RN-06 compromiso hasta el día 10; 48 h para confirmar | `/mi-meta/compromiso`, `/compromisos/:id/decision` |
+| RN-09 ajuste de jefatura ≤ ±10% y con motivo | `/ofertas/:id/revision` |
+| RN-10 bonos ≤ presupuesto; se reserva al aprobar | `/ciclos/:id/enviar`, `/ciclos/:id/decision` + CHECK en la base |
+| Informes: cada cifra `[Tn]` debe coincidir con la tabla y sin lenguaje punitivo | `src/reglas/informe.ts` |
+
+Los parámetros (bonos, puntos, umbrales) se leen de `inc.regla_version`; no están fijos en el código.
+Toda decisión queda en `meta.aprobacion` y `aud.bitacora`, que no se pueden editar.
+
+## Informes con IA
+
+`POST /informes/:id/generar` (jefatura) pide el borrador a un LLM con API compatible con OpenAI
+(`LLM_API_URL`, `LLM_MODEL`, `LLM_API_KEY` en `.env`; por defecto DeepSeek `deepseek-chat`).
+El modelo solo redacta: recibe la tabla del mes con cada cifra ya formateada y debe citar su fila `[Tn]`.
+El verificador (`src/reglas/informe.ts`) compara cada cifra con la tabla y busca lenguaje punitivo; si algo falla,
+se reintenta una vez diciéndole al modelo qué corregir. La versión se guarda con `origen = LLM`, el modelo y el prompt,
+y la jefatura solo puede aprobarla si todas las cifras coinciden. `POST /informes` crea el informe de un mes cerrado
+armando la tabla desde `kpi.indicador_valor` y genera el borrador.
+
+## Errores
+
+Respuesta uniforme `{ error, mensaje, detalle? }`. `error` es un código estable para el frontend:
+`NO_AUTENTICADO` 401 · `PROHIBIDO` 403 · `NO_ENCONTRADO` 404 · `RN-06`, `RN-09`, `RN-01`, `MOTIVO_REQUERIDO` 422 ·
+`OFERTAS_PENDIENTES`, `PRESUPUESTO_INSUFICIENTE`, `VERIFICACION_FALLIDA`, `EVIDENCIA_DUPLICADA` 409 · `VALIDACION` 400.
+
+## Restaurar los datos de la demo
+
+Los endpoints de escritura modifican la base. Para volver al estado inicial:
+
+```bash
+python etl/generar_sintetico.py   # ~1 min, semilla fija
+```
