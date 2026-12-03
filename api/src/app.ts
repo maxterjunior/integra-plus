@@ -13,8 +13,9 @@ import { rutasPuntos } from "./rutas/puntos";
 import { rutasCoyuntura } from "./rutas/coyuntura";
 import { rutasInformes } from "./rutas/informes";
 
-// systemRouter: false → el router nativo de Bun entrega params congelados y Elysia no puede convertir :id a número
-export const app = new Elysia({ systemRouter: false })
+// systemRouter: false → el router nativo de Bun entrega params congelados y Elysia no puede convertir :id a número.
+// Toda la API vive bajo /api (igual en desarrollo y en producción, donde el mismo proceso sirve la web).
+export const app = new Elysia({ systemRouter: false, prefix: "/api" })
   .use(cors({ origin: config.corsOrigin, credentials: false }))
   .use(
     openapi({
@@ -25,7 +26,7 @@ export const app = new Elysia({ systemRouter: false })
           version: "0.1.0",
           description:
             "API de la demo INTEGRA+ (Cajathon, Caja Trujillo). Datos sintéticos calibrados con el boletín SBS. " +
-            `Fecha de la demo: ${config.fechaDemo}. Inicia sesión en POST /auth/login y usa el token como Bearer.`,
+            `Fecha de la demo: ${config.fechaDemo}. Inicia sesión en POST /api/auth/login y usa el token como Bearer.`,
         },
         components: { securitySchemes: { bearer: { type: "http", scheme: "bearer", bearerFormat: "JWT" } } },
         security: [{ bearer: [] }],
@@ -43,7 +44,7 @@ export const app = new Elysia({ systemRouter: false })
     }
     if (code === "NOT_FOUND") {
       set.status = 404;
-      return { error: "RUTA_NO_ENCONTRADA", mensaje: "Esa ruta no existe. Revisa /docs." };
+      return { error: "RUTA_NO_ENCONTRADA", mensaje: "Esa ruta no existe. Revisa /api/docs." };
     }
     if (code === "PARSE") {
       set.status = 400;

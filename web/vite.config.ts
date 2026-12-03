@@ -7,7 +7,7 @@ export default defineConfig({
   resolve: { alias: { "@": "/src" } },
   server: {
     port: 5173,
-    // la API corre en :3000; el proxy evita CORS en desarrollo
-    proxy: { "/api": { target: "http://localhost:3000", rewrite: (p) => p.replace(/^\/api/, "") } },
+    // la API corre en :3000 bajo /api; el proxy evita CORS en desarrollo
+    proxy: { "/api": "http://localhost:3000" },
   },
 });

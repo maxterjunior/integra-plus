@@ -9,7 +9,7 @@ con componentes de **baby-ui**. Implementa el diseño de Stitch (`diseno/stitch/
 ```bash
 # 1. base de datos y API
 podman start integra-pg
-cd api && bun run dev            # http://localhost:3000
+cd api && bun run dev            # http://localhost:3000/api
 
 # 2. web
 cd web && bun install && bun run dev   # http://localhost:5173  (Vite redirige /api → :3000)

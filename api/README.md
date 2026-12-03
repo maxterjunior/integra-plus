@@ -12,7 +12,7 @@ cd api
 bun install
 cp .env.example .env        # completa JWT_SECRET (32+ caracteres)
 bun run db:funciones        # instala/actualiza las funciones SQL de postgres/ (reejecutable)
-bun run dev                 # http://localhost:3000  ·  documentación: http://localhost:3000/docs
+bun run dev                 # http://localhost:3000/api  ·  documentación: http://localhost:3000/api/docs
 bun test                    # pruebas de las reglas (corren contra las funciones de la base)
 bun run typecheck
 ```
@@ -22,7 +22,7 @@ por eso `DATABASE_URL` usa `[::1]`.
 
 ## Sesión
 
-`POST /auth/login` con `{ email, password }` devuelve un JWT (8 h). La contraseña se guarda como bcrypt en
+`POST /api/auth/login` con `{ email, password }` devuelve un JWT (8 h). La contraseña se guarda como bcrypt en
 `org.usuario.clave_hash` y la verifica la API con `Bun.password.verify`. Todos los usuarios demo empiezan con
 `integra-demo` (lo siembra `etl/generar_sintetico.py`). En producción se reemplaza por el SSO de la Caja.
 El token solo lleva el id; roles y agencias se leen de `org.usuario_rol` en cada pedido.
@@ -46,6 +46,8 @@ Los datos están cortados al 19-dic-2026, así que la API trabaja con `FECHA_DEM
 (RN-06 compromiso hasta el día 10, 48 h para confirmar), el saldo de puntos y las fechas que escribe usan ese reloj.
 
 ## Rutas
+
+Todas cuelgan de `/api` (por ejemplo `GET /api/mi-meta`).
 
 | Módulo | Rutas |
 |---|---|

@@ -14,6 +14,8 @@ export const config = {
   databaseUrl: Bun.env.DATABASE_URL ?? "postgres://integra:integra@[::1]:5434/integra",
   jwtSecret,
   fechaDemo,
+  /** Carpeta con la web compilada (web/dist). Si está definida, el mismo proceso la sirve fuera de /api. */
+  staticDir: Bun.env.STATIC_DIR || null,
   port: Number(Bun.env.PORT ?? 3000),
   corsOrigin: (Bun.env.CORS_ORIGIN ?? "http://localhost:5173").split(",").map((s) => s.trim()),
 };
