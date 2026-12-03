@@ -1,0 +1,231 @@
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { toast } from "@/components/ui/toast";
+import { RollingDigits } from "@/components/text/rolling-digits";
+import { BarraSuave, BotonVolver, Destello, Encabezado, Icono, Pantalla } from "@/components/integra/marca";
+import { Cargando, ErrorCarga, Vacio } from "@/components/integra/estados";
+import { api, ErrorApi } from "@/lib/api";
+import { claves, usePuntos, useRecompensas } from "@/lib/consultas";
+import { miles, nivelBonito } from "@/lib/formato";
+import { cn } from "@/lib/utils";
+import type { Recompensa } from "@/lib/tipos";
+
+const CATEGORIAS: { id: Recompensa["categoria"] | "TODOS"; texto: string; icono: string }[] = [
+  { id: "TODOS", texto: "Todos", icono: "grid_view" },
+  { id: "FORMACION", texto: "Formación", icono: "school" },
+  { id: "TIEMPO_LIBRE", texto: "Tiempo libre", icono: "beach_access" },
+  { id: "EXPERIENCIA", texto: "Experiencias", icono: "favorite" },
+  { id: "MENTORIA", texto: "Mentoría", icono: "diversity_3" },
+  { id: "RECONOCIMIENTO", texto: "Reconocimiento", icono: "military_tech" },
+];
+
+const ARTE: Record<Recompensa["categoria"], { icono: string; fondo: string; color: string }> = {
+  FORMACION: { icono: "school", fondo: "bg-tile-lavender", color: "text-primary" },
+  TIEMPO_LIBRE: { icono: "beach_access", fondo: "bg-tile-mint", color: "text-success" },
+  EXPERIENCIA: { icono: "restaurant", fondo: "bg-tile-amber", color: "text-gold" },
+  MENTORIA: { icono: "diversity_3", fondo: "bg-tile-rose", color: "text-brand-red" },
+  RECONOCIMIENTO: { icono: "military_tech", fondo: "bg-gold-container", color: "text-gold" },
+};
+
+const ORDEN = [
+  { id: "costo", texto: "Menos puntos" },
+  { id: "costo-desc", texto: "Más puntos" },
+  { id: "nombre", texto: "Nombre" },
+] as const;
+
+export function Premios() {
+  const qc = useQueryClient();
+  const puntos = usePuntos();
+  const catalogo = useRecompensas();
+  const [cat, setCat] = useState<(typeof CATEGORIAS)[number]["id"]>("TODOS");
+  const [orden, setOrden] = useState<(typeof ORDEN)[number]["id"]>("costo");
+  const [aCanjear, setACanjear] = useState<Recompensa | null>(null);
+
+  const canjear = useMutation({
+    mutationFn: (r: Recompensa) => api<{ saldo_restante: number; recompensa: string }>("/canjes", { body: { recompensa_id: r.recompensa_id } }),
+    onSuccess: (r) => {
+      toast.success(`Canjeaste ${r.recompensa}`, { description: `Te quedan ${miles(r.saldo_restante)} puntos. Recursos Humanos coordinará la entrega.` });
+      qc.invalidateQueries({ queryKey: claves.puntos });
+      qc.invalidateQueries({ queryKey: claves.recompensas });
+    },
+    onError: (e) => toast.error("No se pudo canjear", { description: e instanceof ErrorApi ? e.message : undefined }),
+  });
+
+  const lista = (catalogo.data ?? [])
+    .filter((r) => cat === "TODOS" || r.categoria === cat)
+    .sort((a, b) => (orden === "nombre" ? a.nombre.localeCompare(b.nombre) : orden === "costo" ? a.costo_puntos - b.costo_puntos : b.costo_puntos - a.costo_puntos));
+  const p = puntos.data;
+  const avanceNivel = p?.siguiente_nivel ? p.puntos_12m / (p.puntos_12m + p.siguiente_nivel.faltan) : 1;
+
+  return (
+    <Pantalla>
+      <Encabezado />
+      <main className="relative z-10 flex flex-col gap-4 px-page pt-2">
+        <section aria-label="Encabezado de premios" className="relative flex items-center justify-between gap-2">
+          <div className="flex max-w-[260px] items-start gap-2">
+            <BotonVolver />
+            <div className="flex flex-col gap-1">
+              <h1 className="text-headline-lg text-primary">Premios</h1>
+              <p className="text-body-sm text-on-surface-variant text-pretty">Canjea tus puntos por formación, tiempo libre y experiencias.</p>
+            </div>
+          </div>
+          <div className="relative flex size-24 shrink-0 items-center justify-center">
+            <Destello className="absolute top-1 -left-2 size-5" />
+            <img src="/img/regalo.png" alt="" className="size-20 rounded-[20px] object-contain mix-blend-multiply" />
+          </div>
+        </section>
+
+        {puntos.isPending ? (
+          <Cargando bloques={1} />
+        ) : puntos.isError ? (
+          <ErrorCarga error={puntos.error} reintentar={() => puntos.refetch()} />
+        ) : (
+          <section aria-label="Resumen de puntos y nivel" className="grid grid-cols-2 items-stretch gap-2">
+            <div className="flex flex-col justify-between gap-2 rounded-[24px] bg-gradient-to-br from-brand-red to-primary p-3 text-white shadow-[0_10px_24px_-6px_rgb(139_0_41/0.3)]">
+              <div className="inline-flex items-center gap-1.5">
+                <Icono nombre="database" className="text-[18px]" />
+                <span className="text-body-sm opacity-95">Tu saldo de puntos</span>
+              </div>
+              <div className="flex items-baseline gap-1">
+                <RollingDigits value={p!.disponible} format={miles} className="text-headline-lg tabular-nums" />
+                <span className="text-title">pts</span>
+              </div>
+              {p!.pendiente > 0 && <span className="text-label-sm opacity-90">+{miles(p!.pendiente)} por madurar</span>}
+            </div>
+            <div className="flex flex-col justify-between gap-1 rounded-[24px] bg-surface-lowest p-3 shadow-card">
+              <div className="flex items-center justify-between gap-1">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <Icono nombre="crown" relleno className="shrink-0 text-[22px] text-gold" />
+                  <div className="flex min-w-0 flex-col leading-tight">
+                    <span className="text-label-sm text-on-surface-variant">Nivel actual</span>
+                    <span className="text-title text-primary">{nivelBonito(p!.nivel)}</span>
+                  </div>
+                </div>
+                <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-gold-container">
+                  <Icono nombre="stars" relleno className="text-[18px] text-gold" />
+                </div>
+              </div>
+              <BarraSuave valor={avanceNivel} etiqueta="Avance al siguiente nivel" tono="success" />
+              <span className="text-label-sm text-on-surface-variant tabular-nums">
+                {p!.siguiente_nivel ? `${miles(p!.siguiente_nivel.faltan)} pts para ${nivelBonito(p!.siguiente_nivel.nivel)}` : "Nivel máximo alcanzado"}
+              </span>
+            </div>
+          </section>
+        )}
+
+        <section aria-label="Categorías de premios" className="-mx-page flex items-center gap-2 overflow-x-auto px-page pb-1">
+          {CATEGORIAS.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={cat === c.id}
+              onClick={() => setCat(c.id)}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-label transition-colors",
+                cat === c.id ? "bg-primary text-white" : "border border-outline-variant bg-surface-lowest text-on-surface hover:bg-primary-container",
+              )}
+            >
+              <Icono nombre={c.icono} className={cn("text-[16px]", cat !== c.id && "text-primary")} />
+              {c.texto}
+            </button>
+          ))}
+        </section>
+
+        <div className="flex items-center justify-between">
+          <h2 className="text-title-lg text-primary">Catálogo de recompensas</h2>
+          <label className="inline-flex items-center gap-1 text-label text-on-surface-variant">
+            <span className="sr-only">Ordenar por</span>
+            <select
+              id="orden"
+              value={orden}
+              onChange={(e) => setOrden(e.target.value as typeof orden)}
+              className="cursor-pointer rounded-full border border-outline-variant bg-surface-lowest px-3 py-1 text-label text-on-surface-variant"
+            >
+              {ORDEN.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.texto}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {catalogo.isPending ? (
+          <Cargando bloques={2} />
+        ) : catalogo.isError ? (
+          <ErrorCarga error={catalogo.error} reintentar={() => catalogo.refetch()} />
+        ) : lista.length === 0 ? (
+          <Vacio titulo="Sin recompensas en esta categoría" texto="Prueba con otra categoría." />
+        ) : (
+          <section aria-label="Recompensas disponibles" className="grid grid-cols-2 items-stretch gap-3">
+            {lista.map((r) => {
+              const arte = ARTE[r.categoria];
+              const sinStock = r.stock !== null && r.stock <= 0;
+              return (
+                <article key={r.recompensa_id} className="flex h-full flex-col justify-between gap-2 rounded-[24px] bg-surface-lowest p-2 shadow-card">
+                  <div className="flex flex-col gap-2">
+                    <div className={cn("relative flex h-24 items-center justify-center overflow-hidden rounded-[16px]", arte.fondo)}>
+                      <Icono nombre={arte.icono} relleno className={cn("text-[44px]", arte.color)} />
+                      {r.nivel_minimo && (
+                        <span className="absolute top-1.5 right-1.5 rounded-full bg-surface-lowest/90 px-2 py-0.5 text-label-sm text-primary">{nivelBonito(r.nivel_minimo)}+</span>
+                      )}
+                    </div>
+                    <h3 className="px-1 text-label-lg leading-snug text-on-surface">{r.nombre}</h3>
+                    <span className="ml-1 inline-flex items-center gap-1 self-start rounded-full bg-primary-container px-2.5 py-0.5 text-label text-primary tabular-nums">
+                      <Icono nombre="database" className="text-[14px]" />
+                      {miles(r.costo_puntos)} pts
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-1 px-1 pt-1">
+                    {r.canjeable ? (
+                      <span className="inline-flex items-center gap-1 text-label-sm text-on-success-container">
+                        <Icono nombre="check_circle" relleno className="text-[14px] text-success" />
+                        {r.stock !== null ? `Disp. (${r.stock})` : "Disponible"}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-label-sm text-on-gold-container">
+                        <Icono nombre={sinStock ? "block" : "schedule"} className="text-[14px]" />
+                        {r.motivo === "Puntos insuficientes" ? "Te faltan pts" : r.motivo === "Requiere un nivel mayor" ? "Sube de nivel" : (r.motivo ?? "No disponible")}
+                      </span>
+                    )}
+                    <Button size="xs" roundness="full" disabled={!r.canjeable} onClick={() => setACanjear(r)} className="px-3">
+                      Canjear
+                    </Button>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        )}
+      </main>
+
+      <AlertDialog open={aCanjear !== null} onOpenChange={(o) => !o && setACanjear(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Canjear {aCanjear?.nombre}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Se descontarán {miles(aCanjear?.costo_puntos ?? 0)} puntos de tu saldo. Recursos Humanos coordinará la entrega.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-full">Cancelar</AlertDialogCancel>
+            <AlertDialogAction className="rounded-full" onClick={() => aCanjear && canjear.mutate(aCanjear)}>
+              Canjear
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Pantalla>
+  );
+}
