@@ -12,6 +12,7 @@ import { rutasMisiones } from "./rutas/misiones";
 import { rutasPuntos } from "./rutas/puntos";
 import { rutasCoyuntura } from "./rutas/coyuntura";
 import { rutasInformes } from "./rutas/informes";
+import { rutasGerencia } from "./rutas/gerencia";
 
 // systemRouter: false → el router nativo de Bun entrega params congelados y Elysia no puede convertir :id a número.
 // Toda la API vive bajo /api (igual en desarrollo y en producción, donde el mismo proceso sirve la web).
@@ -65,6 +66,7 @@ export const app = new Elysia({ systemRouter: false, prefix: "/api" })
   .use(rutasMisiones)
   .use(rutasPuntos)
   .use(rutasCoyuntura)
-  .use(rutasInformes);
+  .use(rutasInformes)
+  .use(rutasGerencia);
 
 export type App = typeof app;

@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toast";
 import { Spinner } from "@/components/ui/spinner";
 import { Pantalla } from "@/components/integra/marca";
-import { ProveedorSesion, esAnalista, useSesion } from "@/lib/sesion";
+import { ProveedorSesion, esAnalista, esGerencia, inicioDe, useSesion } from "@/lib/sesion";
 import { ErrorApi } from "@/lib/api";
 import { Login } from "@/pages/login";
 import { Inicio } from "@/pages/inicio";
@@ -15,6 +15,7 @@ import { Premios } from "@/pages/premios";
 import { Mas } from "@/pages/mas";
 import { Equipo, InformeEquipo } from "@/pages/equipo";
 import { MetasEquipo } from "@/pages/equipo-metas";
+import { TableroGerencia } from "@/pages/gerencia";
 import "./index.css";
 
 const qc = new QueryClient({
@@ -27,7 +28,7 @@ const qc = new QueryClient({
   },
 });
 
-function Protegida({ children, rol }: { children: ReactNode; rol: "analista" | "jefatura" }) {
+function Protegida({ children, rol }: { children: ReactNode; rol: "analista" | "jefatura" | "gerencia" }) {
   const { usuario, cargando } = useSesion();
   if (cargando)
     return (
@@ -38,17 +39,35 @@ function Protegida({ children, rol }: { children: ReactNode; rol: "analista" | "
       </Pantalla>
     );
   if (!usuario) return <Navigate to="/login" replace />;
-  const analista = esAnalista(usuario);
-  if (rol === "analista" && !analista) return <Navigate to="/equipo" replace />;
-  if (rol === "jefatura" && !usuario.roles.some((r) => r.rol === "JEFATURA")) return <Navigate to="/" replace />;
+  const permitido =
+    rol === "analista" ? esAnalista(usuario) : rol === "jefatura" ? usuario.roles.some((r) => r.rol === "JEFATURA") : esGerencia(usuario);
+  if (!permitido) {
+    const inicio = inicioDe(usuario);
+    // un rol sin pantalla propia (RRHH, Auditoría…) no tiene a dónde ir: se cierra la sesión en vez de rebotar
+    return inicio === "/login" ? <SinVista /> : <Navigate to={inicio} replace />;
+  }
   return <>{children}</>;
+}
+
+function SinVista() {
+  const { salir } = useSesion();
+  return (
+    <Pantalla nav={false}>
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-page text-center">
+        <p className="text-body text-on-surface-variant">Tu rol todavía no tiene una vista en Integra+.</p>
+        <button type="button" onClick={salir} className="rounded-full bg-primary px-5 py-2.5 text-label-lg text-white">
+          Cerrar sesión
+        </button>
+      </div>
+    </Pantalla>
+  );
 }
 
 function Rutas() {
   const { usuario } = useSesion();
   return (
     <Routes>
-      <Route path="/login" element={usuario ? <Navigate to={esAnalista(usuario) ? "/" : "/equipo"} replace /> : <Login />} />
+      <Route path="/login" element={!usuario ? <Login /> : inicioDe(usuario) === "/login" ? <SinVista /> : <Navigate to={inicioDe(usuario)} replace />} />
       <Route path="/" element={<Protegida rol="analista"><Inicio /></Protegida>} />
       <Route path="/metas" element={<Protegida rol="analista"><Metas /></Protegida>} />
       <Route path="/ruta" element={<Protegida rol="analista"><Ruta /></Protegida>} />
@@ -57,6 +76,7 @@ function Rutas() {
       <Route path="/equipo" element={<Protegida rol="jefatura"><MetasEquipo /></Protegida>} />
       <Route path="/equipo/informes" element={<Protegida rol="jefatura"><Equipo /></Protegida>} />
       <Route path="/equipo/informes/:id" element={<Protegida rol="jefatura"><InformeEquipo /></Protegida>} />
+      <Route path="/gerencia" element={<Protegida rol="gerencia"><TableroGerencia /></Protegida>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

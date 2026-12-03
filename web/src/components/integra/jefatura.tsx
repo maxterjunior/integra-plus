@@ -27,10 +27,10 @@ function LogoBlanco() {
 }
 
 /** Pestañas de jefatura bajo la cabecera, en móvil y tablet. */
-function Navegacion() {
+function Navegacion({ items }: { items: ItemNav[] }) {
   return (
-    <nav aria-label="Navegación de jefatura" className="flex flex-row gap-1">
-      {NAV.map((n) => (
+    <nav aria-label="Navegación" className="flex flex-row gap-1">
+      {items.map((n) => (
         <NavLink
           key={n.a}
           to={n.a}
@@ -59,15 +59,27 @@ function Navegacion() {
  * Marco de la vista de jefatura (Anexo E): barra lateral guinda y cabecera con el rol.
  * En móvil y tablet la navegación pasa a pestañas bajo la cabecera.
  */
-export function PantallaJefatura({ children }: { children: ReactNode }) {
+export function PantallaJefatura({
+  children,
+  items = NAV,
+  rol,
+  vista = "Vista de jefatura",
+}: {
+  children: ReactNode;
+  items?: ItemNav[];
+  /** texto bajo el nombre; por defecto "Jefatura · <agencia>" */
+  rol?: string;
+  vista?: string;
+}) {
   const { usuario, salir } = useSesion();
   const agenciaId = usuario?.roles.find((r) => r.rol === "JEFATURA")?.agencia ?? null;
   const agencias = useQuery({ queryKey: ["agencias"], queryFn: () => api<{ agencia_id: number; nombre: string }[]>("/agencias"), staleTime: Infinity });
   const agencia = agencias.data?.find((a) => a.agencia_id === agenciaId)?.nombre;
+  const textoRol = rol ?? `Jefatura${agencia ? ` · ${agencia}` : ""}`;
 
   return (
     <div className="min-h-dvh bg-surface lg:pl-64">
-      <BarraLateral items={NAV} rol={`Jefatura${agencia ? ` · ${agencia}` : ""}`} />
+      <BarraLateral items={items} rol={textoRol} />
 
       {/* móvil y tablet: cabecera guinda con pestañas; en escritorio la barra lateral la reemplaza */}
       <header className="sticky top-0 z-20 bg-linear-to-r from-brand-wine to-brand-red text-white shadow-hero lg:hidden">
@@ -75,7 +87,7 @@ export function PantallaJefatura({ children }: { children: ReactNode }) {
           <div className="flex min-w-0 items-center gap-3">
             <LogoBlanco />
             <span aria-hidden="true" className="h-6 w-px bg-white/30" />
-            <span className="truncate text-body text-white/90">Vista de jefatura</span>
+            <span className="truncate text-body text-white/90">{vista}</span>
           </div>
           {usuario && (
             <div className="flex items-center gap-3">
@@ -84,7 +96,7 @@ export function PantallaJefatura({ children }: { children: ReactNode }) {
               </span>
               <span className="hidden min-w-0 flex-col leading-tight sm:flex">
                 <span className="truncate text-label-lg">{usuario.nombre}</span>
-                <span className="truncate text-body-sm text-white/80">Jefatura{agencia ? ` · ${agencia}` : ""}</span>
+                <span className="truncate text-body-sm text-white/80">{textoRol}</span>
               </span>
               <button
                 type="button"
@@ -98,7 +110,7 @@ export function PantallaJefatura({ children }: { children: ReactNode }) {
           )}
         </div>
         <div className="mx-auto max-w-7xl px-page pb-3">
-          <Navegacion />
+          {items.length > 1 && <Navegacion items={items} />}
         </div>
       </header>
 

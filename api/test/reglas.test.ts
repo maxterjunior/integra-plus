@@ -115,3 +115,25 @@ describe("inc.get_canjes", () => {
     expect(await proc("inc.get_canjes", { usuario_id: "00000000-0000-0000-0000-000000000000" })).toEqual([]);
   });
 });
+
+describe("meta.get_tablero_gerencia", () => {
+  const usuarioDe = async (email: string) => (await sql`select usuario_id::text as id from org.usuario where email = ${email}`)[0]?.id as string;
+  test("Gerencia ve todas las agencias y la suma de semanas cuadra con lo colocado", async () => {
+    const id = await usuarioDe("ana.bazan0@demo.integra.test");
+    const t = await proc("meta.get_tablero_gerencia", { usuario_id: id, hoy: "2026-12-19" });
+    expect(t.agencias.length).toBeGreaterThan(1);
+    const colocado = t.agencias.reduce((s: number, a: { colocado: number }) => s + a.colocado, 0);
+    const semanas = t.semanas.reduce((s: number, w: { colocado: number | null }) => s + (w.colocado ?? 0), 0);
+    expect(Math.round(semanas)).toBe(Math.round(colocado));
+    expect(t.analistas.length).toBe(t.agencias.reduce((s: number, a: { analistas: number }) => s + a.analistas, 0));
+  });
+  test("con agencia filtra a esa sola", async () => {
+    const id = await usuarioDe("ana.bazan0@demo.integra.test");
+    const t = await proc("meta.get_tablero_gerencia", { usuario_id: id, hoy: "2026-12-19", agencia: 4 });
+    expect(t.agencias.map((a: { agencia_id: number }) => a.agencia_id)).toEqual([4]);
+  });
+  test("la jefatura no puede verlo", async () => {
+    const id = await usuarioDe("martin.salazar8@demo.integra.test");
+    expect(await execProcedure("meta.get_tablero_gerencia", { usuario_id: id, hoy: "2026-12-19" })).toMatchObject({ codigo: "PROHIBIDO", status: 403 });
+  });
+});

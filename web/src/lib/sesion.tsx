@@ -60,3 +60,9 @@ export function useSesion() {
 }
 
 export const esAnalista = (u: Usuario | null) => !!u?.roles.some((r) => r.rol === "ANALISTA");
+
+export const esGerencia = (u: Usuario | null) => !!u?.roles.some((r) => r.rol === "GERENCIA" || r.rol === "ADMIN");
+
+/** Pantalla de inicio según el rol: analista → Inicio, jefatura → Metas del equipo, gerencia → tablero. */
+export const inicioDe = (u: Usuario | null) =>
+  esAnalista(u) ? "/" : u?.roles.some((r) => r.rol === "JEFATURA") ? "/equipo" : esGerencia(u) ? "/gerencia" : "/login";
