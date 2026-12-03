@@ -728,6 +728,14 @@
   --color-tile-amber: #fef8ec;
   --color-tile-mint: #effaf3;
   --color-tile-lavender: #f5f0fa;
+  /* vista de jefatura (Anexo E): naranja de la Retadora, violeta de la Ambiciosa y de lo redactado con IA */
+  --color-retadora: #e5850b;
+  --color-retadora-container: #fdf0dc;
+  --color-on-retadora-container: #8a4b00;
+  --color-ambiciosa: #7048e8;
+  --color-ambiciosa-container: #eee8fd;
+  --color-on-ambiciosa-container: #4527a0;
+  --color-brand-wine: #7a0a26;
 
   --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
 

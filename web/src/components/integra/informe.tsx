@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { Icono } from "./marca";
 
 /** Resalta cada cifra citada "S/ 104.200 [T1]": se muestra la cifra y la marca queda como referencia discreta. */
-function ConCifras({ texto, verificadas }: { texto: string; verificadas?: Map<string, boolean> }) {
+export function ConCifras({ texto, verificadas, jefatura = false }: { texto: string; verificadas?: Map<string, boolean>; jefatura?: boolean }) {
   const partes: ReactNode[] = [];
   const re = /((?:S\/\s?)?-?\d{1,3}(?:\.\d{3})*(?:,\d+)?%?|\d+(?:,\d+)?%?)\s*\[(T\d+)\]/g;
   let ultimo = 0;
@@ -14,7 +14,10 @@ function ConCifras({ texto, verificadas }: { texto: string; verificadas?: Map<st
       <span
         key={m.index}
         title={ok === false ? `No coincide con la fila ${m[2]}` : `Dato verificado (${m[2]})`}
-        className={cn("rounded-md px-1 font-semibold tabular-nums", ok === false ? "bg-primary-container text-brand-red line-through" : "bg-tile-amber text-primary")}
+        className={cn(
+          "rounded-md px-1 font-semibold tabular-nums",
+          ok === false ? "bg-primary-container text-brand-red line-through" : jefatura ? "bg-ambiciosa-container text-ambiciosa" : "bg-tile-amber text-primary",
+        )}
       >
         {m[1]}
       </span>,
@@ -62,6 +65,33 @@ export function VistaInforme({ c, verificadas }: { c: ContenidoInforme; verifica
       <Bloque icono="flag" titulo="Para atender" items={c.para_atender} tono="text-brand-red" verificadas={verificadas} />
       <Bloque icono="lightbulb" titulo="Sugerencias" items={c.sugerencias} tono="text-success" verificadas={verificadas} />
       {c.satisfaccion && <Bloque icono="sentiment_satisfied" titulo="Tus clientes" items={[c.satisfaccion]} tono="text-primary" verificadas={verificadas} />}
+    </div>
+  );
+}
+
+/** Borrador en la vista de jefatura (Anexo E): secciones en mayúsculas y cifras citadas en violeta. */
+export function VistaInformeJefatura({ c, verificadas }: { c: ContenidoInforme; verificadas?: Map<string, boolean> }) {
+  const secciones: [string, string[]][] = [
+    ["Resumen", [c.resumen]],
+    ["Fortalezas", c.fortalezas],
+    ["Para atender", c.para_atender],
+    ["Sugerencias de desarrollo", c.sugerencias],
+    ["Sus clientes", c.satisfaccion ? [c.satisfaccion] : []],
+  ];
+  return (
+    <div className="flex flex-col gap-4">
+      {secciones
+        .filter(([, items]) => items.some((t) => t.trim()))
+        .map(([titulo, items]) => (
+          <section key={titulo} className="flex flex-col gap-1.5">
+            <h3 className="text-label-lg tracking-wider text-ambiciosa uppercase">{titulo}</h3>
+            {items.map((t, i) => (
+              <p key={i} className="text-body leading-6 text-on-surface text-pretty md:text-[15px] md:leading-7">
+                <ConCifras texto={t} verificadas={verificadas} jefatura />
+              </p>
+            ))}
+          </section>
+        ))}
     </div>
   );
 }
