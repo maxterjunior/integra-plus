@@ -297,9 +297,8 @@ def construir_org(calib):
             agro = 0.85 if seg == "AGRO" else a["agro"] * 0.4
             an = Analista(u, f"{nom} {ape}", aid, seg, ing, mu, rie, pdev, sat, agro, persona)
             analistas.append(an)
-            cat = "MASTER" if (date(2026, 6, 1) - ing).days > 6 * 365 else (
-                "SENIOR" if (date(2026, 6, 1) - ing).days > 3 * 365 else "JUNIOR")
-            T["org.analista"].append((u, aid, ing, cat, seg, jefes[aid][0]))
+            # la categoría sale de la trayectoria (construir_perfilado, según PERFIL_CATEGORIAS)
+            T["org.analista"].append((u, aid, ing, None, seg, jefes[aid][0]))
     return T, agencias, analistas, staff, jefes, sector_id, usuarios
 
 
@@ -1321,6 +1320,337 @@ def construir_informes(T, analistas, ctx, kpi):
                                              None, None, None, None, ts(date(2026, 12, 3), 10)))
 
 
+# ----------------------------------------------------------------------------- perfilado del analista
+# Reglas que leen las funciones de postgres/kpi/perfil_analista.sql. Se guardan en inc.regla_version y se
+# pueden cambiar en vivo (PUT /api/perfil/parametros/:codigo): ninguna función SQL tiene estos valores fijos.
+# "supuestos" marca los valores estimados; el resto es dato real de la Caja.
+PERFIL_CATEGORIAS = {
+    "JUNIOR": {"orden": 1, "antiguedad_anios": [0, 2], "saldo": [500000, 1000000], "clientes": [80, 150],
+               "meta_crecimiento_mensual": 10000, "mora_max": 0.06,
+               "formacion": {"tipo": "Capacitación obligatoria", "indicador": "CAPSULAS", "minimo": 6},
+               "fuga": {"nivel_tipico": "ALTO", "motivo": "Aún no bonifica", "senal_clave": "meses_sin_bono",
+                        "multiplicador": 2},
+               "costo_salida": {"nivel": "BAJO", "factor": 1},
+               "supuestos": ["antiguedad_anios", "saldo", "clientes", "mora_max"]},
+    "SENIOR": {"orden": 2, "antiguedad_anios": [2, 5], "saldo": [2000000, 2000000], "clientes": [200, 200],
+               "meta_crecimiento_mensual": 25000, "mora_max": 0.05,
+               "formacion": {"tipo": "Capacitación por áreas", "indicador": "CAPSULAS", "minimo": 3},
+               "fuga": {"nivel_tipico": "ALTO", "motivo": "La competencia lo busca", "senal_clave": "competencia_zona",
+                        "multiplicador": 2},
+               "costo_salida": {"nivel": "ALTO", "factor": 2},
+               "supuestos": ["antiguedad_anios", "mora_max"]},
+    "MASTER": {"orden": 3, "antiguedad_anios": [5, None], "saldo": [3000000, 4000000], "clientes": [250, 300],
+               "meta_crecimiento_mensual": 40000, "mora_max": 0.04,
+               "formacion": {"tipo": "Mentor de juniors", "indicador": "PRACTICAS", "minimo": 2},
+               "fuga": {"nivel_tipico": "MEDIO", "motivo": "Cartera saturada", "senal_clave": "saturacion",
+                        "multiplicador": 2},
+               "costo_salida": {"nivel": "MUY_ALTO", "factor": 3},
+               "supuestos": ["antiguedad_anios", "saldo", "clientes", "mora_max", "formacion"]},
+}
+# Métricas de cada dimensión: el número es el peso dentro de la dimensión y el signo la dirección
+# (+ mayor es mejor, − menor es mejor). Señales de fuga: valor → 0..1 entre "desde" y "hasta".
+PERFIL_PONDERACION = {
+    "ventanas": {"reciente_meses": 3, "base_meses": 6, "senales_dias": 90, "historia_meses": 12, "compromiso_meses": 6},
+    "cartera": {"tipos_credito_personal": ["CONSUMO"], "creditos_para_recurrente": 2},
+    "calidad": {"mora_dias": {"temprana": 8, "mora": 30, "dura": 90},
+                "operaciones_refinanciadas": ["REFINANCIADO", "REPROGRAMADO"]},
+    "productividad": {"nivel_meta": "RETADORA"},
+    "cancelacion_anticipada": {"dias_antes_vencimiento": 30},
+    "competencia": {"tipos": ["CAPTACION_ANALISTAS", "TASA_PROMOCIONAL", "NUEVA_AGENCIA", "CAMPANA"]},
+    "desempeno": {
+        "productividad": {"peso": 0.30, "metricas": {"cumplimiento_meta": 1, "cumplimiento_crecimiento": 1,
+                                                    "desembolsos": 1, "clientes_nuevos": 1, "tasa_renovacion": 1}},
+        "calidad": {"peso": 0.30, "metricas": {"mora_vs_max": -1, "mora_dura": -1, "provision_pct": -1,
+                                              "refinanciado_pct": -1, "tasa_devolucion": -1}},
+        "cartera": {"peso": 0.20, "metricas": {"uso_capacidad": 1, "recurrentes_pct": 1, "antiguedad_clientes": 1}},
+        "compromiso": {"peso": 0.20, "metricas": {"formacion_vs_minimo": 1, "misiones_cumplidas": 1, "puntos_12m": 1,
+                                                 "reconocimientos": 1}},
+    },
+    "fuga": {
+        "senales": {
+            "caida_colocacion": {"peso": 0.20, "desde": 0, "hasta": 0.30},
+            "caida_visitas": {"peso": 0.15, "desde": 0, "hasta": 0.30},
+            "caida_expedientes": {"peso": 0.10, "desde": 0, "hasta": 0.30},
+            "ausencias_no_programadas": {"peso": 0.10, "desde": 2, "hasta": 8},
+            "cancelaciones_anticipadas": {"peso": 0.10, "desde": 0.02, "hasta": 0.08},
+            "meses_sin_bono": {"peso": 0.15, "desde": 0, "hasta": 3},
+            "competencia_zona": {"peso": 0.10, "desde": 0, "hasta": 3},
+            "saturacion": {"peso": 0.05, "desde": 0.8, "hasta": 1.0},
+            "estancamiento": {"peso": 0.05, "desde": 0, "hasta": 2},
+        },
+        "umbrales": {"BAJO": 0, "MEDIO": 0.30, "ALTO": 0.50},   # nivel = el umbral más alto alcanzado
+        "motivos_max": 3,
+    },
+}
+# Tasas de provisión por días de atraso (Res. SBS 11356-2008, créditos MYPE/consumo sin garantía).
+PROVISION_SBS = {"tramos": [{"hasta": 8, "categoria": "NOR", "tasa": 0.01},
+                            {"hasta": 30, "categoria": "CPP", "tasa": 0.05},
+                            {"hasta": 60, "categoria": "DEF", "tasa": 0.25},
+                            {"hasta": 120, "categoria": "DUD", "tasa": 0.60},
+                            {"hasta": None, "categoria": "PER", "tasa": 1.00}]}
+
+# Parámetros de la simulación del perfilado. Usa su propia semilla para no mover las cifras del resto de la
+# demo (personajes, metas, puntos), que dependen de la secuencia de R y NP.
+SINT_PERFIL = {
+    "semilla": SEED + 101,
+    "edad_al_ingresar": (22, 32),
+    "reingreso": {"prob": 0.30, "salida_hasta": date(2021, 6, 30), "dias_minimos_antes": 365,
+                  "dias_fuera": (180, 400), "motivos": ["Pasó a la competencia", "Motivos personales", "Estudios"]},
+    "ascenso": {"demora_dias": (0, 150), "prob_tardio": 0.20, "demora_tardia_dias": (365, 900)},
+    "anios_ausencias": (2024, 2026),
+    "vacaciones": {"bloques": 2, "dias": 15, "aviso_dias": (30, 75)},
+    "imprevistas": {"por_anio": 2.5, "prob_medico": 0.4, "permiso_dias": (1, 3), "medico_dias": (1, 5),
+                    "aviso_dias": (0, 1)},
+    "fuga": {"analistas": 6, "desde": 202609, "base_meses": 6, "permisos_extra": (2, 5), "permiso_dias": (1, 2),
+             "vacaciones_repentinas_dias": 5, "visitas_factor": {202609: 0.75, 202610: 0.60, 202611: 0.50},
+             "captacion_intensidad": 3},
+    "visitas": {"evaluacion_dias_antes": (2, 10), "prob_cobranza": 0.8, "dias_atraso_cobranza": 8,
+                "seguimiento_mes": 10, "prospeccion_mes": 14},
+    "competencia": {"prob_mes": 0.12, "intensidad": (1, 2),
+                    "tipos": {"TASA_PROMOCIONAL": 0.40, "CAMPANA": 0.35, "NUEVA_AGENCIA": 0.10,
+                              "CAPTACION_ANALISTAS": 0.15},
+                    "entidades": ["Caja competidora A", "Caja competidora B", "Financiera C",
+                                  "Banco de microfinanzas D"],
+                    "detalle": {"TASA_PROMOCIONAL": "Tasa promocional para clientes MYPE",
+                                "CAMPANA": "Campaña de crédito con visitas puerta a puerta",
+                                "NUEVA_AGENCIA": "Abrió una oficina en la zona",
+                                "CAPTACION_ANALISTAS": "Ofrece mejor sueldo fijo a analistas con cartera"}},
+    "reconocimiento": {"vs_agencia": 1.15, "prob_jefatura": 0.30, "prob_cliente": 0.02, "prob_pares": 0.02,
+                       "prob_gerencia": 0.25, "niveles_gerencia": ["PLATINO", "DIAMANTE"], "dias_despues": (1, 5)},
+    "reprogramacion": {"dias_atraso": (9, 60), "prob": 0.06, "riesgo": (0.5, 2.0)},
+    # prepagos sin renovación: el cliente cancela antes de tiempo y no vuelve (se lo lleva la competencia)
+    "anticipadas": {"semilla_extra": 1, "prob_mes": 0.004, "prob_mes_fuga": 0.07, "dias_antes_vencimiento": 45},
+    "aprobada_en": datetime(2026, 11, 25, 10, 0, tzinfo=TZ),
+}
+
+
+def elegir_fuga(core, analistas) -> set:
+    """Analistas 'en riesgo de fuga': los de mayor caída de colocación reciente frente a su base (sin los
+    personajes de la demo). Las demás señales (prepagos, visitas, permisos, competencia) cuentan esa historia."""
+    f = SINT_PERFIL["fuga"]
+    col = defaultdict(float)
+    for c in core["creditos"].values():
+        col[(c.analista, c.fecha.year * 100 + c.fecha.month)] += c.monto
+    rec_m = list(per_range(f["desde"], CIERRE))
+    base_m = list(per_range(per_add(f["desde"], -f["base_meses"]), per_add(f["desde"], -1)))
+    caida = {}
+    for a in analistas:
+        base = sum(col[(a.id, p)] for p in base_m) / len(base_m)
+        if not a.persona and base:
+            caida[a.id] = sum(col[(a.id, p)] for p in rec_m) / len(rec_m) / base
+    return set(sorted(caida, key=caida.get)[:f["analistas"]])
+
+
+def anticipar_cancelaciones(core, analistas, fuga):
+    """Prepagos sin renovación. Se aplica al core antes de calcular los KPIs para que saldos, pagos e
+    indicadores queden consistentes. No toca a los personajes ni al último pago (caso de pago duplicado)."""
+    S, an = SINT_PERFIL["anticipadas"], {a.id: a for a in analistas}
+    rp = random.Random(SINT_PERFIL["semilla"] + S["semilla_extra"])
+    cred, pagos = core["creditos"], core["pagos"]
+    renovados = {c.origen for c in cred.values() if c.origen}
+    intocable = pagos[-1][2]
+    saldo_ant = {(c, p): s for c, p, _a, s, _d, _r in core["saldos"]}
+    corte = {}
+    for c, p, a, s, d, _r in sorted(core["saldos"], key=lambda x: (x[1], x[0])):
+        if c in corte or d or an[a].persona or c in renovados or c == intocable or p > CIERRE:
+            continue
+        prob = S["prob_mes_fuga"] if (a in fuga and p >= SINT_PERFIL["fuga"]["desde"]) else S["prob_mes"]
+        k = cred[c]
+        if k.cuotas[-1][0] - per_fin(p) > timedelta(days=S["dias_antes_vencimiento"]) and rp.random() < prob:
+            corte[c] = (p, per_ini(p) + timedelta(days=rp.randint(0, (per_fin(p) - per_ini(p)).days)),
+                        saldo_ant.get((c, per_add(p, -1)), s))
+    if not corte:
+        return 0
+    nuevos = [x for x in pagos if not (x[2] in corte and x[7] >= corte[x[2]][1])]
+    for c, (p, f, s) in corte.items():
+        k = cred[c]
+        nuevos.insert(-1, (str(uuid.UUID(int=rp.getrandbits(128), version=4)), f"PAG-{k.nro}-ANT", c, None,
+                           round(s, 2), "EFECTIVO", 0, f))
+        k.estado = "CANCELADO"
+    core["pagos"][:] = nuevos
+    core["saldos"][:] = [x for x in core["saldos"] if not (x[0] in corte and x[1] >= corte[x[0]][0])]
+    return len(corte)
+
+
+def construir_perfilado(T, analistas, staff, jefes, kpi, core, fuga):
+    """Datos para el perfilado: trayectoria, edad, ausencias, visitas, competencia, reconocimientos y
+    reprogramaciones, coherentes con los analistas en riesgo de fuga (elegir_fuga)."""
+    S = SINT_PERFIL
+    rp = random.Random(S["semilla"])
+    npp = np.random.default_rng(S["semilla"])
+
+    def uidp() -> str:
+        return str(uuid.UUID(int=rp.getrandbits(128), version=4))
+
+    def dia_habil(p: int) -> date:
+        ini, fin = per_ini(p), per_fin(p)
+        while True:
+            d = ini + timedelta(days=rp.randint(0, (fin - ini).days))
+            if d.weekday() < 6:
+                return d
+
+    def anios(d: date, n: int) -> date:
+        return d.replace(year=d.year + n) if not (d.month == 2 and d.day == 29) else date(d.year + n, 2, 28)
+
+    # reglas versionadas del perfilado (vigentes desde el primer periodo con indicadores)
+    sig = max(r[0] for r in T["inc.regla_version"]) + 1
+    for k, (cod, par, quien) in enumerate([("PERFIL_CATEGORIAS", PERFIL_CATEGORIAS, staff["rrhh"]),
+                                           ("PERFIL_PONDERACION", PERFIL_PONDERACION, staff["rrhh"]),
+                                           ("PROVISION_SBS", PROVISION_SBS, staff["riesgos"])]):
+        T["inc.regla_version"].append((sig + k, cod, 1, json.dumps(par, ensure_ascii=False), KPI_INI, None, quien,
+                                       S["aprobada_en"]))
+
+    f = S["fuga"]
+    col = kpi[kpi.ind == "COLOCACION"]
+
+    # trayectoria, categoría (según PERFIL_CATEGORIAS) y fecha de nacimiento
+    cortes = sorted(((v["orden"], c, v["antiguedad_anios"][0]) for c, v in PERFIL_CATEGORIAS.items()))
+    an_by = {a.id: a for a in analistas}
+    filas = []
+    for u, aid, ing, _cat, seg, jefe in T["org.analista"]:
+        a = an_by[u]
+        ev = [(ing, "INGRESO", "Ingreso como analista")]
+        fuera = 0
+        r = S["reingreso"]
+        tope = r["salida_hasta"] - timedelta(days=r["dias_minimos_antes"])
+        if not a.persona and ing < tope and rp.random() < r["prob"]:
+            sal = ing + timedelta(days=r["dias_minimos_antes"] + rp.randint(0, (tope - ing).days))
+            fuera = rp.randint(*r["dias_fuera"])
+            ev += [(sal, "SALIDA", rp.choice(r["motivos"])),
+                   (sal + timedelta(days=fuera), "REINGRESO", "Reingreso a la Caja")]
+        # ascensos al cumplir la antigüedad de cada categoría (sin contar el tiempo fuera), a veces tarde
+        asc, previo, anios_previos = [], ing + timedelta(days=fuera), cortes[0][2]
+        for _o, c, desde_anios in cortes[1:]:
+            a_ = S["ascenso"]
+            demora = rp.randint(*(a_["demora_tardia_dias"] if rp.random() < a_["prob_tardio"] else a_["demora_dias"]))
+            fecha = anios(previo, desde_anios - anios_previos) + timedelta(days=demora)
+            if fecha > CORTE:
+                break
+            asc.append((fecha, c))
+            previo, anios_previos = fecha, desde_anios
+
+        def cat_en(d: date) -> str:
+            return max([x for x in asc if x[0] <= d], default=(None, cortes[0][1]))[1]
+
+        ev = [(d, e, cat_en(d), m) for d, e, m in ev] + [(d, "ASCENSO", c, f"Ascenso a {c.lower()}") for d, c in asc]
+        ev.sort()
+        T["org.analista_trayectoria"] += [(u, d, e, k, m) for d, e, k, m in ev]
+        cat = cat_en(CORTE)
+        edad = rp.randint(*S["edad_al_ingresar"])
+        nac = anios(ing, -edad) - timedelta(days=rp.randint(0, 364))
+        filas.append((u, aid, ing, cat, seg, jefe, nac))
+    T["org.analista"] = filas
+
+    # ausencias: vacaciones programadas + imprevistos; los de fuga suman permisos repentinos al final
+    v, im = S["vacaciones"], S["imprevistas"]
+    for a in analistas:
+        for y in range(S["anios_ausencias"][0], S["anios_ausencias"][1] + 1):
+            for b in range(v["bloques"]):
+                mes = rp.randint(1 + b * 12 // v["bloques"], (b + 1) * 12 // v["bloques"])
+                d = dia_habil(y * 100 + mes)
+                if a.ingreso <= d <= CORTE:
+                    T["org.analista_ausencia"].append((a.id, "VACACIONES", d, d + timedelta(days=v["dias"] - 1),
+                                                       v["dias"], True, d - timedelta(days=rp.randint(*v["aviso_dias"]))))
+            for _ in range(int(npp.poisson(im["por_anio"]))):
+                medico = rp.random() < im["prob_medico"]
+                n = rp.randint(*(im["medico_dias"] if medico else im["permiso_dias"]))
+                d = dia_habil(y * 100 + rp.randint(1, 12))
+                if a.ingreso <= d <= CORTE:
+                    T["org.analista_ausencia"].append((a.id, "DESCANSO_MEDICO" if medico else "PERMISO", d,
+                                                       d + timedelta(days=n - 1), n, False,
+                                                       d - timedelta(days=rp.randint(*im["aviso_dias"]))))
+        if a.id in fuga:
+            meses = list(per_range(f["desde"], CIERRE))
+            for _ in range(rp.randint(*f["permisos_extra"])):
+                n = rp.randint(*f["permiso_dias"])
+                d = dia_habil(rp.choice(meses))
+                T["org.analista_ausencia"].append((a.id, "PERMISO", d, d + timedelta(days=n - 1), n, False, d))
+            d = dia_habil(rp.choice(meses))
+            n = f["vacaciones_repentinas_dias"]
+            T["org.analista_ausencia"].append((a.id, "VACACIONES", d, d + timedelta(days=n - 1), n, False,
+                                               d - timedelta(days=1)))
+
+    # visitas de campo: evaluación antes de cada desembolso, cobranza de clientes en atraso, seguimiento y prospección
+    vs = S["visitas"]
+    cred = core["creditos"]
+    desemb, atraso, cartera = defaultdict(list), defaultdict(list), defaultdict(list)
+    for c in cred.values():
+        p = c.fecha.year * 100 + c.fecha.month
+        if KPI_INI <= p <= CIERRE:
+            desemb[(c.analista, p)].append((c.cliente, c.fecha))
+    for cid, p, an, s, dias, _rep in core["saldos"]:
+        if s > 0:
+            cartera[(an, p)].append(cred[cid].cliente)
+            if dias > vs["dias_atraso_cobranza"]:
+                atraso[(an, p)].append(cred[cid].cliente)
+    n_vis = 0
+    for a in analistas:
+        for p in per_range(KPI_INI, CIERRE):
+            fac = f["visitas_factor"].get(p, 1.0) if a.id in fuga else 1.0
+            vis = [(cl, fd - timedelta(days=rp.randint(*vs["evaluacion_dias_antes"])), "EVALUACION")
+                   for cl, fd in desemb[(a.id, p)]]
+            vis += [(cl, dia_habil(p), "COBRANZA") for cl in atraso[(a.id, p)] if rp.random() < vs["prob_cobranza"] * fac]
+            cli = cartera[(a.id, p)]
+            if cli:
+                vis += [(rp.choice(cli), dia_habil(p), "SEGUIMIENTO")
+                        for _ in range(int(npp.poisson(vs["seguimiento_mes"] * fac)))]
+            vis += [(None, dia_habil(p), "PROSPECCION") for _ in range(int(npp.poisson(vs["prospeccion_mes"] * fac)))]
+            for cl, d, tipo in vis:
+                n_vis += 1
+                T["core.visita"].append((uidp(), f"VIS-{n_vis:07d}", a.id, cl, d, tipo, 1))
+
+    # competencia por zona; en las zonas de los analistas en fuga hay captación de analistas reciente
+    cp = S["competencia"]
+    zona_de = {ag[0]: ag[3] for ag in T["org.agencia"]}
+    zonas_fuga = {zona_de[a.agencia] for a in analistas if a.id in fuga}
+    tipos, pesos = list(cp["tipos"]), list(cp["tipos"].values())
+    for z in sorted(set(zona_de.values())):
+        for p in per_range(KPI_INI, PER_ACTUAL):
+            if rp.random() < cp["prob_mes"]:
+                t = rp.choices(tipos, pesos)[0]
+                T["org.competencia_zona"].append((z, p, rp.choice(cp["entidades"]), t, rp.randint(*cp["intensidad"]),
+                                                  cp["detalle"][t], "JEFATURA"))
+        if z in zonas_fuga:
+            p = rp.choice(list(per_range(f["desde"], CIERRE)))
+            T["org.competencia_zona"].append((z, p, rp.choice(cp["entidades"]), "CAPTACION_ANALISTAS",
+                                              f["captacion_intensidad"], cp["detalle"]["CAPTACION_ANALISTAS"],
+                                              "JEFATURA"))
+
+    # reconocimientos: jefatura cuando supera a su agencia, gerencia a los niveles altos; nada reciente a los de fuga
+    rc = S["reconocimiento"]
+    ref = {(an, p): (v_, r_) for an, p, v_, r_ in col[["an", "p", "valor", "ref"]].itertuples(index=False)}
+    nivel = {(x[0], x[1]): x[3] for x in T["inc.nivel_analista"]}
+    jefe_de = {x[0]: x[5] for x in T["org.analista"]}
+    for a in analistas:
+        for p in per_range(KPI_INI, CIERRE):
+            if a.id in fuga and p >= per_add(f["desde"], -f["base_meses"]):
+                continue
+            d = per_fin(p) + timedelta(days=rp.randint(*rc["dias_despues"]))
+            if d > CORTE:
+                continue
+            vr = ref.get((a.id, p))
+            if vr and vr[1] and vr[0] > rc["vs_agencia"] * vr[1] and rp.random() < rc["prob_jefatura"]:
+                T["inc.reconocimiento"].append((a.id, d, "JEFATURA", "Superó la colocación promedio de su agencia",
+                                                jefe_de[a.id]))
+            if nivel.get((a.id, p)) in rc["niveles_gerencia"] and rp.random() < rc["prob_gerencia"]:
+                T["inc.reconocimiento"].append((a.id, d, "GERENCIA", f"Alcanzó el nivel {nivel[(a.id, p)].lower()}",
+                                                staff["gerencia"]))
+            if rp.random() < rc["prob_cliente"]:
+                T["inc.reconocimiento"].append((a.id, d, "CLIENTE", "Felicitación de un cliente", None))
+            if rp.random() < rc["prob_pares"]:
+                T["inc.reconocimiento"].append((a.id, d, "PARES", "Buena práctica compartida con el equipo", None))
+
+    # reprogramaciones: parte de los créditos que entran en atraso temprano quedan reprogramados desde ese mes
+    rg = S["reprogramacion"]
+    desde = {}
+    for cid, p, an, s, dias, _rep in sorted(core["saldos"], key=lambda x: (x[1], x[0])):
+        if cid not in desde and rg["dias_atraso"][0] <= dias <= rg["dias_atraso"][1]:
+            riesgo = min(max(an_by[an].riesgo, rg["riesgo"][0]), rg["riesgo"][1])
+            if rp.random() < rg["prob"] * riesgo:
+                desde[cid] = p
+    T["core.saldo_mensual"] = [(c, p, an, s, d, c in desde and p >= desde[c]) for c, p, an, s, d, _r in T["core.saldo_mensual"]]
+
+
 # ----------------------------------------------------------------------------- carga
 COLS = {
     "kpi.periodo": "periodo_id,fecha_ini,fecha_fin,dias_habiles,estado",
@@ -1330,7 +1660,10 @@ COLS = {
     "org.rol": "rol_id",
     "org.usuario": "usuario_id,codigo_empleado,nombres,apellidos,email,activo,creado_en,clave_hash",
     "org.usuario_rol": "usuario_id,rol_id,agencia_id,vigente_desde,vigente_hasta",
-    "org.analista": "analista_id,agencia_id,fecha_ingreso,categoria,segmento_cartera,jefe_id",
+    "org.analista": "analista_id,agencia_id,fecha_ingreso,categoria,segmento_cartera,jefe_id,fecha_nacimiento",
+    "org.analista_trayectoria": "analista_id,fecha,evento,categoria,motivo",
+    "org.analista_ausencia": "analista_id,tipo,desde,hasta,dias,programada,solicitada_en",
+    "org.competencia_zona": "zona_id,periodo_id,entidad,tipo,intensidad,detalle,fuente",
     "org.grupo_comparable": "grupo_id,periodo_id,zona_tipo,segmento_cartera,rango_antiguedad,promedio_colocacion,factor_estacional",
     "org.analista_grupo": "analista_id,periodo_id,grupo_id",
     "aud.lote_carga": "lote_id,fuente,archivo,hash_archivo,filas_ok,filas_rechazo,estado,creado_en",
@@ -1348,6 +1681,7 @@ COLS = {
     "core.expediente": "expediente_id,evento_uid,analista_id,agencia_id,credito_id,fecha_presentado,fecha_resuelto,resultado,lote_id",
     "core.devolucion": "expediente_id,motivo,fecha",
     "core.encuesta_satisfaccion": "analista_id,credito_id,puntaje,fecha",
+    "core.visita": "visita_id,evento_uid,analista_id,cliente_id,fecha,tipo,lote_id",
     "core.alerta_calidad": "alerta_id,analista_id,credito_id,tipo,detalle,estado,creada_en,resuelta_por,resuelta_en",
     "kpi.indicador_def": "indicador_id,nombre,dimension,formula,unidad,mayor_es_mejor",
     "kpi.indicador_valor": "analista_id,periodo_id,indicador_id,valor,referencia_agencia",
@@ -1358,6 +1692,7 @@ COLS = {
     "inc.libro_puntos": "movimiento_id,idempotency_key,analista_id,periodo_id,origen,origen_id,puntos,estado,disponible_desde,regla_version_id,creado_en",
     "inc.nivel_analista": "analista_id,periodo_id,puntos_12m,nivel,congelado,racha_meses,apelacion_estado",
     "inc.canje": "canje_id,analista_id,recompensa_id,presupuesto_id,movimiento_id,estado,creado_en",
+    "inc.reconocimiento": "analista_id,fecha,tipo,motivo,otorgado_por",
     "mis.mision_tipo": "mision_tipo_id,codigo,nombre,indicador_id,descripcion,recursos,evidencias_requeridas,puntos_base,ventana_dias,ventana_maduracion_dias,relevancia_estrategica,activa",
     "mis.mision_dependencia": "mision_tipo_id,requiere_tipo_id",
     "mis.mision_asignacion": "asignacion_id,mision_tipo_id,analista_id,linea_base,objetivo,prioridad_score,fecha_inicio,fecha_fin,estado,sugerida_por,confirmada_por,confirmada_en,regla_version_id,resultado",
@@ -1435,6 +1770,8 @@ def main():
         for a in analistas:
             a.pool = []
     mora_sim, core = simular_core(T, agencias, analistas, sector_id, calib, h)
+    fuga = elegir_fuga(core, analistas)
+    n_ant = anticipar_cancelaciones(core, analistas, fuga)
 
     lote = 1
     T["aud.lote_carga"].append((1, "SINTETICO", "generar_sintetico.py", f"seed-{SEED}", 0, 0, "OK", ts(CORTE, 6)))
@@ -1470,6 +1807,9 @@ def main():
     _caso_transferencia(T, core, analistas, ctx)
     ev, resumen = construir_coyuntura(T, cur, agencias, analistas, core, ctx, sector_id)
     construir_informes(T, analistas, ctx, kpi)
+    construir_perfilado(T, analistas, staff, jefes, kpi, core, fuga)
+    print(f"Perfilado: {len(fuga)} analistas con señales de fuga, {n_ant} prepagos sin renovación, "
+          f"{len(T['core.visita']):,d} visitas")
     rosa = ctx["rosa"]
     cdic = ctx["ciclos"][(ctx["viru"], PER_ACTUAL)]
     T["meta.simulacion"].append((uid(), rosa.id, cdic, json.dumps({"renovaciones": 4, "nuevos": 2, "recuperados": 1,
@@ -1493,7 +1833,8 @@ def main():
                             ("aud.lote_carga_lote_id_seq", "aud.lote_carga", "lote_id"),
                             ("inc.libro_puntos_movimiento_id_seq", "inc.libro_puntos", "movimiento_id"),
                             ("meta.ciclo_ciclo_id_seq", "meta.ciclo", "ciclo_id"),
-                            ("inc.presupuesto_presupuesto_id_seq", "inc.presupuesto", "presupuesto_id")]:
+                            ("inc.presupuesto_presupuesto_id_seq", "inc.presupuesto", "presupuesto_id"),
+                            ("inc.regla_version_regla_version_id_seq", "inc.regla_version", "regla_version_id")]:
         cur.execute(f"SELECT setval('{seq}', (SELECT coalesce(max({col}),1) FROM {tabla}))")
     cx.commit()
     print(f"Total {total:,d} filas. Factores de shock SBS: {resumen}")

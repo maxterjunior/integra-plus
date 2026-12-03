@@ -114,7 +114,44 @@ CREATE TABLE org.analista (
     fecha_ingreso   DATE NOT NULL,
     categoria       TEXT,                    -- 'JUNIOR','SENIOR','MASTER'
     segmento_cartera TEXT,                   -- 'MYPE','CONSUMO','AGRO','MIXTO'
-    jefe_id         UUID REFERENCES org.usuario
+    jefe_id         UUID REFERENCES org.usuario,
+    fecha_nacimiento DATE                    -- solo descriptivo: la edad no entra en ningún puntaje
+);
+
+-- Trayectoria laboral: ingreso, ascensos y salidas con reingreso (perfilado)
+CREATE TABLE org.analista_trayectoria (
+    id           BIGSERIAL PRIMARY KEY,
+    analista_id  UUID NOT NULL REFERENCES org.analista,
+    fecha        DATE NOT NULL,
+    evento       TEXT NOT NULL CHECK (evento IN ('INGRESO','ASCENSO','SALIDA','REINGRESO')),
+    categoria    TEXT,                       -- categoría desde ese evento (claves de PERFIL_CATEGORIAS)
+    motivo       TEXT,
+    UNIQUE (analista_id, fecha, evento)
+);
+
+-- Vacaciones, permisos y descansos. programada = false y aviso corto son señal de fuga
+CREATE TABLE org.analista_ausencia (
+    id           BIGSERIAL PRIMARY KEY,
+    analista_id  UUID NOT NULL REFERENCES org.analista,
+    tipo         TEXT NOT NULL CHECK (tipo IN ('VACACIONES','PERMISO','DESCANSO_MEDICO','LICENCIA')),
+    desde        DATE NOT NULL,
+    hasta        DATE NOT NULL,
+    dias         SMALLINT NOT NULL CHECK (dias > 0),
+    programada   BOOLEAN NOT NULL,           -- estaba en el rol de vacaciones / pedida con anticipación
+    solicitada_en DATE NOT NULL,
+    CHECK (hasta >= desde)
+);
+
+-- Movimientos de la competencia por zona (lo reporta la jefatura o sale del boletín SBS)
+CREATE TABLE org.competencia_zona (
+    id           BIGSERIAL PRIMARY KEY,
+    zona_id      INT NOT NULL REFERENCES org.zona,
+    periodo_id   INT NOT NULL REFERENCES kpi.periodo,
+    entidad      TEXT NOT NULL,              -- anonimizada en la demo: 'Caja competidora A'
+    tipo         TEXT NOT NULL CHECK (tipo IN ('TASA_PROMOCIONAL','CAMPANA','NUEVA_AGENCIA','CAPTACION_ANALISTAS')),
+    intensidad   SMALLINT NOT NULL CHECK (intensidad BETWEEN 1 AND 3),
+    detalle      TEXT,
+    fuente       TEXT NOT NULL DEFAULT 'JEFATURA'
 );
 
 -- Grupo comparable para metas R1 (zona + sector + antigüedad)
@@ -266,6 +303,18 @@ CREATE TABLE core.encuesta_satisfaccion (
     puntaje      NUMERIC(3,1) NOT NULL CHECK (puntaje BETWEEN 1 AND 5),
     fecha        DATE NOT NULL
 );
+
+-- Visitas de campo registradas en la app móvil (cliente NULL = prospección)
+CREATE TABLE core.visita (
+    visita_id    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    evento_uid   TEXT UNIQUE NOT NULL,
+    analista_id  UUID NOT NULL REFERENCES org.analista,
+    cliente_id   UUID REFERENCES core.cliente,
+    fecha        DATE NOT NULL,
+    tipo         TEXT NOT NULL CHECK (tipo IN ('PROSPECCION','EVALUACION','SEGUIMIENTO','COBRANZA')),
+    lote_id      BIGINT REFERENCES aud.lote_carga
+);
+CREATE INDEX ix_visita_analista_fecha ON core.visita (analista_id, fecha);
 
 -- Alertas de calidad (RN-07: refinanciaciones atípicas, transferencias, fraccionamiento)
 CREATE TABLE core.alerta_calidad (
@@ -454,6 +503,16 @@ CREATE TABLE inc.canje (
     movimiento_id BIGINT REFERENCES inc.libro_puntos,
     estado        TEXT NOT NULL DEFAULT 'SOLICITADO' CHECK (estado IN ('SOLICITADO','APROBADO','ENTREGADO','ANULADO')),
     creado_en     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Reconocimientos (no monetarios) que recibe el analista
+CREATE TABLE inc.reconocimiento (
+    id           BIGSERIAL PRIMARY KEY,
+    analista_id  UUID NOT NULL REFERENCES org.analista,
+    fecha        DATE NOT NULL,
+    tipo         TEXT NOT NULL CHECK (tipo IN ('JEFATURA','GERENCIA','PARES','CLIENTE')),
+    motivo       TEXT NOT NULL,
+    otorgado_por UUID REFERENCES org.usuario
 );
 
 -- ---------------------------------------------------------------------
