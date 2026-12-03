@@ -38,6 +38,7 @@ KPI_INI = 202401           # primer periodo con indicadores
 PROG_INI = 202606          # inicio del piloto Mi Meta / misiones / puntos
 CIERRE = 202611            # último mes cerrado
 CORTE = date(2026, 12, 19)  # "hoy" de la demo (día 19 de diciembre)
+CLAVE_DEMO = "integra-demo"  # contraseña inicial de todos los usuarios demo (se guarda como bcrypt)
 PER_ACTUAL = 202612
 PER_PROPUESTA = 202701
 TZ = timezone(timedelta(hours=-5))
@@ -1327,7 +1328,7 @@ COLS = {
     "org.sector_economico": "sector_id,codigo,nombre,estacional",
     "org.agencia": "agencia_id,codigo,nombre,zona_id,activa,es_piloto,es_control",
     "org.rol": "rol_id",
-    "org.usuario": "usuario_id,codigo_empleado,nombres,apellidos,email,activo,creado_en",
+    "org.usuario": "usuario_id,codigo_empleado,nombres,apellidos,email,activo,creado_en,clave_hash",
     "org.usuario_rol": "usuario_id,rol_id,agencia_id,vigente_desde,vigente_hasta",
     "org.analista": "analista_id,agencia_id,fecha_ingreso,categoria,segmento_cartera,jefe_id",
     "org.grupo_comparable": "grupo_id,periodo_id,zona_tipo,segmento_cartera,rango_antiguedad,promedio_colocacion,factor_estacional",
@@ -1418,6 +1419,9 @@ def main():
     print(f"Calibración SBS hasta {calib['ultimo']}: ticket micro S/ {calib['ticket_micro'][0]:,.0f}, "
           f"pequeña S/ {calib['ticket_peq'][0]:,.0f}, consumo S/ {calib['ticket_cons'][0]:,.0f}")
     T, agencias, analistas, staff, jefes, sector_id, usuarios = construir_org(calib)
+    # bcrypt con sal propia por usuario, generado por pgcrypto
+    cur.execute("SELECT crypt(%s, gen_salt('bf', 10)) FROM generate_series(1, %s)", (CLAVE_DEMO, len(T["org.usuario"])))
+    T["org.usuario"] = [(*u, h) for u, (h,) in zip(T["org.usuario"], cur.fetchall())]
 
     # calibración del hazard de mora contra la serie real de Caja Trujillo (2 pasadas)
     h = 0.012

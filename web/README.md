@@ -16,7 +16,7 @@ cd web && bun install && bun run dev   # http://localhost:5173  (Vite redirige /
 ```
 
 Entra con **Usuario de demostración**: Rosa, Raúl o Diego (analistas) o Martín y Carlos (jefatura de Virú).
-La contraseña es `DEMO_PASSWORD` de `api/.env`.
+La contraseña es `integra-demo`.
 
 ## Pantallas
 

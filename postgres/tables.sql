@@ -92,6 +92,7 @@ CREATE TABLE org.usuario (
     nombres         TEXT NOT NULL,
     apellidos       TEXT NOT NULL,
     email           TEXT UNIQUE,
+    clave_hash      TEXT NOT NULL,            -- bcrypt (crypt() de pgcrypto o Bun.password); nunca texto plano
     activo          BOOLEAN NOT NULL DEFAULT true,
     creado_en       TIMESTAMPTZ NOT NULL DEFAULT now()
 );

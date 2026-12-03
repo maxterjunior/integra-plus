@@ -9,7 +9,7 @@ import { Destello, Icono, Marca, OlaSuperior, TituloIntegra } from "@/components
 import { ErrorApi } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
 
-// Usuarios demo de la base sintética (ver api/README.md). La contraseña compartida está en api/.env.
+// Usuarios demo de la base sintética (ver api/README.md). Todos usan la contraseña integra-demo.
 const DEMO = [
   { email: "rosa.vasquez41@demo.integra.test", nombre: "Rosa Elena Vásquez", rol: "Analista · Virú" },
   { email: "raul.mendoza42@demo.integra.test", nombre: "Raúl Mendoza", rol: "Analista · Virú" },
@@ -164,7 +164,7 @@ export function Login() {
           <DrawerHeader>
             <DrawerTitle className="text-title-lg text-primary">Usuarios de demostración</DrawerTitle>
             <DrawerDescription>
-              Elige un usuario. La contraseña es la misma para todos (DEMO_PASSWORD en api/.env).
+              Elige un usuario. La contraseña es la misma para todos: integra-demo.
             </DrawerDescription>
           </DrawerHeader>
           <ul className="flex flex-col gap-2 px-4 pb-6">
@@ -197,7 +197,7 @@ export function Login() {
             <DrawerTitle className="text-title-lg text-primary">Recuperar contraseña</DrawerTitle>
             <DrawerDescription>
               En la Caja, el acceso usa tu cuenta corporativa: la restablece Mesa de Ayuda de TI. En esta demostración todos los
-              usuarios comparten una contraseña de prueba.
+              usuarios usan la contraseña integra-demo.
             </DrawerDescription>
           </DrawerHeader>
           <div className="px-4 pb-6">

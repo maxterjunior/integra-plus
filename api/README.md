@@ -10,7 +10,7 @@ Lo único que queda en TypeScript es la llamada HTTP al LLM (`src/servicios/llm.
 ```bash
 cd api
 bun install
-cp .env.example .env        # completa JWT_SECRET (32+ caracteres) y DEMO_PASSWORD
+cp .env.example .env        # completa JWT_SECRET (32+ caracteres)
 bun run db:funciones        # instala/actualiza las funciones SQL de postgres/ (reejecutable)
 bun run dev                 # http://localhost:3000  ·  documentación: http://localhost:3000/docs
 bun test                    # pruebas de las reglas (corren contra las funciones de la base)
@@ -22,8 +22,9 @@ por eso `DATABASE_URL` usa `[::1]`.
 
 ## Sesión
 
-`POST /auth/login` con `{ email, password }` devuelve un JWT (8 h). La base no guarda contraseñas:
-todos los usuarios demo comparten `DEMO_PASSWORD`. En producción se reemplaza por el SSO de la Caja.
+`POST /auth/login` con `{ email, password }` devuelve un JWT (8 h). La contraseña se guarda como bcrypt en
+`org.usuario.clave_hash` y la verifica la API con `Bun.password.verify`. Todos los usuarios demo empiezan con
+`integra-demo` (lo siembra `etl/generar_sintetico.py`). En producción se reemplaza por el SSO de la Caja.
 El token solo lleva el id; roles y agencias se leen de `org.usuario_rol` en cada pedido.
 
 | Usuario | Correo | Rol |

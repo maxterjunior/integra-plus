@@ -13,7 +13,6 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaDemo)) throw new Error("FECHA_DEMO debe ten
 export const config = {
   databaseUrl: Bun.env.DATABASE_URL ?? "postgres://integra:integra@[::1]:5434/integra",
   jwtSecret,
-  demoPassword: requerida("DEMO_PASSWORD"),
   fechaDemo,
   port: Number(Bun.env.PORT ?? 3000),
   corsOrigin: (Bun.env.CORS_ORIGIN ?? "http://localhost:5173").split(",").map((s) => s.trim()),
