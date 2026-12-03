@@ -571,7 +571,7 @@ export function MetasEquipo() {
         <Vacio titulo="Sin ciclos de metas" texto="Cuando el sistema proponga las metas del mes, las verás aquí para revisarlas." />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
             <Kpi titulo="Meta de la agencia" valor={soles(d.ciclo.meta_agencia)} nota={`Colocación de ${mesDe(d.ciclo.periodo_id)}`} />
             <Kpi
               titulo="Comprometido por el equipo"

@@ -84,7 +84,7 @@ export function Equipo() {
       ) : lista.length === 0 ? (
         <Vacio titulo="Nada por aquí" texto={filtro === "pendientes" ? "No hay informes pendientes de revisión." : "Aún no hay informes publicados."} />
       ) : (
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {lista.map((i) => {
             const ok = (i.cifras_total ?? 0) > 0 && i.cifras_ok === i.cifras_total;
             return (
@@ -98,10 +98,14 @@ export function Equipo() {
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-title text-on-surface">{i.analista}</span>
-                    <span className="flex items-center gap-1 text-body-sm text-on-surface-variant first-letter:uppercase">
-                      {mesAnio(i.periodo_id)} · v{i.version ?? 0} {i.origen ? `(${ORIGEN[i.origen] ?? i.origen})` : ""} ·
-                      <Icono nombre={ok ? "check" : "warning"} className={cn("text-[14px]", ok ? "text-success" : "text-retadora")} />
-                      {i.cifras_ok ?? 0}/{i.cifras_total ?? 0} cifras
+                    <span className="flex flex-wrap items-center gap-x-1 text-body-sm text-on-surface-variant first-letter:uppercase">
+                      <span>
+                        {mesAnio(i.periodo_id)} · v{i.version ?? 0} {i.origen ? `(${ORIGEN[i.origen] ?? i.origen})` : ""} ·
+                      </span>
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                        <Icono nombre={ok ? "check" : "warning"} className={cn("text-[14px]", ok ? "text-success" : "text-retadora")} />
+                        {i.cifras_ok ?? 0}/{i.cifras_total ?? 0} cifras
+                      </span>
                     </span>
                   </span>
                   <Badge size="sm" variant={ESTADO[i.estado]?.variante ?? "secondary"} className="shrink-0 rounded-full">

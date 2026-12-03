@@ -152,7 +152,15 @@ export function BotonVolver({ a = "/", etiqueta = "Volver a Inicio" }: { a?: str
   );
 }
 
-const NAV = [
+export interface ItemNav {
+  a: string;
+  icono: string;
+  texto: string;
+  /** solo activo en la ruta exacta (por defecto, solo "/") */
+  fin?: boolean;
+}
+
+const NAV: ItemNav[] = [
   { a: "/", icono: "home", texto: "Inicio" },
   { a: "/metas", icono: "track_changes", texto: "Metas" },
   { a: "/ruta", icono: "flag", texto: "Ruta" },
@@ -191,8 +199,8 @@ export function BarraNavegacion() {
   );
 }
 
-/** Navegación lateral de escritorio (≥1024 px): reemplaza a la barra inferior. */
-function BarraLateral() {
+/** Navegación lateral de escritorio (≥1024 px), la misma para analistas y jefatura. */
+export function BarraLateral({ items = NAV, rol }: { items?: ItemNav[]; rol?: string }) {
   const { usuario, salir } = useSesion();
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col gap-6 bg-surface-lowest px-4 py-6 shadow-[6px_0_20px_-8px_rgb(139_0_41/0.1)] lg:flex">
@@ -200,11 +208,11 @@ function BarraLateral() {
         <Marca />
       </div>
       <nav aria-label="Navegación principal" className="flex flex-col gap-1">
-        {NAV.map((n) => (
+        {items.map((n) => (
           <NavLink
             key={n.a}
             to={n.a}
-            end={n.a === "/"}
+            end={n.fin ?? n.a === "/"}
             className={({ isActive }) =>
               cn(
                 "flex items-center gap-3 rounded-full px-4 py-2.5 text-label-lg transition-colors",
@@ -226,7 +234,10 @@ function BarraLateral() {
           <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-label-lg text-white">
             {iniciales(usuario.nombre)}
           </span>
-          <span className="min-w-0 flex-1 truncate text-label text-on-surface">{usuario.nombre}</span>
+          <span className="flex min-w-0 flex-1 flex-col leading-tight">
+            <span className="truncate text-label text-on-surface">{usuario.nombre}</span>
+            {rol && <span className="truncate text-label-sm text-on-surface-variant">{rol}</span>}
+          </span>
           <button
             type="button"
             onClick={salir}

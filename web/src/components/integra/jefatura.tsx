@@ -5,25 +5,20 @@ import { api } from "@/lib/api";
 import { iniciales } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
 import { cn } from "@/lib/utils";
-import { Icono } from "./marca";
+import { BarraLateral, Icono, type ItemNav } from "./marca";
 
-const NAV = [
+const NAV: ItemNav[] = [
   { a: "/equipo", icono: "track_changes", texto: "Metas", fin: true },
   { a: "/equipo/informes", icono: "description", texto: "Informes", fin: false },
 ];
 
 /** Integra+ en blanco sobre el guinda, con la cruz dorada. */
-function LogoBlanco({ grande = false }: { grande?: boolean }) {
+function LogoBlanco() {
   return (
     <span className="flex items-center gap-2.5">
-      {grande && (
-        <span className="flex size-10 items-center justify-center rounded-[12px] bg-white text-brand-red">
-          <Icono nombre="home" relleno className="text-[24px]" />
-        </span>
-      )}
-      <span className={cn("inline-flex items-start font-bold tracking-tight text-white", grande ? "text-headline-lg" : "text-title-lg")}>
+      <span className="inline-flex items-start text-title-lg font-bold tracking-tight text-white">
         Integra
-        <svg viewBox="0 0 16 16" aria-hidden="true" className={cn("ml-0.5 shrink-0 text-brand-rose-soft", grande ? "mt-1 size-4" : "mt-0.5 size-3.5")}>
+        <svg viewBox="0 0 16 16" aria-hidden="true" className="mt-0.5 ml-0.5 size-3.5 shrink-0 text-brand-rose-soft">
           <path d="M8 2V14M2 8H14" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
         </svg>
       </span>
@@ -31,9 +26,10 @@ function LogoBlanco({ grande = false }: { grande?: boolean }) {
   );
 }
 
-function Navegacion({ horizontal = false }: { horizontal?: boolean }) {
+/** Pestañas de jefatura bajo la cabecera, en móvil y tablet. */
+function Navegacion() {
   return (
-    <nav aria-label="Navegación de jefatura" className={cn("flex gap-1", horizontal ? "flex-row" : "flex-col")}>
+    <nav aria-label="Navegación de jefatura" className="flex flex-row gap-1">
       {NAV.map((n) => (
         <NavLink
           key={n.a}
@@ -42,7 +38,7 @@ function Navegacion({ horizontal = false }: { horizontal?: boolean }) {
           className={({ isActive }) =>
             cn(
               "flex items-center gap-3 rounded-[16px] text-label-lg transition-colors",
-              horizontal ? "px-4 py-2" : "px-4 py-3",
+              "px-4 py-2",
               isActive ? "bg-white text-brand-red shadow-card" : "text-white/90 hover:bg-white/10 hover:text-white",
             )
           }
@@ -71,14 +67,10 @@ export function PantallaJefatura({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-surface lg:pl-64">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col gap-8 bg-linear-to-b from-brand-red to-brand-wine px-4 py-6 lg:flex">
-        <div className="px-2">
-          <LogoBlanco grande />
-        </div>
-        <Navegacion />
-      </aside>
+      <BarraLateral items={NAV} rol={`Jefatura${agencia ? ` · ${agencia}` : ""}`} />
 
-      <header className="sticky top-0 z-20 bg-linear-to-r from-brand-wine to-brand-red text-white shadow-hero">
+      {/* móvil y tablet: cabecera guinda con pestañas; en escritorio la barra lateral la reemplaza */}
+      <header className="sticky top-0 z-20 bg-linear-to-r from-brand-wine to-brand-red text-white shadow-hero lg:hidden">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-page py-3">
           <div className="flex min-w-0 items-center gap-3">
             <LogoBlanco />
@@ -105,8 +97,8 @@ export function PantallaJefatura({ children }: { children: ReactNode }) {
             </div>
           )}
         </div>
-        <div className="mx-auto max-w-7xl px-page pb-3 lg:hidden">
-          <Navegacion horizontal />
+        <div className="mx-auto max-w-7xl px-page pb-3">
+          <Navegacion />
         </div>
       </header>
 
