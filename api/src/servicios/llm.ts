@@ -1,10 +1,23 @@
 import { ErrorApi } from "../errores";
-import { verificarInforme, type ResultadoVerificacion, type TablaEntrada } from "../reglas/informe";
+import { proc } from "../db";
+
+type TablaEntrada = Record<string, unknown>;
+
+/** Resultado de inf.verificar_informe (postgres/inf/verificar_informe.sql). */
+export interface ResultadoVerificacion {
+  cifras: { orden: number; texto: string; ref: string; indicador: string | null; valorTabla: number | null; coincide: boolean }[];
+  total: number;
+  ok: number;
+  terminosProhibidos: string[];
+}
+
+const verificarInforme = (contenido: unknown, tabla: TablaEntrada) =>
+  proc<ResultadoVerificacion>("inf.verificar_informe", { contenido, tabla });
 
 /**
  * Borrador de informe con un LLM (API compatible con OpenAI; por defecto DeepSeek).
  * El modelo solo redacta: todas las cifras salen de la tabla de entrada y deben citar su fila [Tn].
- * Después el verificador compara cada cifra con la tabla; si algo no coincide, se reintenta una vez
+ * Después el verificador (inf.verificar_informe, en la base) compara cada cifra con la tabla; si algo no coincide, se reintenta una vez
  * indicándole al modelo qué cifras falló. Lo que no pase queda marcado y la jefatura no puede aprobarlo.
  */
 
@@ -124,7 +137,7 @@ Redacta el informe en json.`;
     { role: "user", content: prompt },
   ];
   let contenido = await llamar(mensajes);
-  let verificacion = verificarInforme(contenido, tabla);
+  let verificacion = await verificarInforme(contenido, tabla);
   let intentos = 1;
   if (verificacion.ok < verificacion.total || verificacion.terminosProhibidos.length || verificacion.total === 0) {
     const fallas = verificacion.cifras.filter((c) => !c.coincide).map((c) => `"${c.texto} [${c.ref}]"`);
@@ -137,7 +150,7 @@ Redacta el informe en json.`;
       .filter(Boolean)
       .join(" ");
     contenido = await llamar([...mensajes, { role: "assistant", content: JSON.stringify(contenido) }, { role: "user", content: correccion }]);
-    verificacion = verificarInforme(contenido, tabla);
+    verificacion = await verificarInforme(contenido, tabla);
     intentos = 2;
   }
   return { contenido, verificacion, prompt, intentos };

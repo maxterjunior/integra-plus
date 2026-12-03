@@ -3,7 +3,7 @@ import { cors } from "@elysiajs/cors";
 import { openapi } from "@elysiajs/openapi";
 import { config } from "./config";
 import { sql } from "./db";
-import { ErrorApi, desdePostgres } from "./errores";
+import { ErrorApi } from "./errores";
 import { rutasAuth } from "./rutas/auth";
 import { rutasCatalogo } from "./rutas/catalogo";
 import { rutasMiMeta } from "./rutas/mimeta";
@@ -48,11 +48,6 @@ export const app = new Elysia({ systemRouter: false })
     if (code === "PARSE") {
       set.status = 400;
       return { error: "JSON_INVALIDO", mensaje: "El cuerpo no es JSON válido." };
-    }
-    const pg = desdePostgres(error);
-    if (pg) {
-      set.status = pg.status;
-      return { error: pg.codigo, mensaje: pg.message, detalle: pg.detalle };
     }
     console.error(error);
     set.status = 500;
