@@ -1,6 +1,2 @@
-import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
-
-export function cn(...inputs: ClassValue[]) {
-	return twMerge(clsx(inputs));
-}
+// baby-ui importa cn desde aquí; se reutiliza el de utils.ts, que conoce la escala tipográfica de la marca.
+export { cn } from "./utils";

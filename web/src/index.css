@@ -662,3 +662,125 @@
   }
 }
 
+/* =====================================================================
+   INTEGRA+ · marca Caja Trujillo (tokens del diseño de Stitch)
+   Los tokens de baby-ui (--primary, --success, --radius…) se apuntan a la
+   paleta de la marca; los nombres propios del diseño (primary-container,
+   on-surface, tile-*…) se agregan como colores de Tailwind.
+   "accent" de Stitch (ámbar) se llama "gold" para no chocar con el
+   --accent de baby-ui (fondo de hover).
+   ===================================================================== */
+:root {
+  --font-heading: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Poppins", ui-sans-serif, system-ui, sans-serif;
+
+  --background: #fdf7f8;
+  --foreground: #291618;
+  --card: #ffffff;
+  --card-foreground: #291618;
+  --popover: #ffffff;
+  --popover-foreground: #291618;
+  --muted: #f7eff1;
+  --muted-foreground: #5f5a5c;
+  --border: #e8e0e3;
+  --input: #e8e0e3;
+  --field: #ffffff;
+  --field-edge: #e8e0e3;
+  --field-edge-hover: #958f91;
+  --primary: #8b0029;
+  --primary-foreground: #ffffff;
+  --primary-hover: #c8102e;
+  --secondary: #fce8ec;
+  --secondary-foreground: #67001c;
+  --accent: #fce8ec;
+  --accent-foreground: #8b0029;
+  --ring: #8b0029;
+  --destructive: #c8102e;
+  --success: #2e9b47;
+  --success-foreground: #ffffff;
+  --warning: #f5b71a;
+  --warning-foreground: #261900;
+  --track: #fce8ec;
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --color-primary-container: #fce8ec;
+  --color-on-primary-container: #67001c;
+  --color-brand-red: #c8102e;
+  --color-brand-rose-soft: #f28ba0;
+  --color-gold: #f5b71a;
+  --color-on-gold: #261900;
+  --color-gold-container: #ffefd6;
+  --color-on-gold-container: #5c4200;
+  --color-success-container: #d8f3dc;
+  --color-on-success-container: #00531c;
+  --color-surface: #fdf7f8;
+  --color-surface-lowest: #ffffff;
+  --color-surface-low: #fff9fa;
+  --color-surface-container: #f7eff1;
+  --color-surface-high: #ece9ea;
+  --color-on-surface: #291618;
+  --color-on-surface-variant: #5f5a5c;
+  --color-outline: #958f91;
+  --color-outline-variant: #e8e0e3;
+  --color-tile-rose: #fdf2f4;
+  --color-tile-amber: #fef8ec;
+  --color-tile-mint: #effaf3;
+  --color-tile-lavender: #f5f0fa;
+
+  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
+
+  --text-display: 28px;
+  --text-display--line-height: 34px;
+  --text-display--letter-spacing: -0.4px;
+  --text-display--font-weight: 700;
+  --text-headline-lg: 24px;
+  --text-headline-lg--line-height: 32px;
+  --text-headline-lg--font-weight: 700;
+  --text-headline: 20px;
+  --text-headline--line-height: 28px;
+  --text-headline--letter-spacing: -0.2px;
+  --text-headline--font-weight: 700;
+  --text-title-lg: 18px;
+  --text-title-lg--line-height: 24px;
+  --text-title-lg--font-weight: 700;
+  --text-title: 16px;
+  --text-title--line-height: 22px;
+  --text-title--font-weight: 600;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 18px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 600;
+  --text-label: 12px;
+  --text-label--line-height: 16px;
+  --text-label--letter-spacing: 0.2px;
+  --text-label--font-weight: 600;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 0.2px;
+  --text-label-sm--font-weight: 500;
+
+  --spacing-page: 16px;
+
+  --shadow-card: 0 8px 24px -4px rgb(139 0 41 / 0.08);
+  --shadow-card-strong: 0 10px 24px -4px rgb(139 0 41 / 0.14);
+  --shadow-hero: 0 12px 28px -6px rgb(139 0 41 / 0.32);
+  --shadow-nav: 0 -6px 20px -4px rgb(139 0 41 / 0.08);
+}
+
+@layer base {
+  html, body { background: var(--background); color: var(--foreground); }
+  body { font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+  .material-symbols-outlined {
+    display: inline-block; width: 1em; height: 1em; line-height: 1; overflow: hidden;
+    white-space: nowrap; direction: ltr; vertical-align: middle; font-size: 1.25rem;
+  }
+  .icon-fill { font-variation-settings: "FILL" 1; }
+}
+
+/* barra de avance blanca sobre la tarjeta guinda (fuera de @layer para ganarle a bg-current) */
+.barra-hero .progress-fill { background: #fff; }
