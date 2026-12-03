@@ -15,7 +15,7 @@ const verificarInforme = (contenido: unknown, tabla: TablaEntrada) =>
   proc<ResultadoVerificacion>("inf.verificar_informe", { contenido, tabla });
 
 /**
- * Borrador de informe con un LLM (API compatible con OpenAI; por defecto DeepSeek).
+ * Borrador de informe con un LLM (API compatible con OpenAI; proveedor y modelo por .env).
  * El modelo solo redacta: todas las cifras salen de la tabla de entrada y deben citar su fila [Tn].
  * Después el verificador (inf.verificar_informe, en la base) compara cada cifra con la tabla; si algo no coincide, se reintenta una vez
  * indicándole al modelo qué cifras falló. Lo que no pase queda marcado y la jefatura no puede aprobarlo.

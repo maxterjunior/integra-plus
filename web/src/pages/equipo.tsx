@@ -34,7 +34,6 @@ interface Detalle {
   versiones: {
     version: number;
     origen: string;
-    modelo_llm: string | null;
     contenido: ContenidoInforme;
     cifras_total: number;
     cifras_ok: number;
@@ -123,7 +122,7 @@ export function InformeEquipo() {
   const { id } = useParams();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["informe", id], queryFn: () => api<Detalle>(`/informes/${id}`) });
-  const ia = useQuery({ queryKey: ["ia"], queryFn: () => api<{ disponible: boolean; modelo: string | null }>("/informes/ia") });
+  const ia = useQuery({ queryKey: ["ia"], queryFn: () => api<{ disponible: boolean }>("/informes/ia") });
   const [verVersion, setVerVersion] = useState<number | null>(null);
 
   const refrescar = () => {
@@ -201,7 +200,7 @@ export function InformeEquipo() {
                     </span>
                     <span className="text-body-sm text-on-surface-variant text-pretty">
                       {ia.data?.disponible
-                        ? `${ia.data.modelo} redacta con los indicadores del mes. Cada cifra se verifica contra la tabla antes de que puedas aprobar.`
+                        ? `La IA redacta con los indicadores del mes. Cada cifra se verifica contra la tabla antes de que puedas aprobar.`
                         : "La IA no está configurada en el servidor (LLM_API_KEY)."}
                     </span>
                   </div>
@@ -238,7 +237,6 @@ export function InformeEquipo() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-label-sm tracking-wide text-on-surface-variant uppercase">
                     Versión {v.version} · {ORIGEN[v.origen] ?? v.origen}
-                    {v.modelo_llm ? ` (${v.modelo_llm})` : ""}
                   </span>
                   <Badge size="sm" variant={v.cifras_ok === v.cifras_total && v.cifras_total > 0 ? "success" : "destructive"} className="rounded-full">
                     <Icono nombre="fact_check" className="text-[14px]" />

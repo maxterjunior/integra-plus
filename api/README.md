@@ -79,7 +79,7 @@ Toda decisión queda en `meta.aprobacion` y `aud.bitacora`, que no se pueden edi
 ## Informes con IA
 
 `POST /informes/:id/generar` (jefatura) pide el borrador a un LLM con API compatible con OpenAI
-(`LLM_API_URL`, `LLM_MODEL`, `LLM_API_KEY` en `.env`; por defecto DeepSeek `deepseek-chat`).
+(`LLM_API_URL`, `LLM_MODEL`, `LLM_API_KEY` en `.env`; cualquier API compatible con OpenAI).
 El modelo solo redacta: recibe la tabla del mes con cada cifra ya formateada y debe citar su fila `[Tn]`.
 El verificador (`inf.verificar_informe`, en la base) compara cada cifra con la tabla y busca lenguaje punitivo; si algo falla,
 se reintenta una vez diciéndole al modelo qué corregir. La versión se guarda con `origen = LLM`, el modelo y el prompt,

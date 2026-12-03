@@ -26,7 +26,7 @@ export const rutasInformes = new Elysia({ prefix: "/informes", tags: ["Informes"
     }),
     detail: { summary: "Informes visibles (el analista solo ve los publicados)" },
   })
-  .get("/ia", () => ({ disponible: llmDisponible(), modelo: llmDisponible() ? modeloLlm() : null }), {
+  .get("/ia", () => ({ disponible: llmDisponible() }), {
     detail: { summary: "Indica si la generación de borradores con IA está configurada" },
   })
   .get("/:id", ({ usuario, params }) => proc("inf.get_informe_by_id", { ...contexto(exigirSesion(usuario), null), id: params.id }), {
