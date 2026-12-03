@@ -8,7 +8,7 @@ import { CabeceraJefatura, NAV_GERENCIA, NAV_INSTITUCIONAL, NAV_JEFATURA, Pantal
 import { toast } from "@/components/ui/toast";
 import { Spinner } from "@/components/ui/spinner";
 import { api, ErrorApi } from "@/lib/api";
-import { fechaCorta, mesDe, miles, nivelBonito, pct, soles } from "@/lib/formato";
+import { fechaCorta, mesDe, miles, nivelBonito, pct, soles, solesMil } from "@/lib/formato";
 import { editaPerfilado, esGerencia, useSesion } from "@/lib/sesion";
 import { cn } from "@/lib/utils";
 
@@ -111,11 +111,43 @@ interface PerfilAnalista {
     costo_salida: string | null;
     prioridad_retencion: Num;
   };
+  /** Modelo de fuga × costo de perderlo (postgres/ret); null si el mes no está puntuado. */
+  retencion: Retencion | null;
+}
+
+interface Retencion {
+  prioridad: number;
+  prob_3m: number;
+  perdida_esperada: number;
+  costo: {
+    total: number;
+    cartera_se_lleva: number;
+    mora_huerfana: number;
+    reemplazo: number;
+    saldo: number;
+    pct_recurrente: number;
+    pct_fiel: number;
+    saldo_queda: number;
+    provision_incremental: number;
+    coloc_mensual: number;
+    coloc_nuevo: number;
+  };
+  causas: { variable: string; valor: number; aporte: number; texto: string }[];
+  acciones: string[];
+  monto_sugerido: number;
+}
+
+interface RetencionGeneral {
+  modelo: { version: string; datos: string; auc: number; auc_maximo: number; captura_top20: number; tasa_base: number } | null;
+  periodo_bolsa: number;
+  parametros: { fondo_pct_bolsa: number; tope_por_analista: number; umbral_perdida_esperada: number } | null;
+  fondo: { agencia_id: number; agencia: string; bolsa: number; fondo: number; sugerido: number }[];
 }
 
 interface RespuestaPerfil {
   periodo: number;
   reglas: Record<string, { id: number; version: number }>;
+  retencion: RetencionGeneral;
   analistas: PerfilAnalista[];
 }
 
@@ -473,6 +505,67 @@ function Seccion({ icono, titulo: t, children, extra }: { icono: string; titulo:
 
 const rango = (r: [number, Num], fmt: (x: number) => string) => (r[1] === null ? `más de ${fmt(r[0])}` : r[0] === r[1] ? fmt(r[0]) : `${fmt(r[0])} a ${fmt(r[1])}`);
 
+/** Retención: probabilidad del modelo, costo de perderlo en soles, causas y lo que se sugiere hacer. */
+function SeccionRetencion({ r }: { r: Retencion }) {
+  const c = r.costo;
+  return (
+    <Seccion icono="shield_person" titulo="Retención" extra={<span className="text-label-lg tabular-nums text-on-surface">prioridad {r.prioridad}</span>}>
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Dato etiqueta="Prob. de irse en 3 meses" valor={pct(r.prob_3m, 1)} nota="modelo de fuga" />
+        <Dato etiqueta="Costo si se va" valor={soles(c.total)} />
+        <Dato etiqueta="Pérdida esperada" valor={soles(r.perdida_esperada)} nota="probabilidad × costo" />
+        <Dato etiqueta="Fondo sugerido" valor={r.monto_sugerido > 0 ? soles(r.monto_sugerido) : "—"} nota={r.monto_sugerido > 0 ? "del fondo de retención" : "no alcanza el umbral"} />
+      </dl>
+      <div className="flex flex-col gap-2 rounded-[16px] bg-surface-low p-3">
+        <span className="text-label-lg text-on-surface">De dónde sale el costo</span>
+        <dl className="flex flex-col gap-1.5 text-body-sm">
+          <div className="flex justify-between gap-3">
+            <dt className="text-on-surface-variant">
+              Cartera que se lleva <span className="text-label-sm">({pct(c.pct_fiel)} de su saldo de {solesMil(c.saldo)} le es fiel)</span>
+            </dt>
+            <dd className="tabular-nums text-on-surface">{soles(c.cartera_se_lleva)}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-on-surface-variant">
+              Mora de la cartera que queda sin dueño <span className="text-label-sm">(sobre {solesMil(c.saldo_queda)})</span>
+            </dt>
+            <dd className="tabular-nums text-on-surface">{soles(c.mora_huerfana)}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-on-surface-variant">
+              Reemplazo <span className="text-label-sm">(coloca {solesMil(c.coloc_mensual)} al mes; alguien nuevo, {solesMil(c.coloc_nuevo)})</span>
+            </dt>
+            <dd className="tabular-nums text-on-surface">{soles(c.reemplazo)}</dd>
+          </div>
+        </dl>
+      </div>
+      {r.causas.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-label-lg text-on-surface">Qué sube su riesgo</span>
+          <ul className="flex flex-wrap gap-1.5">
+            {r.causas.map((z) => (
+              <li key={z.variable} className="rounded-full bg-primary-container px-2.5 py-0.5 text-label-sm text-primary">
+                {z.texto}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {r.acciones.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-label-lg text-on-surface">Qué se sugiere hacer</span>
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-body-sm text-on-surface">
+            {r.acciones.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="text-label-sm text-on-surface-variant">Es una sugerencia: el monto no reserva presupuesto y la decisión es de la jefatura y RRHH.</p>
+    </Seccion>
+  );
+}
+
 function FichaAnalista({ a, tituloId }: { a: PerfilAnalista; tituloId: string }) {
   const f = a.fuga, c = a.cartera, q = a.calidad, p = a.productividad, inc = a.incentivos, act = a.actividad, pf = a.perfil;
   const senales = Object.entries(f.senales).sort((x, y) => (y[1].peso * (y[1].puntaje ?? 0)) - (x[1].peso * (x[1].puntaje ?? 0)));
@@ -509,14 +602,20 @@ function FichaAnalista({ a, tituloId }: { a: PerfilAnalista; tituloId: string })
         <div className="flex flex-wrap gap-2">
           <FichaNivel nivel={f.nivel} />
           <span className="inline-flex items-center rounded-full bg-tile-lavender px-2.5 py-0.5 text-label-sm text-primary">Desempeño {num(a.desempeno.indice)}/100</span>
-          {f.costo_salida && (
-            <span className="inline-flex items-center rounded-full bg-surface-high px-2.5 py-0.5 text-label-sm text-on-surface">Costo si se va: {(COSTO[f.costo_salida] ?? f.costo_salida).toLowerCase()}</span>
+          {a.retencion ? (
+            <span className="inline-flex items-center rounded-full bg-surface-high px-2.5 py-0.5 text-label-sm text-on-surface">Costo si se va: {solesMil(a.retencion.costo.total)}</span>
+          ) : (
+            f.costo_salida && (
+              <span className="inline-flex items-center rounded-full bg-surface-high px-2.5 py-0.5 text-label-sm text-on-surface">Costo si se va: {(COSTO[f.costo_salida] ?? f.costo_salida).toLowerCase()}</span>
+            )
           )}
         </div>
       </header>
 
       <div className="flex flex-col gap-7 px-5 py-5 md:px-6">
-        <Seccion icono="directions_run" titulo="Riesgo de fuga" extra={<span className="text-label-lg tabular-nums text-on-surface">{num((f.puntaje ?? 0) * 100)}/100</span>}>
+        {a.retencion && <SeccionRetencion r={a.retencion} />}
+
+        <Seccion icono="directions_run" titulo={a.retencion ? "Señales de fuga" : "Riesgo de fuga"} extra={<span className="text-label-lg tabular-nums text-on-surface">{num((f.puntaje ?? 0) * 100)}/100</span>}>
           {f.nivel_tipico && (
             <p className="rounded-[16px] bg-surface-low px-3.5 py-2.5 text-body-sm text-on-surface-variant">
               Riesgo típico de un {pf.categoria.toLowerCase()}: <strong className="text-on-surface">{f.nivel_tipico.toLowerCase()}</strong>
@@ -1104,7 +1203,28 @@ function Motivos({ a, max = 2 }: { a: PerfilAnalista; max?: number }) {
   );
 }
 
-const costoDe = (a: PerfilAnalista) => (COSTO[a.fuga.costo_salida ?? ""] ?? "—").toLowerCase();
+/** Causas del modelo (o las señales por reglas si el mes no está puntuado). */
+function PorQue({ a }: { a: PerfilAnalista }) {
+  const causas = a.retencion?.causas;
+  if (!causas) return <Motivos a={a} />;
+  const [primera, ...resto] = causas;
+  if (!primera) return <span className="text-label-sm text-on-surface-variant">Sin causas destacadas</span>;
+  return (
+    <ul className="flex flex-wrap gap-1">
+      <li className="rounded-full bg-surface-high px-2 py-0.5 text-label-sm text-on-surface">{primera.texto}</li>
+      {resto.length > 0 && (
+        <li className="rounded-full bg-surface-high px-2 py-0.5 text-label-sm text-on-surface-variant" title={resto.map((z) => z.texto).join(" · ")}>
+          +{resto.length}
+          <span className="sr-only">: {resto.map((z) => z.texto).join(", ")}</span>
+        </li>
+      )}
+    </ul>
+  );
+}
+
+const costoDe = (a: PerfilAnalista) => (a.retencion ? solesMil(a.retencion.costo.total) : (COSTO[a.fuga.costo_salida ?? ""] ?? "—").toLowerCase());
+/** Prioridad de retención: pérdida esperada en soles (modelo) o, sin puntuación, la de las reglas. */
+const prioridadDe = (a: PerfilAnalista) => a.retencion?.perdida_esperada ?? a.fuga.prioridad_retencion;
 const nombreCorto = (n: string) => n.split(" ").slice(0, 2).join(" ");
 
 /** Control segmentado (pestañas) para elegir el ranking. */
@@ -1174,31 +1294,47 @@ export function Perfilado() {
       {
         id: "riesgo",
         titulo: "Riesgo de fuga",
-        valor: (a) => a.fuga.puntaje,
+        valor: (a) => a.retencion?.prob_3m ?? a.fuga.puntaje,
         clase: "w-44",
-        celda: (a) => (
-          <span className="flex flex-col gap-1.5">
-            <span className="flex items-center justify-between gap-2">
+        celda: (a) =>
+          a.retencion ? (
+            <span className="flex flex-col gap-1">
+              <span className="whitespace-nowrap tabular-nums text-on-surface">
+                <span className="font-medium">{pct(a.retencion.prob_3m, 1)}</span> en 3 meses
+              </span>
               <FichaNivel nivel={a.fuga.nivel} />
-              <span className="tabular-nums text-on-surface">{num((a.fuga.puntaje ?? 0) * 100)}</span>
             </span>
-            <Barra valor={a.fuga.puntaje} tono="fuga" />
-          </span>
-        ),
+          ) : (
+            <span className="flex flex-col gap-1.5">
+              <span className="flex items-center justify-between gap-2">
+                <FichaNivel nivel={a.fuga.nivel} />
+                <span className="tabular-nums text-on-surface">{num((a.fuga.puntaje ?? 0) * 100)}</span>
+              </span>
+              <Barra valor={a.fuga.puntaje} tono="fuga" />
+            </span>
+          ),
       },
-      { id: "motivos", titulo: "Por qué", celda: (a) => <Motivos a={a} /> },
+      { id: "motivos", titulo: "Por qué", celda: (a) => <PorQue a={a} /> },
       {
         id: "costo",
-        titulo: "Costo de salida",
-        valor: (a) => (a.fuga.prioridad_retencion !== null && a.fuga.puntaje ? a.fuga.prioridad_retencion / a.fuga.puntaje : null),
-        celda: (a) => <span className="whitespace-nowrap">{COSTO[a.fuga.costo_salida ?? ""] ?? "—"}</span>,
+        titulo: "Costo si se va",
+        numero: true,
+        valor: (a) => a.retencion?.costo.total ?? (a.fuga.prioridad_retencion !== null && a.fuga.puntaje ? a.fuga.prioridad_retencion / a.fuga.puntaje : null),
+        celda: (a) => <span className="whitespace-nowrap">{a.retencion ? soles(a.retencion.costo.total) : (COSTO[a.fuga.costo_salida ?? ""] ?? "—")}</span>,
       },
       {
         id: "prioridad",
-        titulo: "Prioridad",
+        titulo: "Pérdida esperada",
         numero: true,
-        valor: (a) => a.fuga.prioridad_retencion,
-        celda: (a) => <span className="font-medium text-on-surface">{num(a.fuga.prioridad_retencion, 2)}</span>,
+        valor: prioridadDe,
+        celda: (a) => <span className="whitespace-nowrap font-medium text-on-surface">{a.retencion ? soles(a.retencion.perdida_esperada) : num(a.fuga.prioridad_retencion, 2)}</span>,
+      },
+      {
+        id: "fondo",
+        titulo: "Fondo sugerido",
+        numero: true,
+        valor: (a) => a.retencion?.monto_sugerido ?? null,
+        celda: (a) => <span className="whitespace-nowrap">{a.retencion?.monto_sugerido ? soles(a.retencion.monto_sugerido) : "—"}</span>,
       },
     ],
     [],
@@ -1238,17 +1374,35 @@ export function Perfilado() {
         <Posicion n={n} />
         <NombreAnalista a={a} abrir={setElegido} />
         <span className="ml-auto flex shrink-0 flex-col items-end gap-0.5">
-          <span className="font-display text-title tabular-nums text-on-surface">{num((a.fuga.puntaje ?? 0) * 100)}</span>
-          <span className="text-label-sm whitespace-nowrap text-on-surface-variant">de 100</span>
+          {a.retencion ? (
+            <>
+              <span className="font-display text-title tabular-nums text-on-surface">{pct(a.retencion.prob_3m, 1)}</span>
+              <span className="text-label-sm whitespace-nowrap text-on-surface-variant">en 3 meses</span>
+            </>
+          ) : (
+            <>
+              <span className="font-display text-title tabular-nums text-on-surface">{num((a.fuga.puntaje ?? 0) * 100)}</span>
+              <span className="text-label-sm whitespace-nowrap text-on-surface-variant">de 100</span>
+            </>
+          )}
         </span>
       </div>
       <div className="flex items-center gap-2.5">
         <FichaNivel nivel={a.fuga.nivel} />
-        <Barra valor={a.fuga.puntaje} tono="fuga" />
+        {!a.retencion && <Barra valor={a.fuga.puntaje} tono="fuga" />}
       </div>
-      <Motivos a={a} />
+      <PorQue a={a} />
       <p className="text-label-sm text-on-surface-variant">
-        Costo de salida {costoDe(a)} · prioridad <span className="font-medium text-on-surface tabular-nums">{num(a.fuga.prioridad_retencion, 2)}</span>
+        {a.retencion ? (
+          <>
+            Costo si se va {costoDe(a)} · pérdida esperada <span className="font-medium text-on-surface tabular-nums">{soles(a.retencion.perdida_esperada)}</span>
+            {a.retencion.monto_sugerido > 0 && <> · fondo {soles(a.retencion.monto_sugerido)}</>}
+          </>
+        ) : (
+          <>
+            Costo de salida {costoDe(a)} · prioridad <span className="font-medium text-on-surface tabular-nums">{num(a.fuga.prioridad_retencion, 2)}</span>
+          </>
+        )}
       </p>
     </article>
   );
@@ -1285,7 +1439,9 @@ export function Perfilado() {
     const medios = filas.filter((a) => a.fuga.nivel === "MEDIO");
     const indices = filas.flatMap((a) => (a.desempeno.indice !== null ? [a.desempeno.indice] : []));
     const promedio = indices.length ? indices.reduce((s, x) => s + x, 0) / indices.length : null;
-    const primero = [...filas].sort((a, b) => (b.fuga.prioridad_retencion ?? 0) - (a.fuga.prioridad_retencion ?? 0))[0];
+    const primero = [...filas].sort((a, b) => (prioridadDe(b) ?? 0) - (prioridadDe(a) ?? 0))[0];
+    const ret = r.retencion;
+    const fondo = ret.fondo.reduce((t, f) => ({ fondo: t.fondo + f.fondo, sugerido: t.sugerido + f.sugerido }), { fondo: 0, sugerido: 0 });
     const mejor = [...filas].sort((a, b) => (b.desempeno.indice ?? -1) - (a.desempeno.indice ?? -1))[0];
 
     cuerpo = (
@@ -1293,7 +1449,7 @@ export function Perfilado() {
         <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-label="Resumen">
           <Kpi icono="group" titulo="Analistas" valor={miles(filas.length)} nota={`cierre de ${mesDe(r.periodo)}`} tono="bg-tile-lavender text-primary" />
           <Kpi icono="crisis_alert" titulo="Riesgo alto de fuga" valor={miles(altos.length)} nota={`${miles(medios.length)} más en riesgo medio`} tono="bg-primary-container text-brand-red" />
-          <Kpi icono="person_alert" titulo="Retener primero" valor={primero ? nombreCorto(primero.nombre) : "—"} nota={primero ? `${nivelBonito(primero.perfil.categoria)} · costo ${costoDe(primero)}` : ""} tono="bg-gold-container text-on-gold-container" />
+          <Kpi icono="person_alert" titulo="Retener primero" valor={primero ? nombreCorto(primero.nombre) : "—"} nota={primero ? (primero.retencion ? `pérdida esperada ${soles(primero.retencion.perdida_esperada)}` : `${nivelBonito(primero.perfil.categoria)} · costo ${costoDe(primero)}`) : ""} tono="bg-gold-container text-on-gold-container" />
           <Kpi icono="military_tech" titulo="Desempeño promedio" valor={`${num(promedio)}/100`} nota={mejor ? `mejor: ${nombreCorto(mejor.nombre)} (${num(mejor.desempeno.indice)})` : ""} tono="bg-success-container text-on-success-container" />
         </section>
 
@@ -1316,10 +1472,19 @@ export function Perfilado() {
               <h2 className="text-title text-primary">{vista === "fuga" ? "Quiénes tienen más riesgo de dejar la Caja" : "Ranking de desempeño"}</h2>
               <p className="max-w-3xl text-body-sm text-on-surface-variant text-pretty">
                 {vista === "fuga"
-                  ? "Ordenado por prioridad de retención: el riesgo de fuga multiplicado por lo que le cuesta a la Caja perderlo según su categoría. Toca un nombre para ver su ficha."
+                  ? ret.modelo
+                    ? "Ordenado por pérdida esperada: la probabilidad de que deje la Caja en los próximos 3 meses por lo que le costaría perderlo (cartera que se lleva, mora de la que queda sin dueño y reemplazo). Toca un nombre para ver su ficha."
+                    : "Ordenado por prioridad de retención: el riesgo de fuga multiplicado por lo que le cuesta a la Caja perderlo según su categoría. Toca un nombre para ver su ficha."
                   : "Índice de 0 a 100: el percentil de cada analista frente a los demás en cada dimensión, ponderado según los parámetros vigentes. Toca un nombre para ver su ficha."}
               </p>
             </div>
+            {vista === "fuga" && ret.modelo && (
+              <p className="rounded-[16px] bg-surface-low px-3.5 py-2.5 text-label-sm text-on-surface-variant text-pretty">
+                Fondo de retención de {mesDe(ret.periodo_bolsa)}: {pct(ret.parametros?.fondo_pct_bolsa ?? 0)} de la bolsa de bonos ({soles(fondo.fondo)}). Se sugiere repartir{" "}
+                <strong className="text-on-surface">{soles(fondo.sugerido)}</strong> entre quienes tienen más pérdida esperada, con tope de {soles(ret.parametros?.tope_por_analista ?? 0)} por persona.
+                El modelo de fuga se entrenó con datos sintéticos: en la prueba, el 20 % de mayor riesgo concentró el {pct(ret.modelo.captura_top20)} de las salidas. El nivel bajo la probabilidad sale de las señales de las reglas.
+              </p>
+            )}
             {vista === "fuga" ? (
               <TablaOrdenable key="fuga" filas={filas} columnas={colFuga} titulo="Analistas con más riesgo de dejar la Caja" inicial={{ id: "prioridad", dir: "descending" }} tarjeta={tarjetaFuga} />
             ) : (
