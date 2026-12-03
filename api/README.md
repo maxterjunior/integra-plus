@@ -1,7 +1,9 @@
 # INTEGRA+ API
 
 API de la demo INTEGRA+ (Cajathon, Caja Trujillo) con **Bun + Elysia** sobre la base PostgreSQL `integra`.
-Usa el cliente Postgres nativo de Bun (`Bun.SQL`), sin ORM.
+Sigue la plantilla CorAll: la lógica de negocio vive en **funciones PostgreSQL** (`postgres/`) y cada endpoint
+solo autoriza por rol, arma el `req` y llama `proc('esquema.funcion', req)` (`src/db.ts`, sobre `execProcedure`).
+Lo único que queda en TypeScript es la llamada HTTP al LLM (`src/servicios/llm.ts`).
 
 ## Arranque
 
@@ -9,8 +11,9 @@ Usa el cliente Postgres nativo de Bun (`Bun.SQL`), sin ORM.
 cd api
 bun install
 cp .env.example .env        # completa JWT_SECRET (32+ caracteres) y DEMO_PASSWORD
+bun run db:funciones        # instala/actualiza las funciones SQL de postgres/ (reejecutable)
 bun run dev                 # http://localhost:3000  ·  documentación: http://localhost:3000/docs
-bun test                    # pruebas de las reglas de negocio
+bun test                    # pruebas de las reglas (corren contra las funciones de la base)
 bun run typecheck
 ```
 
@@ -60,12 +63,12 @@ Los datos están cortados al 19-dic-2026, así que la API trabaja con `FECHA_DEM
 
 | Regla | Dónde |
 |---|---|
-| RN-01 meta ≥ línea base; probabilidad dentro de la banda del nivel (avisa si sale) | revisión de ofertas + CHECK en la base |
-| RN-02 a RN-05, RN-07, RN-11 liquidación | `src/reglas/meta.ts::liquidar` (misma función para el simulador) |
-| RN-06 compromiso hasta el día 10; 48 h para confirmar | `/mi-meta/compromiso`, `/compromisos/:id/decision` |
-| RN-09 ajuste de jefatura ≤ ±10% y con motivo | `/ofertas/:id/revision` |
-| RN-10 bonos ≤ presupuesto; se reserva al aprobar | `/ciclos/:id/enviar`, `/ciclos/:id/decision` + CHECK en la base |
-| Informes: cada cifra `[Tn]` debe coincidir con la tabla y sin lenguaje punitivo | `src/reglas/informe.ts` |
+| RN-01 meta ≥ línea base; probabilidad dentro de la banda del nivel (avisa si sale) | `meta.save_revision_oferta` + CHECK en la base |
+| RN-02 a RN-05, RN-07, RN-11 liquidación | `meta.liquidar` (misma función para el simulador) |
+| RN-06 compromiso hasta el día 10; 48 h para confirmar | `meta.save_compromiso`, `meta.decidir_compromiso` |
+| RN-09 ajuste de jefatura ≤ ±10% y con motivo | `meta.save_revision_oferta` |
+| RN-10 bonos ≤ presupuesto; se reserva al aprobar | `meta.enviar_ciclo`, `meta.decidir_ciclo` + CHECK en la base |
+| Informes: cada cifra `[Tn]` debe coincidir con la tabla y sin lenguaje punitivo | `inf.verificar_informe` |
 
 Los parámetros (bonos, puntos, umbrales) se leen de `inc.regla_version`; no están fijos en el código.
 Toda decisión queda en `meta.aprobacion` y `aud.bitacora`, que no se pueden editar.
@@ -75,14 +78,14 @@ Toda decisión queda en `meta.aprobacion` y `aud.bitacora`, que no se pueden edi
 `POST /informes/:id/generar` (jefatura) pide el borrador a un LLM con API compatible con OpenAI
 (`LLM_API_URL`, `LLM_MODEL`, `LLM_API_KEY` en `.env`; por defecto DeepSeek `deepseek-chat`).
 El modelo solo redacta: recibe la tabla del mes con cada cifra ya formateada y debe citar su fila `[Tn]`.
-El verificador (`src/reglas/informe.ts`) compara cada cifra con la tabla y busca lenguaje punitivo; si algo falla,
+El verificador (`inf.verificar_informe`, en la base) compara cada cifra con la tabla y busca lenguaje punitivo; si algo falla,
 se reintenta una vez diciéndole al modelo qué corregir. La versión se guarda con `origen = LLM`, el modelo y el prompt,
 y la jefatura solo puede aprobarla si todas las cifras coinciden. `POST /informes` crea el informe de un mes cerrado
-armando la tabla desde `kpi.indicador_valor` y genera el borrador.
+armando la tabla desde `kpi.indicador_valor` (`inf.crear_informe`) y genera el borrador.
 
 ## Errores
 
-Respuesta uniforme `{ error, mensaje, detalle? }`. `error` es un código estable para el frontend:
+Respuesta uniforme `{ error, mensaje, detalle? }`. Los errores de negocio los lanza la base con `aud.fallar` (ver `postgres/README.md`). `error` es un código estable para el frontend:
 `NO_AUTENTICADO` 401 · `PROHIBIDO` 403 · `NO_ENCONTRADO` 404 · `RN-06`, `RN-09`, `RN-01`, `MOTIVO_REQUERIDO` 422 ·
 `OFERTAS_PENDIENTES`, `PRESUPUESTO_INSUFICIENTE`, `VERIFICACION_FALLIDA`, `EVIDENCIA_DUPLICADA` 409 · `VALIDACION` 400.
 

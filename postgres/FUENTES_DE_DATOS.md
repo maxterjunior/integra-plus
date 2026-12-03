@@ -8,11 +8,12 @@ La demo usa **datos sintéticos calibrados con el boletín estadístico real de 
 ```bash
 podman run -d --name integra-pg -e POSTGRES_USER=integra -e POSTGRES_PASSWORD=integra \
   -e POSTGRES_DB=integra -p 5434:5432 -v integra-pgdata:/var/lib/postgresql docker.io/library/postgres:18
-podman exec -i integra-pg psql -U integra -d integra < db/schema.sql
+podman exec -i integra-pg psql -U integra -d integra < postgres/tables.sql
 pip install xlrd pandas numpy psycopg2-binary requests
 python etl/descargar_sbs.py      # ~330 .xls de intranet2.sbs.gob.pe -> data/raw/sbs/AAAAMM/
 python etl/parse_sbs.py          # -> esquema ref.*
 python etl/generar_sintetico.py  # -> todos los demás esquemas (semilla fija 2026, ~1 min)
+(cd api && bun run db:funciones)  # funciones de negocio (postgres/<esquema>/**)
 ```
 
 Conexión: `host=localhost port=5434 dbname=integra user=integra password=integra` (o variable `INTEGRA_DSN`).
