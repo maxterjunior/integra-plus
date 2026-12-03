@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Icono, type ItemNav } from "@/components/integra/marca";
+import { Icono } from "@/components/integra/marca";
 import { Cargando, ErrorCarga, Vacio } from "@/components/integra/estados";
-import { PantallaJefatura } from "@/components/integra/jefatura";
+import { NAV_GERENCIA, PantallaJefatura } from "@/components/integra/jefatura";
 import { api } from "@/lib/api";
 import { mesDe, miles, pct, soles } from "@/lib/formato";
 import { cn } from "@/lib/utils";
@@ -60,7 +60,6 @@ interface Tablero {
   siguiente: { periodo: number; ciclos: { ciclo_id: number; agencia: string; estado: string; meta: number }[] };
 }
 
-const NAV: ItemNav[] = [{ a: "/gerencia", icono: "speed", texto: "Tablero", fin: true }];
 
 const MES_CORTO = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Set", "Oct", "Nov", "Dic"];
 const mesCorto = (p: number) => MES_CORTO[(p % 100) - 1] ?? "";
@@ -605,7 +604,7 @@ export function TableroGerencia() {
   }
 
   return (
-    <PantallaJefatura items={NAV} rol="Gerencia" vista="Vista de gerencia">
+    <PantallaJefatura items={NAV_GERENCIA} rol="Gerencia" vista="Vista de gerencia">
       <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Agencia">
         {opciones.map((o) => (
           <button

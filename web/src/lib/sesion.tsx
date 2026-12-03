@@ -63,6 +63,11 @@ export const esAnalista = (u: Usuario | null) => !!u?.roles.some((r) => r.rol ==
 
 export const esGerencia = (u: Usuario | null) => !!u?.roles.some((r) => r.rol === "GERENCIA" || r.rol === "ADMIN");
 
-/** Pantalla de inicio según el rol: analista → Inicio, jefatura → Metas del equipo, gerencia → tablero. */
+/** Quién ve el perfilado (la API filtra por agencia a la jefatura) y quién cambia sus parámetros. */
+export const vePerfilado = (u: Usuario | null) =>
+  !!u?.roles.some((r) => ["JEFATURA", "GERENCIA", "ADMIN", "RRHH", "COMITE", "AUDITOR"].includes(r.rol));
+export const editaPerfilado = (u: Usuario | null) => !!u?.roles.some((r) => ["GERENCIA", "ADMIN", "RRHH", "COMITE"].includes(r.rol));
+
+/** Pantalla de inicio según el rol: analista → Inicio, jefatura → Metas del equipo, gerencia → tablero, RRHH/Comité → perfilado. */
 export const inicioDe = (u: Usuario | null) =>
-  esAnalista(u) ? "/" : u?.roles.some((r) => r.rol === "JEFATURA") ? "/equipo" : esGerencia(u) ? "/gerencia" : "/login";
+  esAnalista(u) ? "/" : u?.roles.some((r) => r.rol === "JEFATURA") ? "/equipo" : esGerencia(u) ? "/gerencia" : vePerfilado(u) ? "/perfilado" : "/login";

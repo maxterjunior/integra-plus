@@ -7,10 +7,17 @@ import { useSesion } from "@/lib/sesion";
 import { cn } from "@/lib/utils";
 import { BarraLateral, Icono, type ItemNav } from "./marca";
 
-const NAV: ItemNav[] = [
+const PERFILADO: ItemNav = { a: "/perfilado", icono: "person_search", texto: "Perfilado", fin: true };
+
+export const NAV_JEFATURA: ItemNav[] = [
   { a: "/equipo", icono: "track_changes", texto: "Metas", fin: true },
   { a: "/equipo/informes", icono: "description", texto: "Informes", fin: false },
+  PERFILADO,
 ];
+export const NAV_GERENCIA: ItemNav[] = [{ a: "/gerencia", icono: "speed", texto: "Tablero", fin: true }, PERFILADO];
+/** RRHH, Comité y Auditoría solo tienen el perfilado. */
+export const NAV_INSTITUCIONAL: ItemNav[] = [PERFILADO];
+const NAV = NAV_JEFATURA;
 
 /** Integra+ en blanco sobre el guinda, con la cruz dorada. */
 function LogoBlanco() {

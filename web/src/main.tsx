@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toast";
 import { Spinner } from "@/components/ui/spinner";
 import { Pantalla } from "@/components/integra/marca";
-import { ProveedorSesion, esAnalista, esGerencia, inicioDe, useSesion } from "@/lib/sesion";
+import { ProveedorSesion, esAnalista, esGerencia, inicioDe, useSesion, vePerfilado } from "@/lib/sesion";
 import { ErrorApi } from "@/lib/api";
 import { Login } from "@/pages/login";
 import { Inicio } from "@/pages/inicio";
@@ -16,6 +16,7 @@ import { Mas } from "@/pages/mas";
 import { Equipo, InformeEquipo } from "@/pages/equipo";
 import { MetasEquipo } from "@/pages/equipo-metas";
 import { TableroGerencia } from "@/pages/gerencia";
+import { Perfilado } from "@/pages/perfilado";
 import "./index.css";
 
 const qc = new QueryClient({
@@ -28,7 +29,7 @@ const qc = new QueryClient({
   },
 });
 
-function Protegida({ children, rol }: { children: ReactNode; rol: "analista" | "jefatura" | "gerencia" }) {
+function Protegida({ children, rol }: { children: ReactNode; rol: "analista" | "jefatura" | "gerencia" | "perfilado" }) {
   const { usuario, cargando } = useSesion();
   if (cargando)
     return (
@@ -40,7 +41,13 @@ function Protegida({ children, rol }: { children: ReactNode; rol: "analista" | "
     );
   if (!usuario) return <Navigate to="/login" replace />;
   const permitido =
-    rol === "analista" ? esAnalista(usuario) : rol === "jefatura" ? usuario.roles.some((r) => r.rol === "JEFATURA") : esGerencia(usuario);
+    rol === "analista"
+      ? esAnalista(usuario)
+      : rol === "jefatura"
+        ? usuario.roles.some((r) => r.rol === "JEFATURA")
+        : rol === "perfilado"
+          ? vePerfilado(usuario)
+          : esGerencia(usuario);
   if (!permitido) {
     const inicio = inicioDe(usuario);
     // un rol sin pantalla propia (RRHH, Auditoría…) no tiene a dónde ir: se cierra la sesión en vez de rebotar
@@ -77,6 +84,7 @@ function Rutas() {
       <Route path="/equipo/informes" element={<Protegida rol="jefatura"><Equipo /></Protegida>} />
       <Route path="/equipo/informes/:id" element={<Protegida rol="jefatura"><InformeEquipo /></Protegida>} />
       <Route path="/gerencia" element={<Protegida rol="gerencia"><TableroGerencia /></Protegida>} />
+      <Route path="/perfilado" element={<Protegida rol="perfilado"><Perfilado /></Protegida>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
