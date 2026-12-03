@@ -21,7 +21,7 @@ cliente y crédito no son públicos. Más detalle en [`postgres/FUENTES_DE_DATOS
 | **Informes con IA** | Jefatura | El LLM redacta el borrador y la base comprueba que cada cifra `[Tn]` coincida con la tabla del mes y que no haya lenguaje punitivo |
 | **Tablero gerencial** | Gerencia | Avance de todas las agencias |
 | **Perfilado** | Jefatura, Gerencia, RRHH, Comité | Cartera, calidad, productividad, índice de desempeño y riesgo de fuga, con reglas que se pueden editar en vivo |
-| **Retención** | Gerencia, RRHH | Riesgo de fuga (LightGBM + SHAP) × costo de perder al analista, acciones por señal y fondo de retención sugerido |
+| **Retención** | Jefatura, Gerencia, RRHH, Comité | Riesgo de fuga (LightGBM + SHAP) × costo de perder al analista, acciones por señal y fondo de retención sugerido |
 
 Las reglas de negocio (RN-01 a RN-11) y sus parámetros viven en la base (`inc.regla_version`) y no están
 fijos en el código. Toda decisión queda en `meta.aprobacion` y `aud.bitacora`, que son de solo inserción.

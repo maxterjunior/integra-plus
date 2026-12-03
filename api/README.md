@@ -3,7 +3,9 @@
 API de la demo INTEGRA+ (Cajathon, Caja Trujillo) con **Bun + Elysia** sobre la base PostgreSQL `integra`.
 Sigue la plantilla CorAll: la lógica de negocio vive en **funciones PostgreSQL** (`postgres/`) y cada endpoint
 solo autoriza por rol, arma el `req` y llama `proc('esquema.funcion', req)` (`src/db.ts`, sobre `execProcedure`).
-Lo único que queda en TypeScript es la llamada HTTP al LLM (`src/servicios/llm.ts`).
+En TypeScript solo quedan las llamadas al LLM (`src/servicios/llm.ts`) y el reparto en días de la ruta de clientes
+(`src/servicios/ruta.ts`). En producción (`STATIC_DIR` definido) el mismo proceso sirve también la web compilada
+fuera de `/api` (ver el `Dockerfile` de la raíz).
 
 ## Arranque
 
@@ -13,7 +15,7 @@ bun install
 cp .env.example .env        # completa JWT_SECRET (32+ caracteres)
 bun run db:funciones        # instala/actualiza las funciones SQL de postgres/ (reejecutable)
 bun run dev                 # http://localhost:3000/api  ·  documentación: http://localhost:3000/api/docs
-bun test                    # pruebas de las reglas (corren contra las funciones de la base)
+bun test                    # reglas, coyuntura, perfilado, retención y ruta (corren contra las funciones de la base)
 bun run typecheck
 ```
 
@@ -39,6 +41,7 @@ El token solo lleva el id; roles y agencias se leen de `org.usuario_rol` en cada
 | Elena Rojas | elena.rojas4@demo.integra.test | Auditoría |
 
 **Visibilidad:** el analista ve solo lo suyo; la jefatura, su agencia; Gerencia, RRHH, Comité, Auditoría y Admin, todo.
+El analista no ve su propio riesgo de fuga.
 
 ## Fecha de la demo
 
@@ -51,18 +54,25 @@ Todas cuelgan de `/api` (por ejemplo `GET /api/mi-meta`).
 
 | Módulo | Rutas |
 |---|---|
+| Sistema | `GET /salud` (estado del servicio y de la base; lo usa el healthcheck de la imagen) |
 | Sesión | `POST /auth/login` · `GET /auth/me` |
 | Catálogos | `GET /contexto` · `/agencias` · `/indicadores` · `/reglas` · `/niveles` |
 | Analistas | `GET /analistas` · `/analistas/:id/resumen` · `/analistas/:id/kpis` |
 | Mi Meta | `GET /mi-meta` · `POST /mi-meta/compromiso` · `POST /mi-meta/simular` · `GET /mi-meta/historial` |
+| Mi Ruta | `GET /ruta` (clientes sugeridos y plan por reglas) · `POST /ruta/ia` (plan con IA); `?analista=` / `analista` opcional para quien supervisa |
 | Ciclos | `GET /ciclos` · `GET /ciclos/:id` · `POST /ofertas/:id/revision` · `POST /ciclos/:id/enviar` · `POST /ciclos/:id/decision` · `POST /ciclos/:id/publicar` · `GET /ciclos/:id/liquidacion` |
 | Compromisos | `GET /compromisos` · `POST /compromisos/:id/decision` |
 | Misiones | `GET /misiones` · `GET /misiones/:id` · `POST /misiones/:id/evidencias` · `POST /misiones/:id/validacion` |
 | Puntos | `GET /puntos` · `GET /recompensas` · `GET /canjes` · `POST /canjes` |
 | Coyuntura | `GET /coyuntura/eventos` · `GET /coyuntura/eventos/:id` · `POST /coyuntura/eventos/:id/decision` |
 | Informes | `GET /informes` · `GET /informes/:id` · `GET /informes/ia` · `POST /informes` (crea + IA) · `POST /informes/:id/generar` (IA) · `POST /informes/:id/versiones` · `POST /informes/:id/aprobar` · `POST /informes/:id/publicar` |
-| Gerencia | `GET /gerencia/tablero` (`?agencia=` opcional) |
-| Retención | `GET /retencion` (`?agencia=` opcional; Gerencia, RRHH): riesgo de fuga (LightGBM) × costo de perder al analista, causas, acciones y monto sugerido del fondo |
+| Gerencia | `GET /gerencia/tablero` (`?agencia=` opcional; Gerencia, Admin) |
+| Perfilado | `GET /perfil/analistas` (`?periodo=`, `?agencia=`, `?analista_id=` opcionales) · `GET /perfil/parametros` · `PUT /perfil/parametros/:codigo` (Gerencia, RRHH, Comité, Admin) |
+| Retención | `GET /retencion` (`?agencia=` opcional): riesgo de fuga (LightGBM) × costo de perder al analista, causas (SHAP), acciones y monto sugerido del fondo |
+
+Perfilado y Retención los leen Jefatura (solo su agencia), Gerencia, RRHH, Comité, Auditoría y Admin.
+`PUT /perfil/parametros/:codigo` publica una versión nueva de `PERFIL_CATEGORIAS`, `PERFIL_PONDERACION` o
+`PROVISION_SBS` (o la restablece con `restablecer: true`) y se aplica al instante.
 
 ## Reglas que aplica la API
 
@@ -87,6 +97,18 @@ El verificador (`inf.verificar_informe`, en la base) compara cada cifra con la t
 se reintenta una vez diciéndole al modelo qué corregir. La versión se guarda con `origen = LLM`, el modelo y el prompt,
 y la jefatura solo puede aprobarla si todas las cifras coinciden. `POST /informes` crea el informe de un mes cerrado
 armando la tabla desde `kpi.indicador_valor` (`inf.crear_informe`) y genera el borrador.
+
+`LLM_MAX_TOKENS` (piso de 12000) y `LLM_TIMEOUT_S` (90 s) dan margen a los modelos que razonan antes de responder.
+Los fallos de la IA quedan en el log del servidor.
+
+## Mi Ruta con IA
+
+`meta.get_ruta_clientes` (en la base) elige los clientes, la acción, el canal y la prioridad con reglas sobre la
+cartera. `src/servicios/ruta.ts` reparte la lista en los próximos días hábiles: el plan **por reglas** está
+siempre disponible y no usa la red; `POST /ruta/ia` pide al LLM el orden del recorrido y un consejo por cliente.
+El LLM solo ve códigos seudónimos, no puede agregar clientes, cambiar el canal ni escribir cifras; si su respuesta
+no pasa la verificación tras un reintento, queda el plan por reglas. El plan con IA se guarda en memoria por
+analista y día (se pierde al reiniciar la API).
 
 ## Errores
 
