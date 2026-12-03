@@ -13,6 +13,8 @@ pip install xlrd pandas numpy psycopg2-binary requests
 python etl/descargar_sbs.py      # ~330 .xls de intranet2.sbs.gob.pe -> data/raw/sbs/AAAAMM/
 python etl/parse_sbs.py          # -> esquema ref.*
 python etl/generar_sintetico.py  # -> todos los demás esquemas (semilla fija 2026, ~1 min)
+python etl/generar_historico_fuga.py  # -> ret.hist_* (población para entrenar el riesgo de fuga, ~30 s)
+python etl/entrenar_fuga.py          # -> ret.modelo_version + ret.riesgo_fuga (LightGBM + SHAP, ~10 s)
 (cd api && bun run db:funciones)  # funciones de negocio (postgres/<esquema>/**)
 ```
 
@@ -42,6 +44,20 @@ Niño Costero 2017 → colocación −5%, mora +1,3 pp · COVID-19 2020 → colo
 - Las metas R1 usan las reglas de la propuesta (90/110/130% del grupo comparable), con desestacionalización SBS
   y las bandas de probabilidad de RN-01. Calibración resultante: Segura 82% estimado vs 81% real,
   Retadora 64% vs 61%, Ambiciosa 30% vs 30%.
+
+## Población histórica para el riesgo de fuga (esquema `ret`, sintética)
+
+En la demo ningún analista se va, y 50 analistas darían unas 30 salidas: muy pocas para entrenar.
+`etl/generar_historico_fuga.py` simula **450 plazas durante 60 meses** (periodos ficticios 2020-2024; al salir
+alguien entra un junior), calibradas con las distribuciones de la demo: colocación y mora por categoría,
+~53% de meses con bono, ~10% de liquidaciones bloqueadas por RN-07 y **rotación anual de ~17%**
+(supuesto, no viene de la SBS). Resultado: ~865 analistas, ~415 bajas, 25.650 meses-analista.
+La etiqueta es "sale en los 3 meses siguientes" (4,5% de positivos).
+
+Las causas de salida las fija el simulador (meses sin bono, bloqueo RN-07, sobrecarga de clientes, ser muy
+productivo, primer año, satisfacción y un factor personal no observable); están en la cabecera del script.
+`prob_mes_real` guarda esa verdad **solo para validar** que el modelo la redescubre: no es una variable.
+Esto prueba que el flujo funciona, no que prediga salidas reales: en producción se entrena con los ceses de RRHH.
 
 ## Personajes y casos de la demo
 

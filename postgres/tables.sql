@@ -840,3 +840,86 @@ CREATE TABLE ref.sbs_nuevos_creditos (     -- C-1256 (flujo mensual de créditos
     periodo_id INT NOT NULL, empresa TEXT NOT NULL, sector TEXT NOT NULL,
     nro INT, monto_mn NUMERIC, monto_me NUMERIC,
     PRIMARY KEY (periodo_id, empresa, sector));
+
+-- ---------------------------------------------------------------------
+-- 12. Retención (riesgo de fuga de analistas)
+--     Población histórica SINTÉTICA solo para entrenar el modelo; no aparece en la app.
+--     La genera etl/generar_historico_fuga.py. En producción se reemplaza por los ceses
+--     reales de RRHH. Los periodos son ficticios (no referencian kpi.periodo).
+-- ---------------------------------------------------------------------
+CREATE SCHEMA IF NOT EXISTS ret;
+
+CREATE TABLE ret.hist_analista (
+    sim_id          INT PRIMARY KEY,
+    puesto          INT NOT NULL,            -- plaza que ocupa (al salir entra un junior)
+    periodo_ingreso INT NOT NULL,
+    periodo_salida  INT                      -- NULL = sigue activo al final de la simulación
+);
+
+-- Foto mensual con las mismas variables que se calculan para los analistas reales
+CREATE TABLE ret.hist_analista_mes (
+    sim_id             INT NOT NULL REFERENCES ret.hist_analista,
+    periodo_id         INT NOT NULL,
+    categoria          TEXT NOT NULL CHECK (categoria IN ('JUNIOR','SENIOR','MASTER')),
+    antiguedad_meses   INT NOT NULL,
+    coloc_rel_3m       NUMERIC(7,4) NOT NULL,   -- colocación / promedio de la agencia, últimos 3 meses
+    tendencia_coloc    NUMERIC(7,4) NOT NULL,   -- coloc_rel_3m menos la de los 3 meses previos
+    saldo_rel          NUMERIC(7,4) NOT NULL,   -- saldo de cartera / promedio de la agencia
+    clientes_rel       NUMERIC(7,4) NOT NULL,   -- clientes en cartera / promedio (carga)
+    mora_30            NUMERIC(7,4) NOT NULL,
+    delta_mora_3m      NUMERIC(7,4) NOT NULL,
+    meses_sin_bono     SMALLINT NOT NULL,       -- consecutivos, tope 6
+    bloqueos_rn07_6m   SMALLINT NOT NULL,       -- liquidaciones bloqueadas por calidad en 6 meses
+    tasa_devolucion_3m NUMERIC(7,4) NOT NULL,
+    satisfaccion_3m    NUMERIC(4,2) NOT NULL,
+    se_va_3m           BOOLEAN NOT NULL,        -- etiqueta: sale en alguno de los 3 meses siguientes
+    prob_mes_real      NUMERIC(7,5) NOT NULL,   -- verdad del simulador, SOLO para validar (no es variable)
+    PRIMARY KEY (sim_id, periodo_id)
+);
+
+-- Versiones del modelo de fuga (independiente de meta.modelo_version, que se regenera con la demo)
+CREATE TABLE ret.modelo_version (
+    modelo_version_id SERIAL PRIMARY KEY,
+    version      TEXT UNIQUE NOT NULL,         -- 'fuga-AAAAMMDD-hhmm'
+    algoritmo    TEXT NOT NULL,                -- 'LIGHTGBM'
+    datos        TEXT NOT NULL,                -- 'SINTETICO_HIST' | 'CESES_RRHH'
+    variables    JSONB NOT NULL,
+    metricas     JSONB NOT NULL,               -- validación temporal y comparación con la logística
+    entrenado_en TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Puntuación de los analistas reales: probabilidad de salir en 3 meses y sus causas (SHAP)
+CREATE TABLE ret.riesgo_fuga (
+    analista_id       UUID NOT NULL REFERENCES org.analista,
+    periodo_id        INT NOT NULL REFERENCES kpi.periodo,   -- cierre con el que se calculó
+    modelo_version_id INT NOT NULL REFERENCES ret.modelo_version,
+    prob_3m           NUMERIC(6,4) NOT NULL CHECK (prob_3m BETWEEN 0 AND 1),
+    causas            JSONB NOT NULL,          -- [{variable, valor, aporte, texto}] las 3 que más suben el riesgo
+    variables         JSONB NOT NULL,          -- foto de entrada (trazabilidad)
+    calculado_en      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (analista_id, periodo_id, modelo_version_id)
+);
+
+-- Parámetros del costo de perder a un analista y del fondo de retención (versionados, como inc.regla_version).
+-- Los supuestos no salen de los datos; cada uno lleva su nota en 'notas'. Las tasas de provisión NO van aquí:
+-- se leen de la regla PROVISION_SBS (inc.regla_version), la misma del perfilado.
+CREATE TABLE ret.parametro_version (
+    parametro_version_id SERIAL PRIMARY KEY,
+    vigente_desde_periodo INT NOT NULL,
+    parametros  JSONB NOT NULL,
+    notas       JSONB NOT NULL,
+    creado_en   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+INSERT INTO ret.parametro_version (vigente_desde_periodo, parametros, notas) VALUES (202601,
+ '{"margen_financiero_anual": 0.15, "tasa_arrastre_recurrentes": 0.45, "aumento_mora_huerfana": 0.03,
+   "costo_seleccion": 3000, "costo_capacitacion": 6000, "meses_vacante": 1, "meses_rampa": 12,
+   "anios_saldo_por_sol": 0.83, "fondo_pct_bolsa": 0.12, "tope_por_analista": 600, "umbral_perdida_esperada": 4500}',
+ '{"margen_financiero_anual": "Supuesto: margen financiero / cartera promedio de una CMAC. Ajustar con los EEFF SBS de la Caja.",
+   "tasa_arrastre_recurrentes": "Supuesto: de los clientes con 2+ créditos con el analista, cuántos se van con él. Con el 65% de saldo recurrente medio da ~30% de cartera fiel.",
+   "aumento_mora_huerfana": "Supuesto: no se puede medir con la demo (1 sola transferencia). Con datos reales: mora de carteras reasignadas vs. no reasignadas.",
+   "costo_seleccion": "Supuesto de RRHH (S/).", "costo_capacitacion": "Supuesto de RRHH (S/).",
+   "meses_rampa": "Meses hasta que el nuevo produce como el grupo comparable; la brecha usa org.grupo_comparable (<1 año).",
+   "anios_saldo_por_sol": "Saldo-año que genera cada sol colocado: amortización promedio de 20 meses → 20/12/2.",
+   "fondo_pct_bolsa": "Parte de la bolsa BONO del mes siguiente que se aparta para retención (el resto sigue pagando metas).",
+   "tope_por_analista": "Máximo sugerido por analista y mes (S/).",
+   "umbral_perdida_esperada": "Solo se sugiere monto si probabilidad × costo supera este valor (S/); en la demo deja ~el 25% de mayor pérdida esperada."}');
