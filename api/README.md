@@ -58,7 +58,7 @@ Todas cuelgan de `/api` (por ejemplo `GET /api/mi-meta`).
 | Ciclos | `GET /ciclos` · `GET /ciclos/:id` · `POST /ofertas/:id/revision` · `POST /ciclos/:id/enviar` · `POST /ciclos/:id/decision` · `POST /ciclos/:id/publicar` · `GET /ciclos/:id/liquidacion` |
 | Compromisos | `GET /compromisos` · `POST /compromisos/:id/decision` |
 | Misiones | `GET /misiones` · `GET /misiones/:id` · `POST /misiones/:id/evidencias` · `POST /misiones/:id/validacion` |
-| Puntos | `GET /puntos` · `GET /recompensas` · `POST /canjes` |
+| Puntos | `GET /puntos` · `GET /recompensas` · `GET /canjes` · `POST /canjes` |
 | Coyuntura | `GET /coyuntura/eventos` · `GET /coyuntura/eventos/:id` · `POST /coyuntura/eventos/:id/decision` |
 | Informes | `GET /informes` · `GET /informes/:id` · `GET /informes/ia` · `POST /informes` (crea + IA) · `POST /informes/:id/generar` (IA) · `POST /informes/:id/versiones` · `POST /informes/:id/aprobar` · `POST /informes/:id/publicar` |
 

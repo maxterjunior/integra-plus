@@ -101,3 +101,17 @@ describe("errores de negocio", () => {
     expect(r).toMatchObject({ codigo: "NO_ENCONTRADO", status: 404 });
   });
 });
+
+describe("inc.get_canjes", () => {
+  test("solo devuelve los canjes del analista, con lo que costaron, del más reciente al más antiguo", async () => {
+    const [fila] = await sql`select analista_id::text as id, count(*)::int as n from inc.canje group by analista_id order by count(*) desc limit 1`;
+    if (!fila) return; // base sin canjes
+    const canjes = (await proc("inc.get_canjes", { usuario_id: fila.id })) as { creado_en: string; puntos: number; estado: string }[];
+    expect(canjes).toHaveLength(fila.n);
+    expect(canjes.every((c) => c.puntos > 0 && ["SOLICITADO", "APROBADO", "ENTREGADO", "ANULADO"].includes(c.estado))).toBe(true);
+    expect(canjes.map((c) => c.creado_en)).toEqual([...canjes.map((c) => c.creado_en)].sort().reverse());
+  });
+  test("un usuario sin canjes recibe una lista vacía", async () => {
+    expect(await proc("inc.get_canjes", { usuario_id: "00000000-0000-0000-0000-000000000000" })).toEqual([]);
+  });
+});

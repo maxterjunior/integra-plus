@@ -12,14 +12,16 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/components/ui/toast";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RollingDigits } from "@/components/text/rolling-digits";
 import { BarraSuave, BotonVolver, Destello, Encabezado, Icono, Pantalla } from "@/components/integra/marca";
 import { Cargando, ErrorCarga, Vacio } from "@/components/integra/estados";
 import { api, ErrorApi } from "@/lib/api";
-import { claves, usePuntos, useRecompensas } from "@/lib/consultas";
-import { miles, nivelBonito } from "@/lib/formato";
+import { claves, useCanjes, usePuntos, useRecompensas } from "@/lib/consultas";
+import { fechaCorta, miles, nivelBonito } from "@/lib/formato";
 import { cn } from "@/lib/utils";
-import type { Recompensa } from "@/lib/tipos";
+import type { Canje, Recompensa } from "@/lib/tipos";
 
 const CATEGORIAS: { id: Recompensa["categoria"] | "TODOS"; texto: string; icono: string }[] = [
   { id: "TODOS", texto: "Todos", icono: "grid_view" },
@@ -38,6 +40,46 @@ const ARTE: Record<Recompensa["categoria"], { icono: string; fondo: string; colo
   RECONOCIMIENTO: { icono: "military_tech", fondo: "bg-gold-container", color: "text-gold" },
 };
 
+const ESTADO_CANJE: Record<Canje["estado"], { texto: string; detalle: string; variante: "warning" | "default" | "success" | "secondary" }> = {
+  SOLICITADO: { texto: "Solicitado", detalle: "Recursos Humanos coordinará la entrega", variante: "warning" },
+  APROBADO: { texto: "Aprobado", detalle: "Listo para entregarse", variante: "default" },
+  ENTREGADO: { texto: "Entregado", detalle: "Ya lo recibiste", variante: "success" },
+  ANULADO: { texto: "Anulado", detalle: "Se devolvieron tus puntos", variante: "secondary" },
+};
+
+/** Historial de premios canjeados con su estado de entrega. */
+function MisCanjes() {
+  const canjes = useCanjes();
+  if (canjes.isPending) return <Cargando bloques={1} />;
+  if (canjes.isError) return <ErrorCarga error={canjes.error} reintentar={() => canjes.refetch()} />;
+  if (!canjes.data.length) return <Vacio titulo="Aún no canjeas premios" texto="Cuando canjees una recompensa del catálogo, aquí verás si ya te la entregaron." />;
+  return (
+    <ul aria-label="Premios canjeados" className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
+      {canjes.data.map((c) => {
+        const arte = ARTE[c.categoria];
+        const est = ESTADO_CANJE[c.estado];
+        return (
+          <li key={c.canje_id} className="flex items-center gap-3 rounded-[24px] bg-surface-lowest p-3 shadow-card">
+            <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-[16px]", arte.fondo)}>
+              <Icono nombre={arte.icono} relleno className={cn("text-[24px]", arte.color)} />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-label-lg leading-snug text-on-surface">{c.recompensa}</span>
+              <span className="text-body-sm text-on-surface-variant">
+                {fechaCorta(c.creado_en)} · <span className="tabular-nums">−{miles(c.puntos)} pts</span>
+              </span>
+              <span className="text-label-sm text-on-surface-variant">{est.detalle}</span>
+            </div>
+            <Badge size="sm" variant={est.variante} className={cn("shrink-0 rounded-full", c.estado === "ANULADO" && "line-through")}>
+              {est.texto}
+            </Badge>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 const ORDEN = [
   { id: "costo", texto: "Menos puntos" },
   { id: "costo-desc", texto: "Más puntos" },
@@ -51,6 +93,9 @@ export function Premios() {
   const [cat, setCat] = useState<(typeof CATEGORIAS)[number]["id"]>("TODOS");
   const [orden, setOrden] = useState<(typeof ORDEN)[number]["id"]>("costo");
   const [aCanjear, setACanjear] = useState<Recompensa | null>(null);
+  const [vista, setVista] = useState("catalogo");
+  const canjes = useCanjes();
+  const porEntregar = canjes.data?.filter((c) => c.estado === "SOLICITADO" || c.estado === "APROBADO").length ?? 0;
 
   const canjear = useMutation({
     mutationFn: (r: Recompensa) => api<{ saldo_restante: number; recompensa: string }>("/canjes", { body: { recompensa_id: r.recompensa_id } }),
@@ -58,6 +103,7 @@ export function Premios() {
       toast.success(`Canjeaste ${r.recompensa}`, { description: `Te quedan ${miles(r.saldo_restante)} puntos. Recursos Humanos coordinará la entrega.` });
       qc.invalidateQueries({ queryKey: claves.puntos });
       qc.invalidateQueries({ queryKey: claves.recompensas });
+      qc.invalidateQueries({ queryKey: claves.canjes });
     },
     onError: (e) => toast.error("No se pudo canjear", { description: e instanceof ErrorApi ? e.message : undefined }),
   });
@@ -124,6 +170,24 @@ export function Premios() {
           </section>
         )}
 
+        <Tabs value={vista} onValueChange={setVista} variant="segment" className="md:max-w-sm">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="catalogo">Catálogo</TabsTrigger>
+            <TabsTrigger value="canjes">
+              Mis canjes
+              {porEntregar > 0 && (
+                <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-label-sm text-white tabular-nums" aria-label={`${porEntregar} por entregar`}>
+                  {porEntregar}
+                </span>
+              )}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+
+        {vista === "canjes" ? (
+          <MisCanjes />
+        ) : (
+        <>
         <section aria-label="Categorías de premios" className="-mx-page flex items-center gap-2 overflow-x-auto px-page pb-1 md:mx-0 md:flex-wrap md:px-0">
           {CATEGORIAS.map((c) => (
             <button
@@ -207,6 +271,8 @@ export function Premios() {
               );
             })}
           </section>
+        )}
+        </>
         )}
       </main>
 

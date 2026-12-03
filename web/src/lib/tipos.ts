@@ -91,6 +91,16 @@ export interface Recompensa {
   motivo?: string | null;
 }
 
+export interface Canje {
+  canje_id: string;
+  estado: "SOLICITADO" | "APROBADO" | "ENTREGADO" | "ANULADO";
+  creado_en: string;
+  recompensa_id: number;
+  recompensa: string;
+  categoria: Recompensa["categoria"];
+  puntos: number;
+}
+
 export interface Mision {
   asignacion_id: string;
   codigo: string;

@@ -16,6 +16,9 @@ export const rutasPuntos = new Elysia({ tags: ["Puntos y recompensas"] })
     },
     { detail: { summary: "Catálogo de recompensas (para analistas indica si puede canjear cada una)" } },
   )
+  .get("/canjes", ({ usuario }) => proc("inc.get_canjes", contexto(exigirRol(usuario, "ANALISTA"), null)), {
+    detail: { summary: "Canjes del analista con su estado de entrega" },
+  })
   .post(
     "/canjes",
     ({ usuario, body, request, server }) =>
