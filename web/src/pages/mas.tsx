@@ -51,6 +51,7 @@ export function Mas() {
       <main className="relative z-10 flex flex-col gap-4 px-page pt-2">
         <TituloPagina titulo="Más" subtitulo={usuario?.nombre} />
 
+        <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:gap-6">
         <section className="flex flex-col gap-2">
           <h2 className="text-title-lg text-primary">Mis informes</h2>
           {informes.isPending ? (
@@ -109,8 +110,9 @@ export function Mas() {
             </Tarjeta>
           )}
         </section>
+        </div>
 
-        <Button variant="secondary" roundness="full" size="xl" className="w-full" onClick={salir}>
+        <Button variant="secondary" roundness="full" size="xl" className="w-full md:mx-auto md:max-w-sm lg:hidden" onClick={salir}>
           <Icono nombre="logout" className="text-[20px]" />
           Cerrar sesión
         </Button>

@@ -87,8 +87,8 @@ function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }
     const mora = datos.avance?.mora ?? null;
     const moraOk = mora === null || mora <= o.mora_max;
     return (
-      <div className="flex flex-col gap-3">
-        <section className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-x-5 md:gap-y-4 lg:gap-x-6">
+        <section className="flex items-baseline justify-between gap-2 md:col-span-2">
           <h1 className="text-headline text-primary">{nivel === "AMBICIOSA" ? "Tu compromiso activo" : "Tu meta en curso"}</h1>
           <button type="button" onClick={() => setVista("elegir")} className="text-label text-brand-red hover:underline">
             Ver opciones
@@ -154,19 +154,19 @@ function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }
   const estadoCompromiso = datos.compromiso?.estado;
 
   return (
-    <div className="flex flex-col gap-3">
-      <section className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-x-5 md:gap-y-4 lg:gap-x-6">
+      <section className="flex flex-col gap-0.5 md:col-span-2">
         <h1 className="text-headline text-primary">Tus metas de {mes}</h1>
         <p className="text-body-sm text-on-surface-variant text-pretty">
           La Segura y la Retadora son tu meta del mes. La Ambiciosa la eliges tú, hasta el día 10.
         </p>
       </section>
-      <section role="radiogroup" aria-label="Alternativas de meta" className="flex flex-col gap-2">
+      <section role="radiogroup" aria-label="Alternativas de meta" className="flex flex-col gap-2 md:row-span-2">
         {datos.ofertas.map((x) => (
           <TarjetaOferta key={x.oferta_id} o={x} elegida={x.nivel_meta === nivel} comprometida={x.nivel_meta === "AMBICIOSA" && !!comprometida} onElegir={() => setNivel(x.nivel_meta)} />
         ))}
       </section>
-      <Tarjeta>
+      <Tarjeta className="md:col-start-2">
         <span className="text-label-sm tracking-wide text-on-surface-variant uppercase">Meta seleccionada</span>
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-title text-primary tabular-nums">
@@ -213,7 +213,7 @@ function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }
       <button
         type="button"
         onClick={() => setPorQue(true)}
-        className="flex w-full items-center justify-between gap-3 rounded-[24px] border border-outline-variant/60 bg-tile-rose px-4 py-3 text-left transition-colors hover:bg-primary-container/50"
+        className="flex w-full items-center justify-between gap-3 rounded-[24px] border border-outline-variant/60 bg-tile-rose px-4 py-3 text-left md:col-start-2 transition-colors hover:bg-primary-container/50"
       >
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="text-label text-primary">¿Por qué me recomiendan esta meta?</span>
@@ -223,7 +223,7 @@ function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }
       </button>
 
       <Drawer open={porQue} onOpenChange={setPorQue}>
-        <DrawerContent className="mx-auto max-w-[430px]">
+        <DrawerContent className="mx-auto max-w-[430px] md:max-w-xl">
           <DrawerHeader>
             <DrawerTitle className="text-title-lg text-primary">Cálculo de tu meta</DrawerTitle>
             <DrawerDescription>
@@ -303,8 +303,8 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
   const total = r ? r.colocacion / amb.monto_vigente : base;
 
   return (
-    <div className="flex flex-col gap-3">
-      <section className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-x-5 md:gap-y-4 lg:gap-x-6">
+      <section className="flex flex-col gap-0.5 md:col-span-2">
         <h1 className="text-headline text-primary">Tu yo del futuro</h1>
         <p className="text-body-sm text-on-surface-variant text-pretty">¿Qué pasa con tu bono, tus puntos y tu nivel si gestionas estas oportunidades este mes?</p>
       </section>
@@ -330,7 +330,7 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
           <span className="text-label tabular-nums">{r ? `${pct(r.probabilidad)} prob.` : ""}</span>
         </div>
       </section>
-      <Tarjeta className="gap-4">
+      <Tarjeta className="gap-4 md:col-start-2 md:row-span-3 md:row-start-2">
         <Contador
           titulo="Renovaciones"
           detalle={`+ ${soles(r?.entradas.montoRenovacion ?? 0)} promedio c/u`}
@@ -348,7 +348,7 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
         <Contador titulo="Clientes recuperados" detalle="+ 40 puntos c/u" valor={plan.recuperados} onCambio={(v) => setPlan((p) => ({ ...p, recuperados: v }))} />
       </Tarjeta>
       {r && (
-        <section className="grid grid-cols-3 gap-2" aria-label="Resultado de la simulación">
+        <section className="grid grid-cols-3 gap-2 md:col-start-1" aria-label="Resultado de la simulación">
           <div className="flex flex-col gap-0.5 rounded-[20px] bg-surface-lowest p-3 shadow-card">
             <span className="text-label-sm text-on-surface-variant">Bono</span>
             <span className="text-title-lg text-primary tabular-nums">{soles(r.bono)}</span>
@@ -363,7 +363,7 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
           </div>
         </section>
       )}
-      <article className="flex items-start gap-3 rounded-[24px] border border-outline-variant/60 bg-surface-low px-4 py-3">
+      <article className="flex items-start gap-3 rounded-[24px] border border-outline-variant/60 bg-surface-low px-4 py-3 md:col-start-1">
         <Icono nombre="verified_user" className="mt-0.5 shrink-0 text-[22px] text-primary" />
         <p className="text-body-sm text-on-surface text-pretty">
           {r ? `${r.explicacion} ` : ""}Se calcula con las mismas reglas de la liquidación y sujeto a la calidad de tu cartera.
@@ -389,16 +389,16 @@ function ContextoTab({ datos }: { datos: MiMeta }) {
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <section className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-x-5 md:gap-y-4 lg:gap-x-6">
+      <section className="flex flex-col gap-0.5 md:col-span-2">
         <div className="inline-flex items-start gap-1">
           <h1 className="text-headline text-primary">Contexto Inteligente</h1>
           <Destello className="-mt-1 size-4 shrink-0" />
         </div>
         <p className="text-body-sm text-on-surface-variant text-pretty">¿Por qué la IA te propuso esta meta considerando tu situación?</p>
       </section>
-      <section className="relative flex items-center justify-between gap-2 overflow-hidden rounded-[24px] bg-tile-rose p-4 shadow-card">
-        <div className="flex max-w-[230px] flex-col items-start gap-2">
+      <section className="relative flex items-center justify-between gap-2 overflow-hidden rounded-[24px] bg-tile-rose p-4 shadow-card md:col-start-1">
+        <div className="flex max-w-[230px] flex-col items-start gap-2 md:max-w-none">
           <span className="text-label-sm tracking-wider text-primary uppercase">Detectado en {datos.ciclo.agencia}</span>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-red px-3 py-2 text-label text-white shadow-sm">
             <Icono nombre={evento ? "thunderstorm" : "eco"} className="text-[18px]" />
@@ -412,7 +412,7 @@ function ContextoTab({ datos }: { datos: MiMeta }) {
         </div>
         <img src="/img/cosecha.png" alt="" className="size-20 shrink-0 rounded-[12px] object-contain mix-blend-multiply" />
       </section>
-      <Tarjeta className="gap-2">
+      <Tarjeta className="gap-2 md:col-start-1">
         <span className="text-title text-primary">Condiciones del periodo</span>
         <Condicion icono="thunderstorm" texto="Evento climático" estado={evento ? estadoEvento[evento.estado] ?? evento.estado : "Sin incidencias"} activo={!!evento} />
         <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
@@ -420,7 +420,7 @@ function ContextoTab({ datos }: { datos: MiMeta }) {
         <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
         <Condicion icono="shield" texto={`Mora máxima de tu meta: ${pct(ret.mora_max, 1)}`} estado={`Hoy ${pct(datos.avance?.mora, 1)}`} activo={(datos.avance?.mora ?? 0) <= ret.mora_max} />
       </Tarjeta>
-      <article className="flex flex-col gap-2 rounded-[24px] border border-outline-variant/60 bg-surface-low p-4">
+      <article className="flex flex-col gap-2 rounded-[24px] border border-outline-variant/60 bg-surface-low p-4 md:col-start-2 md:row-span-2 md:row-start-2">
         <span className="text-label text-primary">Variables consideradas por la IA</span>
         <ul className="flex flex-col gap-1.5">
           {ret.factores.map((f) => (
@@ -474,14 +474,14 @@ export function Metas() {
   return (
     <Pantalla>
       <Encabezado />
-      <div className="relative z-10 flex items-center justify-between px-page pt-1 pb-2">
+      <div className="relative z-10 flex items-center justify-between px-page pt-1 pb-2 md:justify-start md:gap-3 md:pt-2">
         <BotonVolver />
         <span className="text-headline text-primary">Metas</span>
-        <span className="size-9 shrink-0" aria-hidden="true" />
+        <span className="size-9 shrink-0 md:hidden" aria-hidden="true" />
       </div>
       <Tabs value={tab} onValueChange={irA} variant="underline" className="relative z-10">
         <div className="px-page">
-          <TabsList className="grid w-full grid-cols-3 border-outline-variant">
+          <TabsList className="grid w-full grid-cols-3 border-outline-variant md:max-w-md">
             <TabsTrigger value="mi-meta" className="text-label">Mi Meta</TabsTrigger>
             <TabsTrigger value="simulador" className="text-label">Simulador</TabsTrigger>
             <TabsTrigger value="contexto" className="text-label">Contexto</TabsTrigger>

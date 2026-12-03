@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { cn } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
+import { useSesion } from "@/lib/sesion";
+import { iniciales } from "@/lib/formato";
 
 /** Ícono de Material Symbols (la misma familia que usa el diseño de Stitch). */
 export function Icono({ nombre, className, relleno = false }: { nombre: string; className?: string; relleno?: boolean }) {
@@ -74,9 +76,9 @@ export function TituloIntegra({ children }: { children: ReactNode }) {
 }
 
 /** Ola rosada decorativa de la esquina superior. */
-export function OlaSuperior({ alto = "h-44", doble = false }: { alto?: string; doble?: boolean }) {
+export function OlaSuperior({ alto = "h-44", doble = false, className }: { alto?: string; doble?: boolean; className?: string }) {
   return (
-    <div aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 top-0 overflow-hidden", alto)}>
+    <div aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 top-0 overflow-hidden", alto, className)}>
       <svg viewBox={doble ? "0 0 390 280" : "0 0 390 180"} fill="none" preserveAspectRatio="none" className="size-full text-primary-container">
         {doble ? (
           <>
@@ -94,7 +96,7 @@ export function OlaSuperior({ alto = "h-44", doble = false }: { alto?: string; d
 /** Cerro con bandera, al pie de la tarjeta de meta. */
 export function CerroMeta() {
   return (
-    <svg viewBox="0 0 360 110" fill="none" preserveAspectRatio="xMidYMax slice" aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full">
+    <svg viewBox="0 0 360 110" fill="none" preserveAspectRatio="xMidYMax slice" aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full lg:h-36">
       <path d="M0 110C45 86 90 92 135 110H0Z" className="text-brand-rose-soft" fill="currentColor" opacity="0.25" />
       <path d="M225 110C270 88 315 84 360 110H225Z" className="text-brand-rose-soft" fill="currentColor" opacity="0.25" />
       <ellipse cx="112" cy="64" rx="18" ry="7" fill="#fff" opacity="0.22" />
@@ -125,9 +127,13 @@ export function BarraSuave({ valor, etiqueta, tono = "default" }: { valor: numbe
   return <Progress value={Math.round(Math.min(1, Math.max(0, valor)) * 100)} size="sm" tone={tono} label={etiqueta} />;
 }
 
+/** true dentro de una Pantalla con navegación: en escritorio la marca ya está en la barra lateral. */
+const ConNav = createContext(false);
+
 export function Encabezado({ derecha }: { derecha?: ReactNode }) {
+  const conNav = useContext(ConNav);
   return (
-    <header className="relative z-10 flex items-center justify-between px-page pt-4 pb-2">
+    <header className={cn("relative z-10 flex items-center justify-between px-page pt-4 pb-2 md:pt-6", conNav && !derecha && "lg:hidden")}>
       <Marca />
       {derecha}
     </header>
@@ -139,7 +145,7 @@ export function BotonVolver({ a = "/", etiqueta = "Volver a Inicio" }: { a?: str
     <Link
       to={a}
       aria-label={etiqueta}
-      className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-primary transition-colors hover:bg-outline-variant"
+      className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-primary transition-colors hover:bg-outline-variant lg:hidden"
     >
       <Icono nombre="arrow_back" />
     </Link>
@@ -158,7 +164,7 @@ export function BarraNavegacion() {
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-[430px] grid-cols-5 items-center rounded-t-[28px] bg-surface-lowest px-2 pt-2 shadow-nav"
+      className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-[430px] grid-cols-5 md:max-w-[560px] lg:hidden items-center rounded-t-[28px] bg-surface-lowest px-2 pt-2 shadow-nav"
       style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}
     >
       {NAV.map((n) => (
@@ -185,14 +191,72 @@ export function BarraNavegacion() {
   );
 }
 
-/** Marco de pantalla móvil: columna de 430 px centrada, ola superior y espacio para la barra inferior. */
+/** Navegación lateral de escritorio (≥1024 px): reemplaza a la barra inferior. */
+function BarraLateral() {
+  const { usuario, salir } = useSesion();
+  return (
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col gap-6 bg-surface-lowest px-4 py-6 shadow-[6px_0_20px_-8px_rgb(139_0_41/0.1)] lg:flex">
+      <div className="px-2">
+        <Marca />
+      </div>
+      <nav aria-label="Navegación principal" className="flex flex-col gap-1">
+        {NAV.map((n) => (
+          <NavLink
+            key={n.a}
+            to={n.a}
+            end={n.a === "/"}
+            className={({ isActive }) =>
+              cn(
+                "flex items-center gap-3 rounded-full px-4 py-2.5 text-label-lg transition-colors",
+                isActive ? "bg-primary-container text-primary" : "text-on-surface-variant hover:bg-surface-low hover:text-primary",
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <Icono nombre={n.icono} relleno={isActive} className="text-[22px]" />
+                <span>{n.texto}</span>
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+      {usuario && (
+        <div className="mt-auto flex items-center gap-3 rounded-[20px] bg-surface-low p-3">
+          <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-label-lg text-white">
+            {iniciales(usuario.nombre)}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-label text-on-surface">{usuario.nombre}</span>
+          <button
+            type="button"
+            onClick={salir}
+            aria-label="Cerrar sesión"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-primary-container hover:text-primary"
+          >
+            <Icono nombre="logout" />
+          </button>
+        </div>
+      )}
+    </aside>
+  );
+}
+
+/**
+ * Marco de pantalla. Móvil: columna de 430 px con barra inferior. Tablet (≥768 px): columna de 768 px.
+ * Escritorio (≥1024 px): barra lateral y contenido de hasta 1152 px.
+ */
 export function Pantalla({ children, ola = true, nav = true }: { children: ReactNode; ola?: boolean; nav?: boolean }) {
   return (
-    <div className={cn("relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-x-hidden bg-surface", nav && "pb-28")}>
-      {ola && <OlaSuperior />}
-      {children}
-      {nav && <BarraNavegacion />}
-    </div>
+    <ConNav.Provider value={nav}>
+      <div className={cn("relative min-h-dvh bg-surface", nav && "lg:pl-64")}>
+        {ola && <OlaSuperior className="md:left-auto md:w-[560px] md:h-52" />}
+        <div className={cn("relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-x-hidden md:max-w-3xl lg:max-w-6xl", nav && "pb-28 lg:pt-6 lg:pb-12", !nav && "lg:pb-12")}>
+          {children}
+        </div>
+        {nav && <BarraNavegacion />}
+        {nav && <BarraLateral />}
+      </div>
+    </ConNav.Provider>
   );
 }
 

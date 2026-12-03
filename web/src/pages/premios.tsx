@@ -73,7 +73,7 @@ export function Premios() {
       <Encabezado />
       <main className="relative z-10 flex flex-col gap-4 px-page pt-2">
         <section aria-label="Encabezado de premios" className="relative flex items-center justify-between gap-2">
-          <div className="flex max-w-[260px] items-start gap-2">
+          <div className="flex max-w-[260px] items-start gap-2 md:max-w-none">
             <BotonVolver />
             <div className="flex flex-col gap-1">
               <h1 className="text-headline-lg text-primary">Premios</h1>
@@ -91,8 +91,8 @@ export function Premios() {
         ) : puntos.isError ? (
           <ErrorCarga error={puntos.error} reintentar={() => puntos.refetch()} />
         ) : (
-          <section aria-label="Resumen de puntos y nivel" className="grid grid-cols-2 items-stretch gap-2">
-            <div className="flex flex-col justify-between gap-2 rounded-[24px] bg-gradient-to-br from-brand-red to-primary p-3 text-white shadow-[0_10px_24px_-6px_rgb(139_0_41/0.3)]">
+          <section aria-label="Resumen de puntos y nivel" className="grid grid-cols-2 items-stretch gap-2 md:gap-4 lg:max-w-3xl">
+            <div className="flex flex-col justify-between gap-2 rounded-[24px] bg-gradient-to-br from-brand-red to-primary p-3 text-white md:p-5 shadow-[0_10px_24px_-6px_rgb(139_0_41/0.3)]">
               <div className="inline-flex items-center gap-1.5">
                 <Icono nombre="database" className="text-[18px]" />
                 <span className="text-body-sm opacity-95">Tu saldo de puntos</span>
@@ -103,7 +103,7 @@ export function Premios() {
               </div>
               {p!.pendiente > 0 && <span className="text-label-sm opacity-90">+{miles(p!.pendiente)} por madurar</span>}
             </div>
-            <div className="flex flex-col justify-between gap-1 rounded-[24px] bg-surface-lowest p-3 shadow-card">
+            <div className="flex flex-col justify-between gap-1 rounded-[24px] bg-surface-lowest p-3 shadow-card md:p-5">
               <div className="flex items-center justify-between gap-1">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <Icono nombre="crown" relleno className="shrink-0 text-[22px] text-gold" />
@@ -124,7 +124,7 @@ export function Premios() {
           </section>
         )}
 
-        <section aria-label="Categorías de premios" className="-mx-page flex items-center gap-2 overflow-x-auto px-page pb-1">
+        <section aria-label="Categorías de premios" className="-mx-page flex items-center gap-2 overflow-x-auto px-page pb-1 md:mx-0 md:flex-wrap md:px-0">
           {CATEGORIAS.map((c) => (
             <button
               key={c.id}
@@ -168,7 +168,7 @@ export function Premios() {
         ) : lista.length === 0 ? (
           <Vacio titulo="Sin recompensas en esta categoría" texto="Prueba con otra categoría." />
         ) : (
-          <section aria-label="Recompensas disponibles" className="grid grid-cols-2 items-stretch gap-3">
+          <section aria-label="Recompensas disponibles" className="grid grid-cols-2 items-stretch gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
             {lista.map((r) => {
               const arte = ARTE[r.categoria];
               const sinStock = r.stock !== null && r.stock <= 0;

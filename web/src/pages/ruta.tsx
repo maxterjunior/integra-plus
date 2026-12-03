@@ -158,15 +158,17 @@ export function Ruta() {
   return (
     <Pantalla>
       <Encabezado />
-      <main className="relative z-10 flex flex-col gap-3 px-page pt-2">
+      <main className="relative z-10 flex flex-col gap-3 px-page pt-2 md:grid md:grid-cols-[340px_minmax(0,1fr)] lg:grid-cols-[380px_minmax(0,1fr)] md:items-start md:gap-x-6 md:gap-y-4">
+        <div className="md:col-span-2">
         <TituloPagina titulo="Mi Ruta" subtitulo="Avanza en los hitos de tu meta y potencia tu crecimiento en Caja Trujillo." />
+        </div>
 
-        <Tarjeta className="flex-row items-center justify-between gap-2 py-3">
+        <Tarjeta className="flex-row items-center justify-between gap-2 py-3 md:col-start-2 md:row-start-2 lg:px-6 lg:py-5">
           <div className="flex items-center gap-2">
             <Icono nombre="track_changes" className="text-[26px] text-brand-red" />
             <div className="flex flex-col">
-              <span className="text-label-sm text-on-surface-variant">Meta Retadora</span>
-              <span className="text-headline text-primary tabular-nums">{ret ? soles(ret.monto_vigente) : "—"}</span>
+              <span className="whitespace-nowrap text-label-sm text-on-surface-variant">Meta Retadora</span>
+              <span className="whitespace-nowrap text-headline text-primary tabular-nums">{ret ? soles(ret.monto_vigente) : "—"}</span>
             </div>
           </div>
           <span aria-hidden="true" className="h-10 w-px bg-outline-variant" />
@@ -182,7 +184,7 @@ export function Ruta() {
           </div>
         </Tarjeta>
 
-        <section className="relative h-[340px] w-full" aria-label="Mapa de hitos">
+        <section className="relative h-[340px] w-full md:col-start-1 md:row-span-2 md:row-start-2 md:mx-auto md:max-w-[380px]" aria-label="Mapa de hitos">
           <svg viewBox="0 0 358 340" aria-hidden="true" className="pointer-events-none absolute inset-0 size-full">
             <path d="M12 150L75 68L115 112L145 150H12Z" className="text-brand-rose-soft" fill="currentColor" opacity="0.5" />
             <path d="M75 68L115 150H42L75 68Z" className="text-brand-red" fill="currentColor" opacity="0.45" />
@@ -217,8 +219,8 @@ export function Ruta() {
         </section>
 
         {activo && (
-          <Tarjeta className="gap-3 shadow-[0_8px_28px_-4px_rgb(139_0_41/0.12)]">
-            <div aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-outline-variant" />
+          <Tarjeta className="gap-3 shadow-[0_8px_28px_-4px_rgb(139_0_41/0.12)] md:col-start-2 md:row-start-3 md:p-6">
+            <div aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-outline-variant md:hidden" />
             <div className="flex items-center gap-3">
               <img src={activo.id === "ambiciosa" ? "/img/meta-ambiciosa.png" : "/img/medalla.png"} alt="" className="size-20 shrink-0 rounded-[12px] object-contain mix-blend-multiply" />
               <div className="flex min-w-0 flex-col gap-1">

@@ -92,10 +92,10 @@ export function Inicio() {
             <p className="text-body-sm text-on-surface-variant">{meta.data.puedeComprometerse.motivo}</p>
           </Tarjeta>
         ) : (
-          <>
+          <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:gap-6">
             <section
               aria-label={`Meta Retadora de ${mesDe(meta.data.ciclo.periodo_id)}`}
-              className="relative flex flex-col gap-3 overflow-hidden rounded-[24px] bg-gradient-to-br from-brand-red to-primary p-4 pb-20 text-white shadow-hero"
+              className="relative flex flex-col gap-3 overflow-hidden rounded-[24px] bg-gradient-to-br from-brand-red to-primary p-4 pb-20 text-white shadow-hero md:min-h-[300px] md:p-6 md:pb-24 lg:min-h-[340px] lg:pb-36"
             >
               <div className="relative z-10 flex items-center justify-between gap-2">
                 <span className="text-label-sm tracking-wide uppercase opacity-95">META RETADORA · {mesMayus(meta.data.ciclo.periodo_id)}</span>
@@ -126,6 +126,7 @@ export function Inicio() {
               <CerroMeta />
             </section>
 
+            <div className="flex flex-col gap-4">
             <section aria-label="Siguiente paso" className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2">
                 <h2 className="text-headline text-primary">Tu siguiente paso</h2>
@@ -180,7 +181,8 @@ export function Inicio() {
                 <Icono nombre="chevron_right" className="shrink-0 text-on-surface-variant" />
               </Link>
             )}
-          </>
+            </div>
+          </div>
         )}
       </main>
     </Pantalla>

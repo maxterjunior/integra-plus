@@ -79,7 +79,7 @@ export function Equipo() {
             Hola, {usuario?.nombre.split(" ")[0]}. La IA redacta el borrador; tú lo revisas, lo apruebas y lo publicas para cada analista.
           </p>
         </section>
-        <Tabs value={filtro} onValueChange={setFiltro} variant="segment">
+        <Tabs value={filtro} onValueChange={setFiltro} variant="segment" className="md:max-w-sm">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="pendientes">Por revisar</TabsTrigger>
             <TabsTrigger value="publicados">Publicados</TabsTrigger>
@@ -92,10 +92,10 @@ export function Equipo() {
         ) : lista.length === 0 ? (
           <Vacio titulo="Nada por aquí" texto={filtro === "pendientes" ? "No hay informes pendientes de revisión." : "Aún no hay informes publicados."} />
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-2 md:grid md:grid-cols-2 md:gap-3 lg:grid-cols-3">
             {lista.map((i) => (
               <li key={i.informe_id}>
-                <Link to={`/equipo/${i.informe_id}`} className="flex items-center gap-3 rounded-[24px] bg-surface-lowest p-4 shadow-card transition-colors hover:bg-surface-low">
+                <Link to={`/equipo/${i.informe_id}`} className="flex h-full items-center gap-3 rounded-[24px] bg-surface-lowest p-4 shadow-card transition-colors hover:bg-surface-low">
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-[16px] bg-primary-container text-primary">
                     <Icono nombre={i.origen === "LLM" ? "auto_awesome" : "description"} />
                   </span>
@@ -187,9 +187,9 @@ export function InformeEquipo() {
         ) : q.isError || !d ? (
           <ErrorCarga error={q.error} reintentar={() => q.refetch()} />
         ) : (
-          <>
+          <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-6">
             {editable && (
-              <section className="relative flex flex-col gap-3 overflow-hidden rounded-[24px] bg-tile-rose p-4 shadow-card">
+              <section className="relative flex flex-col gap-3 overflow-hidden rounded-[24px] bg-tile-rose p-4 shadow-card lg:col-start-2 lg:row-start-1">
                 <div className="flex items-start gap-3">
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-red text-white">
                     <Icono nombre="auto_awesome" />
@@ -212,8 +212,9 @@ export function InformeEquipo() {
               </section>
             )}
 
+            <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
             {d.versiones.length > 1 && (
-              <div className="-mx-page flex gap-2 overflow-x-auto px-page" role="tablist" aria-label="Versiones">
+              <div className="-mx-page flex gap-2 overflow-x-auto px-page lg:mx-0 lg:flex-wrap lg:px-0" role="tablist" aria-label="Versiones">
                 {d.versiones.map((x) => (
                   <button
                     key={x.version}
@@ -270,7 +271,9 @@ export function InformeEquipo() {
                 </ul>
               </details>
             )}
+            </div>
 
+            <div className="flex flex-col gap-3 empty:hidden lg:col-start-2 lg:row-start-2">
             {editable && (
               <Button roundness="full" size="xl" className="w-full" disabled={!aprobable} loading={aprobar.isPending} onClick={() => aprobar.mutate()}>
                 <Icono nombre="verified" className="text-[20px]" />
@@ -284,7 +287,8 @@ export function InformeEquipo() {
               </Button>
             )}
             {d.estado === "PUBLICADO" && <p className="text-center text-body-sm text-on-surface-variant">Publicado. El analista lo ve en su app, sección Más.</p>}
-          </>
+            </div>
+          </div>
         )}
       </main>
     </Pantalla>

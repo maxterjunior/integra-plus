@@ -56,11 +56,11 @@ export function Login() {
   }
 
   return (
-    <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-surface">
+    <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-surface md:max-w-none">
       <OlaSuperior alto="h-72" doble />
       <Montanas />
 
-      <main className="relative z-10 flex flex-col items-center px-page pt-8 pb-24">
+      <main className="relative z-10 mx-auto flex w-full flex-col items-center px-page pt-8 pb-24 md:max-w-[480px] md:justify-center md:pt-12 md:pb-32 lg:min-h-dvh">
         <header className="mb-4">
           <Marca grande />
         </header>
@@ -160,7 +160,7 @@ export function Login() {
       </main>
 
       <Drawer open={demoAbierto} onOpenChange={setDemoAbierto}>
-        <DrawerContent className="mx-auto max-w-[430px]">
+        <DrawerContent className="mx-auto max-w-[430px] md:max-w-xl">
           <DrawerHeader>
             <DrawerTitle className="text-title-lg text-primary">Usuarios de demostración</DrawerTitle>
             <DrawerDescription>
@@ -192,7 +192,7 @@ export function Login() {
       </Drawer>
 
       <Drawer open={ayuda} onOpenChange={setAyuda}>
-        <DrawerContent className="mx-auto max-w-[430px]">
+        <DrawerContent className="mx-auto max-w-[430px] md:max-w-xl">
           <DrawerHeader>
             <DrawerTitle className="text-title-lg text-primary">Recuperar contraseña</DrawerTitle>
             <DrawerDescription>

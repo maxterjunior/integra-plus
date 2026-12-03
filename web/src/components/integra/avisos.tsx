@@ -51,7 +51,7 @@ export function Avisos() {
         {avisos.length > 0 && <span className="absolute top-2 right-2.5 size-2 rounded-full bg-brand-red ring-2 ring-surface-lowest" />}
       </button>
       <Drawer open={abierto} onOpenChange={setAbierto}>
-        <DrawerContent className="mx-auto max-w-[430px]">
+        <DrawerContent className="mx-auto max-w-[430px] md:max-w-xl">
           <DrawerHeader>
             <DrawerTitle className="text-title-lg text-primary">Avisos</DrawerTitle>
             <DrawerDescription>{avisos.length ? "Lo que pasó con tus metas y misiones." : "No tienes avisos nuevos."}</DrawerDescription>

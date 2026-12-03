@@ -764,12 +764,19 @@
   --text-label-sm--letter-spacing: 0.2px;
   --text-label-sm--font-weight: 500;
 
-  --spacing-page: 16px;
 
   --shadow-card: 0 8px 24px -4px rgb(139 0 41 / 0.08);
   --shadow-card-strong: 0 10px 24px -4px rgb(139 0 41 / 0.14);
   --shadow-hero: 0 12px 28px -6px rgb(139 0 41 / 0.32);
   --shadow-nav: 0 -6px 20px -4px rgb(139 0 41 / 0.08);
+}
+
+/* margen lateral de página: fuera de "inline" para que px-page lea la variable y crezca en pantallas anchas */
+@theme {
+  --spacing-page: 16px;
+}
+@media (width >= 48rem) {
+  :root { --spacing-page: 28px; }
 }
 
 @layer base {
