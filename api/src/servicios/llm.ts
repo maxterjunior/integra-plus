@@ -24,6 +24,9 @@ const verificarInforme = (contenido: unknown, tabla: TablaEntrada) =>
 const URL_LLM = Bun.env.LLM_API_URL ?? "https://api.deepseek.com/chat/completions";
 const MODELO = Bun.env.LLM_MODEL ?? "deepseek-chat";
 const CLAVE = Bun.env.LLM_API_KEY;
+// Piso de max_tokens para cualquier llamada: los modelos que razonan antes de responder (p. ej. Claude Opus
+// vía devlum) gastan cientos de tokens que cuentan dentro del límite; con 1.200 el json salía vacío o cortado.
+const MAX_TOKENS = Number(Bun.env.LLM_MAX_TOKENS ?? 4000);
 
 export const llmDisponible = () => !!CLAVE;
 export const modeloLlm = () => MODELO;
@@ -84,6 +87,12 @@ Responde únicamente con un objeto json con esta forma:
 
 export type MensajeLlm = { role: "system" | "user" | "assistant"; content: string };
 
+/** Algunos proveedores ignoran response_format y envuelven el json en ```json … ```: se quita el cerco. */
+export function sinCercoMarkdown(texto: string): string {
+  const m = texto.trim().match(/^```(?:json)?\s*\n?([\s\S]*?)\n?```$/i);
+  return m ? m[1]! : texto;
+}
+
 /** Llama al LLM pidiendo un objeto json y lo devuelve parseado (sin validar su forma). */
 export async function pedirJson(mensajes: MensajeLlm[], opciones: { maxTokens?: number; temperatura?: number } = {}): Promise<unknown> {
   if (!CLAVE) throw new ErrorApi(503, "LLM_NO_CONFIGURADO", "Falta LLM_API_KEY en api/.env para usar la IA.");
@@ -96,7 +105,7 @@ export async function pedirJson(mensajes: MensajeLlm[], opciones: { maxTokens?: 
         model: MODELO,
         messages: mensajes,
         temperature: opciones.temperatura ?? 0.3,
-        max_tokens: opciones.maxTokens ?? 1200,
+        max_tokens: Math.max(opciones.maxTokens ?? 0, MAX_TOKENS),
         response_format: { type: "json_object" },
       }),
       signal: AbortSignal.timeout(90_000),
@@ -112,7 +121,7 @@ export async function pedirJson(mensajes: MensajeLlm[], opciones: { maxTokens?: 
   const datos = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   const texto = datos.choices?.[0]?.message?.content ?? "";
   try {
-    return JSON.parse(texto);
+    return JSON.parse(sinCercoMarkdown(texto));
   } catch {
     throw new ErrorApi(502, "LLM_FORMATO", "La IA no devolvió el formato esperado. Intenta de nuevo.", texto.slice(0, 300));
   }
