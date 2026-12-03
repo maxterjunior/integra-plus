@@ -37,6 +37,27 @@ function avanceMision(m: Mision) {
   return total === 0 ? 0 : Math.max(0, Math.min(1, recorrido / total));
 }
 
+/**
+ * Carretera del mapa (viewBox 358×340), de abajo-izquierda a la cima. En cada unión, el punto de control de salida
+ * está alineado con el de llegada para que no haya quiebres, y los arcos son amplios para que las curvas se vean suaves.
+ */
+const CAMINO = "M40 322 C 200 322, 330 280, 290 210 C 262 162, 160 178, 172 122 C 182 80, 232 60, 280 50";
+/** Fracción del camino donde queda cada chip de meta (medida sobre CAMINO con getPointAtLength). */
+const TRAMO = { segura: 0.18, retadora: 0.54, ambiciosa: 1 };
+
+/** Cuánto del camino pintar según lo colocado: lineal entre los hitos Segura → Retadora → Ambiciosa. */
+function recorridoCamino(colocado: number, montos: { segura?: number; retadora?: number; ambiciosa?: number }) {
+  const paradas = [
+    { monto: 0, f: 0 },
+    ...(["segura", "retadora", "ambiciosa"] as const).filter((k) => montos[k]).map((k) => ({ monto: montos[k]!, f: TRAMO[k] })),
+  ];
+  for (let i = 1; i < paradas.length; i++) {
+    const a = paradas[i - 1], b = paradas[i];
+    if (colocado < b.monto) return a.f + ((b.f - a.f) * (colocado - a.monto)) / (b.monto - a.monto);
+  }
+  return paradas.length > 1 ? paradas[paradas.length - 1].f : 0;
+}
+
 function Chip({ h, className, activo, onClick }: { h: Hito; className: string; activo: boolean; onClick: () => void }) {
   const hecho = h.estado === "COMPLETADO";
   return (
@@ -73,6 +94,7 @@ export function Ruta() {
   const misiones = useMisiones();
   const ir = useIr();
   const [elegido, setElegido] = useState<string | null>(null);
+  const [trazo, setTrazo] = useState<SVGPathElement | null>(null);
 
   if (meta.isPending || misiones.isPending)
     return (
@@ -152,6 +174,9 @@ export function Ruta() {
   const todos = cima ? [...hitos, cima] : hitos;
   const activo = todos.find((h) => h.id === elegido) ?? todos.find((h) => h.estado !== "COMPLETADO") ?? todos[0];
   const general = ret ? Math.min(1, colocado / ret.monto_vigente) : 0;
+  const recorrido = recorridoCamino(colocado, { segura: seg?.monto_vigente, retadora: ret?.monto_vigente, ambiciosa: amb?.monto_vigente });
+  // el avatar se para donde termina el tramo pintado
+  const punto = trazo ? trazo.getPointAtLength(recorrido * trazo.getTotalLength()) : null;
   // posiciones en el mapa, de abajo hacia arriba
   const pos = ["bottom-6 left-3", "top-24 left-4", "top-44 right-2"];
 
@@ -190,10 +215,27 @@ export function Ruta() {
             <path d="M75 68L115 150H42L75 68Z" className="text-brand-red" fill="currentColor" opacity="0.45" />
             <line x1="75" y1="68" x2="75" y2="42" stroke="currentColor" strokeWidth="2.5" className="text-primary" />
             <path d="M75 42L95 49L75 56V42Z" className="text-brand-red" fill="currentColor" />
-            <path d="M235 42 C 155 60, 125 95, 195 125" stroke="currentColor" strokeWidth="18" fill="none" strokeLinecap="round" className="text-outline-variant" />
-            <path d="M235 42 C 155 60, 125 95, 195 125" stroke="#fff" strokeWidth="2" fill="none" strokeDasharray="6 6" />
-            <path d="M40 330 C 140 320, 300 290, 260 230 C 225 180, 150 190, 195 125" stroke="currentColor" strokeWidth="20" fill="none" strokeLinecap="round" className="text-brand-red" opacity="0.85" />
-            <path d="M40 330 C 140 320, 300 290, 260 230 C 225 180, 150 190, 195 125" stroke="#fff" strokeWidth="2" fill="none" strokeDasharray="7 7" />
+            {/* carretera: un solo trazo continuo; encima, el tramo recorrido en rojo */}
+            <path d={CAMINO} stroke="currentColor" strokeWidth="20" fill="none" strokeLinecap="round" className="text-outline-variant" />
+            <path
+              ref={setTrazo}
+              d={CAMINO}
+              pathLength={1}
+              strokeDasharray="1 1"
+              strokeDashoffset={1 - recorrido}
+              stroke="currentColor"
+              strokeWidth="20"
+              fill="none"
+              strokeLinecap="round"
+              className={cn("text-brand-red motion-safe:transition-[stroke-dashoffset] motion-safe:duration-1000 motion-safe:ease-out", recorrido === 0 && "opacity-0")}
+            />
+            <path d={CAMINO} stroke="#fff" strokeWidth="2" fill="none" strokeDasharray="7 7" />
+            {punto && (
+              <g transform={`translate(${punto.x} ${punto.y})`}>
+                <ellipse cx="0" cy="0" rx="24" ry="6" className="fill-gold-container stroke-gold" strokeWidth="2" />
+                <image href="/img/avatar-ruta.png" x="-28" y="-62" width="56" height="64" preserveAspectRatio="xMidYMin slice" style={{ mixBlendMode: "multiply" }} />
+              </g>
+            )}
           </svg>
 
           {cima && (
@@ -211,11 +253,6 @@ export function Ruta() {
           {hitos.map((h, i) => (
             <Chip key={h.id} h={h} className={pos[i] ?? ""} activo={activo?.id === h.id} onClick={() => setElegido(h.id)} />
           ))}
-
-          <div className="absolute top-36 left-36 flex flex-col items-center" aria-hidden="true">
-            <img src="/img/avatar-ruta.png" alt="" className="h-16 w-14 rounded-full object-cover object-top mix-blend-multiply" />
-            <div className="-mt-1.5 h-3 w-12 rounded-full border-2 border-gold bg-gold-container" />
-          </div>
         </section>
 
         {activo && (
