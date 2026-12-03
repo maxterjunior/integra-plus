@@ -133,6 +133,11 @@ BEGIN
         END LOOP;
     ELSE
         v_rol := CASE WHEN org.tiene_rol(v_usuario, v_hoy, 'GERENCIA') THEN 'GERENCIA' ELSE 'JEFATURA' END;
+        -- igual que al validar: una jefatura solo decide sobre eventos que afectan a su agencia
+        IF v_rol = 'JEFATURA' AND NOT EXISTS (SELECT 1 FROM coy.evento_agencia WHERE evento_id = e.evento_id
+                       AND agencia_id = ANY (org.agencias_jefatura(v_usuario, v_hoy))) THEN
+            PERFORM aud.fallar('PROHIBIDO', 403, 'Solo la jefatura de una agencia afectada o Gerencia descarta el evento.');
+        END IF;
         IF NULLIF(trim(req->>'motivo'), '') IS NULL THEN
             PERFORM aud.fallar('MOTIVO_REQUERIDO', 422, 'Explica por qué descartas el evento.');
         END IF;
