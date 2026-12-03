@@ -2,7 +2,7 @@
  * Pruebas de las reglas de negocio, que ahora viven en PostgreSQL (postgres/meta/reglas, postgres/inf).
  * Necesitan la base levantada y las funciones instaladas: `bun run db:funciones`.
  */
-import { afterAll, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { execProcedure, proc, sql } from "../src/db";
 
 // parámetros tal como están en inc.regla_version (MI_META v1)
@@ -20,7 +20,6 @@ const R = {
 const rosa = { segura: 85000, retadora: 110000, ambiciosa: 140000, mora_max: 0.0675, bono_retadora: 950, extra_ambiciosa: 500 };
 const liquidar = (x: Record<string, unknown>) => proc("meta.liquidar", { ...rosa, regla: R, alerta_calidad: false, ...x });
 
-afterAll(() => sql.close());
 
 describe("meta.liquidar (RN-02 a RN-11)", () => {
   test("Tu yo del futuro de Rosa: S/ 124.800 comprometida → T85, bono 1.100, 684 puntos (RN-03)", async () => {
