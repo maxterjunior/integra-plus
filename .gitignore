@@ -1,0 +1,20 @@
+# dependencias y builds
+node_modules/
+dist/
+__pycache__/
+*.pyc
+
+# secretos (las claves viven solo en .env; ver .env.example)
+.env
+.env.*
+!.env.example
+
+# datos regenerables: python etl/descargar_sbs.py
+data/raw/
+
+# export crudo de Stitch (HTML con imágenes en base64); se versiona la versión limpia
+diseno/stitch/
+
+# sistema
+.DS_Store
+Thumbs.db
