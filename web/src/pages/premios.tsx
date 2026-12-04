@@ -20,7 +20,7 @@ import { BarraSuave, BotonVolver, Destello, Encabezado, Icono, Pantalla } from "
 import { Cargando, ErrorCarga, Vacio } from "@/components/integra/estados";
 import { api, ErrorApi } from "@/lib/api";
 import { claves, useCanjes, useCursos, usePuntos, useRecompensas } from "@/lib/consultas";
-import { fechaCorta, fechaDeMarca, miles, nivelBonito } from "@/lib/formato";
+import { fechaDeMarca, miles, nivelBonito } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import type { Canje, Curso, Recompensa } from "@/lib/tipos";
 
@@ -134,7 +134,7 @@ function MisCanjes() {
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-label-lg leading-snug text-on-surface">{c.recompensa}</span>
               <span className="text-body-sm text-on-surface-variant">
-                {fechaCorta(c.creado_en)} · <span className="tabular-nums">−{miles(c.puntos)} pts</span>
+                {fechaDeMarca(c.creado_en)} · <span className="tabular-nums">−{miles(c.puntos)} pts</span>
               </span>
               <span className="text-label-sm text-on-surface-variant">{est.detalle}</span>
             </div>
