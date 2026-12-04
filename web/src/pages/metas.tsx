@@ -266,7 +266,7 @@ function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }
 
 /* ------------------------------------------------------------------ Simulador */
 
-function Contador({ titulo, detalle, valor, onCambio }: { titulo: string; detalle: string; valor: number; onCambio: (v: number) => void }) {
+function Contador({ titulo, detalle, valor, onCambio, max = 30 }: { titulo: string; detalle: string; valor: number; onCambio: (v: number) => void; max?: number }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 flex-col">
@@ -280,7 +280,7 @@ function Contador({ titulo, detalle, valor, onCambio }: { titulo: string; detall
         <span className="w-6 text-center text-title text-primary tabular-nums" aria-live="polite">
           {valor}
         </span>
-        <Button size="icon" roundness="full" aria-label={`Aumentar ${titulo.toLowerCase()}`} disabled={valor >= 30} onClick={() => onCambio(valor + 1)}>
+        <Button size="icon" roundness="full" aria-label={`Aumentar ${titulo.toLowerCase()}`} disabled={valor >= max} onClick={() => onCambio(valor + 1)}>
           <Icono nombre="add" className="text-[18px]" />
         </Button>
       </div>
@@ -289,7 +289,8 @@ function Contador({ titulo, detalle, valor, onCambio }: { titulo: string; detall
 }
 
 function SimuladorTab({ datos }: { datos: MiMeta }) {
-  const [plan, setPlan] = useState({ renovaciones: 4, nuevos: 2, recuperados: 1 });
+  const [plan, setPlan] = useState({ renovaciones: 4, nuevos: 2, recuperados: 1, colaboraciones: 1, minicursos: 1, cursos: 0 });
+  const ir = useIr();
   const pedido = useDebounce(plan, 300);
   const sim = useQuery({
     queryKey: ["simulacion", pedido],
@@ -305,7 +306,7 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
     <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-x-5 md:gap-y-4 lg:gap-x-6">
       <section className="flex flex-col gap-0.5 md:col-span-2">
         <h1 className="text-headline text-primary">Tu yo del futuro</h1>
-        <p className="text-body-sm text-on-surface-variant text-pretty">Tu bono, puntos y nivel si gestionas estas oportunidades.</p>
+        <p className="text-body-sm text-on-surface-variant text-pretty">Tu bono, puntos y nivel si gestionas estas oportunidades, ayudas a tus colegas y sigues aprendiendo.</p>
       </section>
       <section className="flex flex-col gap-2 rounded-[24px] bg-gradient-to-br from-brand-red to-primary p-4 text-white shadow-hero" aria-live="polite">
         <div className="flex items-center justify-between gap-2">
@@ -329,7 +330,7 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
           <span className="text-label tabular-nums">{r ? `${pct(r.probabilidad)} prob.` : ""}</span>
         </div>
       </section>
-      <Tarjeta className="gap-4 md:col-start-2 md:row-span-3 md:row-start-2">
+      <Tarjeta className="gap-4 md:col-start-2 md:row-start-2">
         <Contador
           titulo="Renovaciones"
           detalle={`+ ${soles(r?.entradas.montoRenovacion ?? 0)} promedio c/u`}
@@ -346,6 +347,7 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
         <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
         <Contador titulo="Clientes recuperados" detalle="+ 40 puntos c/u" valor={plan.recuperados} onCambio={(v) => setPlan((p) => ({ ...p, recuperados: v }))} />
       </Tarjeta>
+      <TarjetaDesarrollo plan={plan} setPlan={setPlan} r={r} ir={ir} />
       {r && (
         <section className="grid grid-cols-3 gap-2 md:col-start-1" aria-label="Resultado de la simulación">
           <div className="flex flex-col gap-0.5 rounded-[20px] bg-surface-lowest p-3 shadow-card">
@@ -355,11 +357,21 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
           <div className="flex flex-col gap-0.5 rounded-[20px] bg-surface-lowest p-3 shadow-card">
             <span className="text-label-sm text-on-surface-variant">Puntos</span>
             <span className="text-title-lg text-primary tabular-nums">+{miles(r.puntos)}</span>
+            {(r.puntos_detalle.colaboracion > 0 || r.puntos_detalle.aprendizaje > 0) && (
+              <span className="text-label-sm text-on-surface-variant tabular-nums">{miles(r.puntos_detalle.meta)} de tu meta</span>
+            )}
           </div>
           <div className="flex flex-col gap-0.5 rounded-[20px] bg-surface-lowest p-3 shadow-card">
             <span className="text-label-sm text-on-surface-variant">Nivel</span>
             <span className={cn("text-title-lg tabular-nums", r.nivel !== r.nivel_actual ? "text-brand-red" : "text-primary")}>{nivelBonito(r.nivel)}</span>
           </div>
+        </section>
+      )}
+      {r && (r.puntos_detalle.colaboracion > 0 || r.puntos_detalle.aprendizaje > 0) && (
+        <section className="flex flex-wrap gap-2 md:col-start-1" aria-label="De dónde salen tus puntos">
+          <FuentePuntos icono="flag" texto="Meta" valor={r.puntos_detalle.meta} />
+          <FuentePuntos icono="diversity_3" texto="Colaboración" valor={r.puntos_detalle.colaboracion} />
+          <FuentePuntos icono="school" texto="Aprendizaje" valor={r.puntos_detalle.aprendizaje} />
         </section>
       )}
       <article className="flex items-start gap-3 rounded-[24px] border border-outline-variant/60 bg-surface-low px-4 py-3 md:col-start-1">
@@ -370,6 +382,82 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
         </p>
       </article>
     </div>
+  );
+}
+
+type PlanSimulacion = { renovaciones: number; nuevos: number; recuperados: number; colaboraciones: number; minicursos: number; cursos: number };
+
+function FuentePuntos({ icono, texto, valor }: { icono: string; texto: string; valor: number }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-lowest px-3 py-1.5 text-label text-on-surface shadow-card">
+      <Icono nombre={icono} className="text-[16px] text-brand-red" />
+      {texto}
+      <span className="text-primary tabular-nums">+{miles(valor)}</span>
+    </span>
+  );
+}
+
+/**
+ * Colaboración (colegas a los que ayudaste en el buzón de dudas de Mi Ruta) y aprendizaje (cursos y minicursos):
+ * suman puntos y nivel, pero no monto ni bono. Usan la regla DESARROLLO con sus topes del mes.
+ */
+function TarjetaDesarrollo({ plan, setPlan, r, ir }: {
+  plan: PlanSimulacion;
+  setPlan: (f: (p: PlanSimulacion) => PlanSimulacion) => void;
+  r: Simulacion | undefined;
+  ir: ReturnType<typeof useIr>;
+}) {
+  const d = r?.desarrollo;
+  const regla = d?.regla;
+  const mes = d?.mes;
+  return (
+    <Tarjeta className="gap-4 md:col-start-2 md:row-span-3 md:row-start-3">
+      <div className="flex flex-col gap-0.5">
+        <span className="flex items-center gap-2 text-title text-primary">
+          <Icono nombre="diversity_3" className="text-[20px] text-brand-red" />
+          Colaboración y aprendizaje
+        </span>
+        <span className="text-body-sm text-on-surface-variant text-pretty">Suman puntos y nivel, no monto ni bono.</span>
+      </div>
+      <Contador
+        titulo="Colegas que ayudaste"
+        detalle={regla ? `+ ${regla.colaboracion.puntos_util} pts si les sirvió · llevas ${mes!.colaboraciones} de ${regla.colaboracion.tope_mes}` : "…"}
+        valor={plan.colaboraciones}
+        max={20}
+        onCambio={(v) => setPlan((p) => ({ ...p, colaboraciones: v }))}
+      />
+      <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
+      <Contador
+        titulo="Minicursos"
+        detalle={regla ? `+ ${regla.aprendizaje.puntos_minicurso} pts c/u` : "…"}
+        valor={plan.minicursos}
+        max={20}
+        onCambio={(v) => setPlan((p) => ({ ...p, minicursos: v }))}
+      />
+      <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
+      <Contador
+        titulo="Cursos"
+        detalle={regla ? `+ ${regla.aprendizaje.puntos_curso} pts c/u · llevas ${mes!.cursos} de ${regla.aprendizaje.tope_mes} con minicursos` : "…"}
+        valor={plan.cursos}
+        max={20}
+        onCambio={(v) => setPlan((p) => ({ ...p, cursos: v }))}
+      />
+      {d?.topado && (
+        <p className="rounded-[12px] bg-tile-amber px-3 py-2 text-body-sm text-on-gold-container text-pretty">
+          Llegas al tope del mes: solo cuentan {d.contadas.colaboraciones} colaboraciones y {d.contadas.cursos + d.contadas.minicursos} cursos.
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" roundness="full" onClick={ir("/ruta#buzon-dudas")}>
+          <Icono nombre="forum" className="text-[16px]" />
+          Buzón de dudas
+        </Button>
+        <Button variant="secondary" roundness="full" onClick={ir("/premios?vista=aprende")}>
+          <Icono nombre="school" className="text-[16px]" />
+          Ver cursos
+        </Button>
+      </div>
+    </Tarjeta>
   );
 }
 

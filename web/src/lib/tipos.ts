@@ -53,8 +53,38 @@ export interface MiMeta {
   puedeComprometerse: { valor: boolean; motivo: string | null };
 }
 
+export interface ReglaDesarrollo {
+  colaboracion: { puntos_util: number; tope_mes: number; tope_mismo_colega_mes: number };
+  aprendizaje: { puntos_minicurso: number; puntos_curso: number; tope_mes: number };
+}
+
+/** Lo ganado en el mes por colaborar (buzón de dudas) y aprender (cursos). */
+export interface DesarrolloMes {
+  colaboraciones: number;
+  puntos_colaboracion: number;
+  cursos: number;
+  puntos_aprendizaje: number;
+}
+
 export interface Simulacion {
-  entradas: { renovaciones: number; nuevos: number; recuperados: number; montoRenovacion: number; montoNuevo: number };
+  entradas: {
+    renovaciones: number;
+    nuevos: number;
+    recuperados: number;
+    montoRenovacion: number;
+    montoNuevo: number;
+    colaboraciones: number;
+    minicursos: number;
+    cursos: number;
+  };
+  /** Colaboración y aprendizaje: solo puntos, con los topes del mes (lo ya ganado se descuenta). */
+  desarrollo: {
+    regla: ReglaDesarrollo;
+    mes: DesarrolloMes;
+    contadas: { colaboraciones: number; minicursos: number; cursos: number };
+    topado: boolean;
+  };
+  puntos_detalle: { meta: number; colaboracion: number; aprendizaje: number };
   colocado_hoy: number;
   mora_hoy: number;
   colocacion: number;
@@ -216,4 +246,105 @@ export interface RutaClientes {
   plan: PlanRuta;
   /** estado: ARMANDO mientras la IA trabaja en segundo plano; LISTO o ERROR al terminar; null si no se pidió hoy. */
   ia: { disponible: boolean; estado: "ARMANDO" | "LISTO" | "ERROR" | null; aviso?: string; error?: string };
+}
+
+/* ------------------------------------------------------------------ Buzón de dudas (Mi Ruta) */
+
+export type AccionDuda = "COBRANZA" | "COBRANZA_PREVENTIVA" | "RENOVAR" | "RECUPERAR";
+
+/** Por qué se invitó a un colega: casos parecidos que tuvo y cuántos salieron bien. */
+export interface MotivoInvitacion {
+  criterio: "NORMALIZO_ATRASO" | "PAGO_PUNTUAL";
+  casos: number;
+  exitos: number;
+  tasa_exito: number;
+  misma_agencia: boolean;
+}
+
+export interface DudaResumen {
+  duda_id: string;
+  texto: string;
+  estado: "ABIERTA" | "RESUELTA";
+  ia_estado: "PENDIENTE" | "LISTA" | "ERROR";
+  accion: AccionDuda | null;
+  creado_en: string;
+  con_cliente: boolean;
+  cliente: string | null;
+  respuestas: number;
+  invitados: number;
+}
+
+export interface PedidoAyuda {
+  duda_id: string;
+  texto: string;
+  estado: "ABIERTA" | "RESUELTA";
+  accion: AccionDuda | null;
+  creado_en: string;
+  motivo: MotivoInvitacion;
+  autor: string;
+  agencia: string;
+  respondiste: boolean;
+  te_agradecieron: boolean;
+}
+
+export interface Buzon {
+  regla: ReglaDesarrollo["colaboracion"];
+  mes: DesarrolloMes;
+  mis_dudas: DudaResumen[];
+  te_piden_ayuda: PedidoAyuda[];
+}
+
+export interface MensajeDuda {
+  mensaje_id: number;
+  texto: string;
+  creado_en: string;
+  es_ia: boolean;
+  modelo: string | null;
+  fuentes: { codigo: string; titulo: string; fuente: string }[] | null;
+  autor_id: string | null;
+  autor: string | null;
+  es_autor_duda: boolean;
+  util: boolean;
+  puntos: number | null;
+}
+
+export interface Duda {
+  duda_id: string;
+  texto: string;
+  estado: "ABIERTA" | "RESUELTA";
+  accion: AccionDuda | null;
+  ia_estado: "PENDIENTE" | "LISTA" | "ERROR";
+  ia_error: string | null;
+  creado_en: string;
+  resuelta_en: string | null;
+  autor: { analista_id: string; nombre: string; agencia: string };
+  /** El código solo lo ven quien preguntó y su jefatura; los colegas invitados ven el perfil. */
+  cliente: { codigo?: string; sector: string | null; tipo_credito: string; producto: string; zona_tipo: string | null; monto_rango: string; dias_atraso: number | null } | null;
+  soy_autor: boolean;
+  soy_invitado: boolean;
+  puedo_responder: boolean;
+  puntos_util: number;
+  invitados: { analista_id: string; nombre: string; agencia: string; motivo: MotivoInvitacion; respondio: boolean }[];
+  mensajes: MensajeDuda[];
+}
+
+/* ------------------------------------------------------------------ Aprendizaje */
+
+export interface Curso {
+  curso_id: number;
+  codigo: string;
+  nombre: string;
+  tipo: "MINICURSO" | "CURSO";
+  tema: string;
+  minutos: number;
+  descripcion: string | null;
+  puntos: number;
+  completado_en: string | null;
+  puntos_ganados: number | null;
+}
+
+export interface Cursos {
+  regla: ReglaDesarrollo["aprendizaje"];
+  mes: DesarrolloMes;
+  cursos: Curso[];
 }

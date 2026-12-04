@@ -136,12 +136,42 @@ interface Retencion {
   causas: { variable: string; valor: number; aporte: number; texto: string }[];
   acciones: string[];
   monto_sugerido: number;
+  /** Lo que aportó a la Caja en 12 meses (postgres/ret/aporte_caja.sql); null si no tuvo cartera. */
+  aporte: Aporte | null;
+}
+
+interface Aporte {
+  total: number;
+  mensual: number;
+  meses: number;
+  saldo_promedio: number;
+  margen: number;
+  provision: number;
+  costo_analista: number;
+}
+
+/** Supuestos del costo de salida, del aporte y del fondo (ret.parametro_version). */
+interface ParametrosRetencion {
+  margen_financiero_anual: number;
+  tasa_arrastre_recurrentes: number;
+  aumento_mora_huerfana: number;
+  costo_seleccion: number;
+  costo_capacitacion: number;
+  meses_vacante: number;
+  meses_rampa: number;
+  anios_saldo_por_sol: number;
+  fondo_pct_bolsa: number;
+  tope_por_analista: number;
+  umbral_perdida_esperada: number;
+  costo_analista_mensual?: number;
 }
 
 interface RetencionGeneral {
   modelo: { version: string; datos: string; auc: number; auc_maximo: number; captura_top20: number; tasa_base: number } | null;
   periodo_bolsa: number;
-  parametros: { fondo_pct_bolsa: number; tope_por_analista: number; umbral_perdida_esperada: number } | null;
+  parametros: ParametrosRetencion | null;
+  notas?: Record<string, string> | null;
+  tramos_provision?: { tasa: number; hasta: number | null; categoria: string }[] | null;
   fondo: { agencia_id: number; agencia: string; bolsa: number; fondo: number; sugerido: number }[];
 }
 
@@ -524,8 +554,61 @@ function Seccion({ icono, titulo: t, children, extra }: { icono: string; titulo:
 
 const rango = (r: [number, Num], fmt: (x: number) => string) => (r[1] === null ? `más de ${fmt(r[0])}` : r[0] === r[1] ? fmt(r[0]) : `${fmt(r[0])} a ${fmt(r[1])}`);
 
+/** Una fórmula con las cifras del analista: "Pérdida esperada = 12,3 % × S/ 150.000 = S/ 18.450". */
+function Formula({ nombre, expresion, resultado }: { nombre: string; expresion: ReactNode; resultado: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 rounded-[12px] bg-surface-lowest px-3 py-2">
+      <span className="text-label-sm text-on-surface-variant">{nombre}</span>
+      <span className="text-body-sm tabular-nums text-on-surface">
+        {expresion} = <strong className="font-semibold">{resultado}</strong>
+      </span>
+    </div>
+  );
+}
+
+const tasa = (x: number | undefined, dec = 0) => (x === undefined ? "—" : pct(x, dec));
+
+/** Valor para la Caja: lo que aportó en 12 meses, de dónde sale y a cuántos meses de aporte equivale perderlo. */
+function SeccionAporte({ ap, costo, par }: { ap: Aporte; costo: number; par: ParametrosRetencion | null }) {
+  const veces = ap.costo_analista > 0 ? ap.margen / ap.costo_analista : null;
+  return (
+    <Seccion icono="savings" titulo="Valor para la Caja" extra={<span className="text-label-lg tabular-nums text-on-surface">{ap.meses} meses</span>}>
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Dato etiqueta="Aporte neto" valor={<span className={ap.total < 0 ? "text-brand-red" : "text-success-strong"}>{soles(ap.total)}</span>} nota={`${soles(ap.mensual)} al mes`} />
+        <Dato etiqueta="Margen que generó" valor={soles(ap.margen)} nota={`saldo medio ${solesMil(ap.saldo_promedio)}`} />
+        <Dato etiqueta="Provisión de su cartera" valor={soles(ap.provision)} nota="según días de atraso" />
+        <Dato etiqueta="Costo del analista" valor={soles(ap.costo_analista)} nota={veces !== null ? `su margen lo cubre ${num(veces, 1)} veces` : undefined} />
+      </dl>
+      <div className="flex flex-col gap-2 rounded-[16px] bg-surface-low p-3">
+        <span className="text-label-lg text-on-surface">Cómo se calcula</span>
+        <Formula
+          nombre="Aporte neto (12 meses)"
+          expresion={<>margen {soles(ap.margen)} − provisión {soles(ap.provision)} − costo {soles(ap.costo_analista)}</>}
+          resultado={soles(ap.total)}
+        />
+        <Formula
+          nombre="Margen"
+          expresion={<>Σ saldo de cada cierre × {tasa(par?.margen_financiero_anual)} anual ÷ 12 (saldo medio {solesMil(ap.saldo_promedio)} × {ap.meses} meses)</>}
+          resultado={soles(ap.margen)}
+        />
+        <Formula nombre="Costo del analista" expresion={<>{soles(par?.costo_analista_mensual ?? 4500)} al mes × {ap.meses} meses</>} resultado={soles(ap.costo_analista)} />
+        {ap.mensual > 0 && costo > 0 && (
+          <p className="text-label-sm text-on-surface-variant text-pretty">
+            Perderlo costaría {soles(costo)}: el equivalente a {num(costo / ap.mensual, 1)} meses de lo que aporta.
+          </p>
+        )}
+        {ap.total < 0 && (
+          <p className="text-label-sm text-on-surface-variant text-pretty">
+            Aporte negativo: la provisión de su cartera y su costo superan el margen. Suele pasar con carteras chicas (analistas nuevos) o con mora alta.
+          </p>
+        )}
+      </div>
+    </Seccion>
+  );
+}
+
 /** Retención: probabilidad del modelo, costo de perderlo en soles, causas y lo que se sugiere hacer. */
-function SeccionRetencion({ r }: { r: Retencion }) {
+function SeccionRetencion({ r, par }: { r: Retencion; par: ParametrosRetencion | null }) {
   const c = r.costo;
   return (
     <Seccion icono="shield_person" titulo="Retención" extra={<span className="text-label-lg tabular-nums text-on-surface">prioridad {r.prioridad}</span>}>
@@ -558,6 +641,47 @@ function SeccionRetencion({ r }: { r: Retencion }) {
           </div>
         </dl>
       </div>
+      <div className="flex flex-col gap-2 rounded-[16px] bg-surface-low p-3">
+        <span className="text-label-lg text-on-surface">Cómo se calcula</span>
+        <Formula
+          nombre="Costo si se va"
+          expresion={<>cartera que se lleva {soles(c.cartera_se_lleva)} + mora huérfana {soles(c.mora_huerfana)} + reemplazo {soles(c.reemplazo)}</>}
+          resultado={soles(c.total)}
+        />
+        <Formula
+          nombre="Cartera que se lleva"
+          expresion={<>saldo {soles(c.saldo)} × {pct(c.pct_recurrente)} en clientes recurrentes × {tasa(par?.tasa_arrastre_recurrentes)} que se irían con él × margen {tasa(par?.margen_financiero_anual)}</>}
+          resultado={soles(c.cartera_se_lleva)}
+        />
+        <Formula
+          nombre="Mora huérfana"
+          expresion={<>saldo que queda {soles(c.saldo_queda)} × {tasa(par?.aumento_mora_huerfana)} más de mora × {pct(c.provision_incremental)} de provisión adicional</>}
+          resultado={soles(c.mora_huerfana)}
+        />
+        <Formula
+          nombre="Reemplazo"
+          expresion={
+            <>
+              selección y capacitación {soles((par?.costo_seleccion ?? 0) + (par?.costo_capacitacion ?? 0))} + (colocación {solesMil(c.coloc_mensual)} × {par?.meses_vacante ?? "—"} mes de vacante +
+              brecha {solesMil(Math.max(0, c.coloc_mensual - c.coloc_nuevo))} × {par?.meses_rampa ?? "—"} meses de rampa ÷ 2) × margen {tasa(par?.margen_financiero_anual)} ×{" "}
+              {num(par?.anios_saldo_por_sol ?? null, 2)} años de saldo por sol
+            </>
+          }
+          resultado={soles(c.reemplazo)}
+        />
+        <Formula nombre="Pérdida esperada" expresion={<>{pct(r.prob_3m, 1)} de probabilidad de irse en 3 meses × {soles(c.total)}</>} resultado={soles(r.perdida_esperada)} />
+        <Formula
+          nombre="Fondo sugerido"
+          expresion={
+            r.perdida_esperada < (par?.umbral_perdida_esperada ?? 0) ? (
+              <>su pérdida esperada no llega al umbral de {soles(par?.umbral_perdida_esperada ?? 0)}</>
+            ) : (
+              <>parte del fondo proporcional a su pérdida esperada, con tope de {soles(par?.tope_por_analista ?? 0)}</>
+            )
+          }
+          resultado={r.monto_sugerido > 0 ? soles(r.monto_sugerido) : "S/ 0"}
+        />
+      </div>
       {r.causas.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <span className="text-label-lg text-on-surface">Qué sube su riesgo</span>
@@ -585,7 +709,7 @@ function SeccionRetencion({ r }: { r: Retencion }) {
   );
 }
 
-function FichaAnalista({ a, tituloId }: { a: PerfilAnalista; tituloId: string }) {
+function FichaAnalista({ a, tituloId, par }: { a: PerfilAnalista; tituloId: string; par: ParametrosRetencion | null }) {
   const f = a.fuga, c = a.cartera, q = a.calidad, p = a.productividad, inc = a.incentivos, act = a.actividad, pf = a.perfil;
   const senales = Object.entries(f.senales).sort((x, y) => (y[1].peso * (y[1].puntaje ?? 0)) - (x[1].peso * (x[1].puntaje ?? 0)));
   const dims = Object.entries(a.desempeno.dimensiones ?? {}).sort((x, y) => y[1].peso - x[1].peso);
@@ -621,6 +745,9 @@ function FichaAnalista({ a, tituloId }: { a: PerfilAnalista; tituloId: string })
         <div className="flex flex-wrap gap-2">
           <FichaNivel nivel={f.nivel} />
           <span className="inline-flex items-center rounded-full bg-tile-lavender px-2.5 py-0.5 text-label-sm text-primary">Desempeño {num(a.desempeno.indice)}/100</span>
+          {a.retencion?.aporte && (
+            <span className="inline-flex items-center rounded-full bg-success-container px-2.5 py-0.5 text-label-sm text-on-success-container">Aportó {solesMil(a.retencion.aporte.total)} en 12 meses</span>
+          )}
           {a.retencion ? (
             <span className="inline-flex items-center rounded-full bg-surface-high px-2.5 py-0.5 text-label-sm text-on-surface">Costo si se va: {solesMil(a.retencion.costo.total)}</span>
           ) : (
@@ -632,7 +759,8 @@ function FichaAnalista({ a, tituloId }: { a: PerfilAnalista; tituloId: string })
       </header>
 
       <div className="flex flex-col gap-7 px-5 py-5 md:px-6">
-        {a.retencion && <SeccionRetencion r={a.retencion} />}
+        {a.retencion?.aporte && <SeccionAporte ap={a.retencion.aporte} costo={a.retencion.costo.total} par={par} />}
+        {a.retencion && <SeccionRetencion r={a.retencion} par={par} />}
 
         <Seccion icono="directions_run" titulo={a.retencion ? "Señales de fuga" : "Riesgo de fuga"} extra={<span className="text-label-lg tabular-nums text-on-surface">{num((f.puntaje ?? 0) * 100)}/100</span>}>
           {f.nivel_tipico && (
@@ -1274,6 +1402,144 @@ function Pestanas<T extends string>({ valor, onCambio, opciones, panel }: { valo
   );
 }
 
+/** Columna "Aporte a la Caja": margen de su cartera − provisión − su costo, en 12 meses (ret.aporte_caja). */
+const colAporte: Columna<PerfilAnalista> = {
+  id: "aporte",
+  titulo: "Aporte a la Caja",
+  numero: true,
+  valor: (a) => a.retencion?.aporte?.total ?? null,
+  celda: (a) => {
+    const ap = a.retencion?.aporte;
+    if (!ap) return "—";
+    return (
+      <span className="flex flex-col items-end">
+        <span className={cn("whitespace-nowrap font-medium", ap.total < 0 ? "text-brand-red" : "text-success-strong")}>{soles(ap.total)}</span>
+        <span className="text-label-sm whitespace-nowrap text-on-surface-variant">{ap.meses} meses</span>
+      </span>
+    );
+  },
+};
+
+/**
+ * Criterios para ponerle valor en soles a un analista y fórmulas de aporte, costo si se va, pérdida esperada y fondo
+ * sugerido, con los supuestos vigentes (ret.parametro_version) y los tramos de provisión SBS.
+ */
+function Metodologia({ ret, tituloId }: { ret: RetencionGeneral; tituloId: string }) {
+  const p = ret.parametros;
+  const notas = ret.notas ?? {};
+  const tramos = ret.tramos_provision ?? [];
+  const CRITERIOS: { criterio: string; como: string; estado: "EN_CALCULO" | "PROPUESTO" }[] = [
+    { criterio: "Margen de su cartera", como: "Saldo de cada cierre × margen financiero anual ÷ 12. Es el ingreso que la cartera deja después del costo de fondeo.", estado: "EN_CALCULO" },
+    { criterio: "Calidad de la cartera", como: "Provisión que exige su cartera según días de atraso (tramos SBS). Se resta: es dinero que la Caja inmoviliza.", estado: "EN_CALCULO" },
+    { criterio: "Costo del analista", como: "Sueldo, cargas sociales, movilidad y equipo por mes con cartera. Se resta.", estado: "EN_CALCULO" },
+    { criterio: "Clientes fieles al analista", como: "% del saldo en clientes con 2 o más créditos con él × tasa de arrastre: la cartera que se iría con él.", estado: "EN_CALCULO" },
+    { criterio: "Cartera que queda sin dueño", como: "Más mora en la cartera reasignada × la provisión adicional que genera.", estado: "EN_CALCULO" },
+    { criterio: "Costo de reemplazo", como: "Selección, capacitación, colocación perdida en la vacante y brecha mientras el nuevo aprende (rampa).", estado: "EN_CALCULO" },
+    { criterio: "Probabilidad de irse", como: "Modelo de fuga (LightGBM): convierte el costo en pérdida esperada a 3 meses.", estado: "EN_CALCULO" },
+    { criterio: "Colaboración con colegas", como: "Respuestas útiles en el buzón de dudas × valor de una hora de mentoría o de la mora que se evitó en el caso del colega.", estado: "PROPUESTO" },
+    { criterio: "Formación", como: "Cursos completados: menor devolución de expedientes y menos mora frente a pares sin el curso (medir antes y después).", estado: "PROPUESTO" },
+    { criterio: "Venta cruzada", como: "Ahorros, seguros y otros productos que vende a sus clientes × su margen. Falta el dato en la réplica del core.", estado: "PROPUESTO" },
+    { criterio: "Satisfacción y referidos", como: "Clientes nuevos que llegan referidos por sus clientes × valor de un cliente nuevo (margen esperado de su primer crédito).", estado: "PROPUESTO" },
+  ];
+  const sup = (k: keyof ParametrosRetencion, fmt: (x: number) => string) => (p && p[k] !== undefined ? fmt(p[k] as number) : "—");
+
+  return (
+    <>
+      <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-outline-variant bg-surface-lowest px-5 pt-4 pb-3.5 md:px-6">
+        <div className="flex flex-col gap-0.5">
+          <h1 id={tituloId} className="font-display text-headline text-primary">Cuánto vale un analista para la Caja</h1>
+          <p className="text-body-sm text-on-surface-variant">Criterios, fórmulas y supuestos vigentes. Las cifras de cada analista están en su ficha.</p>
+        </div>
+        <BotonCerrar />
+      </header>
+      <div className="flex flex-col gap-7 px-5 py-5 md:px-6">
+        <Seccion icono="checklist" titulo="Criterios para ponerle valor">
+          <ul className="flex flex-col gap-2">
+            {CRITERIOS.map((c) => (
+              <li key={c.criterio} className="flex flex-col gap-0.5 rounded-[14px] bg-surface-low px-3.5 py-2.5">
+                <span className="flex flex-wrap items-center gap-2 text-label-lg text-on-surface">
+                  {c.criterio}
+                  <span className={cn("rounded-full px-2 py-0.5 text-label-sm", c.estado === "EN_CALCULO" ? "bg-success-container text-on-success-container" : "bg-gold-container text-on-gold-container")}>
+                    {c.estado === "EN_CALCULO" ? "en el cálculo" : "propuesto"}
+                  </span>
+                </span>
+                <span className="text-body-sm text-on-surface-variant text-pretty">{c.como}</span>
+              </li>
+            ))}
+          </ul>
+        </Seccion>
+
+        <Seccion icono="functions" titulo="Fórmulas">
+          <div className="flex flex-col gap-2">
+            <Formula
+              nombre="Aporte a la Caja (12 meses)"
+              expresion={<>Σ (saldo de su cartera en cada cierre × {sup("margen_financiero_anual", (x) => pct(x))} ÷ 12) − provisión de su cartera − {sup("costo_analista_mensual", soles)} × meses con cartera</>}
+              resultado="aporte neto"
+            />
+            <Formula nombre="Costo si se va" expresion={<>cartera que se lleva + mora de la cartera que queda sin dueño + reemplazo</>} resultado="costo" />
+            <Formula
+              nombre="· Cartera que se lleva"
+              expresion={<>saldo × (% del saldo en clientes recurrentes × {sup("tasa_arrastre_recurrentes", (x) => pct(x))} de arrastre) × {sup("margen_financiero_anual", (x) => pct(x))} de margen</>}
+              resultado="cartera que se lleva"
+            />
+            <Formula
+              nombre="· Mora huérfana"
+              expresion={<>saldo que queda × {sup("aumento_mora_huerfana", (x) => pct(x))} más de mora × (provisión media de la cartera en mora − provisión normal)</>}
+              resultado="mora huérfana"
+            />
+            <Formula
+              nombre="· Reemplazo"
+              expresion={
+                <>
+                  {sup("costo_seleccion", soles)} de selección + {sup("costo_capacitacion", soles)} de capacitación + (colocación mensual × {sup("meses_vacante", (x) => String(x))} mes de vacante + (su colocación −
+                  la de un nuevo) × {sup("meses_rampa", (x) => String(x))} meses ÷ 2) × margen × {sup("anios_saldo_por_sol", (x) => num(x, 2))} años de saldo por sol colocado
+                </>
+              }
+              resultado="reemplazo"
+            />
+            <Formula nombre="Pérdida esperada" expresion={<>probabilidad de irse en 3 meses × costo si se va</>} resultado="prioridad de retención" />
+            <Formula
+              nombre="Fondo sugerido"
+              expresion={
+                <>
+                  fondo = {sup("fondo_pct_bolsa", (x) => pct(x))} de las bolsas de bonos del mes siguiente; se reparte en proporción a la pérdida esperada entre quienes superan{" "}
+                  {sup("umbral_perdida_esperada", soles)}, con tope de {sup("tope_por_analista", soles)} por analista y sin pasar su pérdida esperada (lo que liberan los topados se reparte de nuevo)
+                </>
+              }
+              resultado="monto sugerido"
+            />
+          </div>
+          {tramos.length > 0 && (
+            <p className="text-label-sm text-on-surface-variant text-pretty">
+              Provisión por días de atraso (regla PROVISION_SBS):{" "}
+              {tramos.map((t, i) => `${t.categoria} ${pct(t.tasa)} ${t.hasta === null ? `más de ${tramos[i - 1]?.hasta ?? 0} días` : `hasta ${t.hasta} días`}`).join(" · ")}.
+            </p>
+          )}
+        </Seccion>
+
+        <Seccion icono="rule" titulo="Supuestos y de dónde salen">
+          <dl className="flex flex-col gap-1.5">
+            {Object.entries(notas).map(([k, v]) => (
+              <div key={k} className="flex flex-col gap-0.5 rounded-[12px] bg-surface-low px-3 py-2 sm:flex-row sm:gap-3">
+                <dt className="shrink-0 text-label text-on-surface sm:w-56">
+                  {titulo(k)}
+                  {typeof (p as unknown as Record<string, unknown> | null)?.[k] === "number" && (
+                    <span className="tabular-nums text-on-surface-variant"> ({String((p as unknown as Record<string, number>)[k]).replace(".", ",")})</span>
+                  )}
+                </dt>
+                <dd className="text-body-sm text-on-surface-variant text-pretty">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-label-sm text-on-surface-variant text-pretty">
+            Son sugerencias para priorizar, no reservan presupuesto. Con datos reales, el margen y la provisión salen de los EEFF de la Caja y el costo del analista, de planillas.
+          </p>
+        </Seccion>
+      </div>
+    </>
+  );
+}
+
 export function Perfilado() {
   const { usuario } = useSesion();
   const jefatura = !!usuario?.roles.some((r) => r.rol === "JEFATURA");
@@ -1308,6 +1574,9 @@ export function Perfilado() {
     return Object.entries(d).sort((x, y) => y[1].peso - x[1].peso).map(([k]) => k);
   }, [filas]);
 
+  const [metodo, setMetodo] = useState(false);
+  const idMetodo = useId();
+
   const colFuga: Columna<PerfilAnalista>[] = useMemo(
     () => [
       { id: "pos", titulo: "#", celda: (_, n) => <Posicion n={n} />, clase: "w-12" },
@@ -1336,6 +1605,7 @@ export function Perfilado() {
           ),
       },
       { id: "motivos", titulo: "Por qué", celda: (a) => <PorQue a={a} /> },
+      colAporte,
       {
         id: "costo",
         titulo: "Costo si se va",
@@ -1384,6 +1654,7 @@ export function Perfilado() {
         valor: (a) => a.desempeno.dimensiones?.[d]?.puntaje ?? null,
         celda: (a) => num(a.desempeno.dimensiones?.[d]?.puntaje ?? null),
       })),
+      colAporte,
       { id: "fuga", titulo: "Riesgo de fuga", valor: (a) => a.fuga.puntaje, celda: (a) => <FichaNivel nivel={a.fuga.nivel} />, clase: "pl-4" },
     ],
     [dimensiones],
@@ -1416,6 +1687,7 @@ export function Perfilado() {
       <p className="text-label-sm text-on-surface-variant">
         {a.retencion ? (
           <>
+            {a.retencion.aporte && <>Aportó {soles(a.retencion.aporte.total)} en 12 meses · </>}
             Costo si se va {costoDe(a)} · pérdida esperada <span className="font-medium text-on-surface tabular-nums">{soles(a.retencion.perdida_esperada)}</span>
             {a.retencion.monto_sugerido > 0 && <> · fondo {soles(a.retencion.monto_sugerido)}</>}
           </>
@@ -1554,6 +1826,16 @@ export function Perfilado() {
                 </>
               )}
             </span>
+            {r && (
+              <button
+                type="button"
+                onClick={() => setMetodo(true)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-outline-variant px-4 text-label-lg text-primary transition-colors hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <Icono nombre="functions" className="text-[18px]" />
+                Criterios y fórmulas
+              </button>
+            )}
             {editor && (
               <button
                 type="button"
@@ -1587,7 +1869,10 @@ export function Perfilado() {
       {cuerpo}
 
       <Dialogo abierto={!!elegido} alCerrar={() => setElegido(null)} tituloId={idFicha} lado>
-        {elegido && <FichaAnalista a={elegido} tituloId={idFicha} />}
+        {elegido && <FichaAnalista a={elegido} tituloId={idFicha} par={r?.retencion.parametros ?? null} />}
+      </Dialogo>
+      <Dialogo abierto={metodo} alCerrar={() => setMetodo(false)} tituloId={idMetodo}>
+        {r && <Metodologia ret={r.retencion} tituloId={idMetodo} />}
       </Dialogo>
       {editor && (
         <Dialogo abierto={editando} alCerrar={() => setEditando(false)} tituloId={idEditor}>

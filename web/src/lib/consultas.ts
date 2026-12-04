@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
-import type { Canje, EventoCoyuntura, InformeResumen, Liquidacion, MiMeta, Mision, Puntos, Recompensa, RutaClientes } from "./tipos";
+import type { Buzon, Canje, Cursos, Duda, EventoCoyuntura, InformeResumen, Liquidacion, MiMeta, Mision, Puntos, Recompensa, RutaClientes } from "./tipos";
 
 export const claves = {
   miMeta: ["mi-meta"] as const,
@@ -12,6 +12,9 @@ export const claves = {
   historial: ["historial"] as const,
   informes: ["informes"] as const,
   rutaClientes: ["ruta-clientes"] as const,
+  dudas: ["dudas"] as const,
+  duda: (id: string) => ["dudas", id] as const,
+  cursos: ["cursos"] as const,
 };
 
 export const useMiMeta = () => useQuery({ queryKey: claves.miMeta, queryFn: () => api<MiMeta>("/mi-meta") });
@@ -29,3 +32,13 @@ export const useRutaClientes = () =>
     queryFn: () => api<RutaClientes>("/ruta"),
     refetchInterval: (q) => (q.state.data?.ia.estado === "ARMANDO" ? 3000 : false),
   });
+export const useBuzon = () => useQuery({ queryKey: claves.dudas, queryFn: () => api<Buzon>("/dudas") });
+// mientras la IA responde en segundo plano se consulta cada 3 s hasta que termine
+export const useDuda = (id: string | null) =>
+  useQuery({
+    queryKey: claves.duda(id ?? ""),
+    queryFn: () => api<Duda>(`/dudas/${id}`),
+    enabled: !!id,
+    refetchInterval: (q) => (q.state.data?.ia_estado === "PENDIENTE" ? 3000 : false),
+  });
+export const useCursos = () => useQuery({ queryKey: claves.cursos, queryFn: () => api<Cursos>("/cursos") });

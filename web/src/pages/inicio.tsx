@@ -17,6 +17,8 @@ const ORIGEN: Record<string, string> = {
   MISION: "por completar una misión",
   RECUPERACION: "por recuperar clientes en mora",
   PISO_COYUNTURA: "por tu esfuerzo en coyuntura",
+  COLABORACION: "por ayudar a un colega con su duda",
+  APRENDIZAJE: "por completar un curso",
 };
 
 /** Pasos de una misión: confirmada → evidencias → validada. */
