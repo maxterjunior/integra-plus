@@ -962,7 +962,7 @@ INSERT INTO ret.parametro_version (vigente_desde_periodo, parametros, notas) VAL
    "anios_saldo_por_sol": "Saldo-año que genera cada sol colocado: amortización promedio de 20 meses → 20/12/2.",
    "fondo_pct_bolsa": "Parte de la bolsa BONO del mes siguiente que se aparta para retención (el resto sigue pagando metas).",
    "tope_por_analista": "Máximo sugerido por analista y mes (S/).",
-   "umbral_perdida_esperada": "Solo se sugiere monto si probabilidad × costo supera este valor (S/); en la demo deja ~el 25% de mayor pérdida esperada.",
+   "umbral_perdida_esperada": "Solo se sugiere monto si probabilidad × costo supera este valor (S/); en la demo deja ~el 25% de mayor pérdida estimada.",
    "costo_analista_mensual": "Supuesto de RRHH: sueldo, cargas sociales, movilidad y equipo de un analista por mes (S/). Se resta en el aporte neto a la Caja."}');
 
 -- ---------------------------------------------------------------------

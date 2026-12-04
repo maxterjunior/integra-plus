@@ -22,7 +22,7 @@ type Analista = {
 };
 
 describe("ret.get_priorizacion", () => {
-  test("RRHH ve a todos ordenados por pérdida esperada y cada costo cuadra con sus partes", async () => {
+  test("RRHH ve a todos ordenados por pérdida estimada y cada costo cuadra con sus partes", async () => {
     const r = await proc("ret.get_priorizacion", { usuario_id: await usuarioDe("patricia.linares1@demo.integra.test"), hoy: HOY });
     const lista: Analista[] = r.analistas;
     expect(lista.length).toBe(50);
@@ -56,7 +56,7 @@ describe("ret.get_priorizacion", () => {
     }
     // un solo fondo para toda la Caja: lo sugerido no pasa el total
     expect(lista.reduce((s, a) => s + a.monto_sugerido, 0)).toBeLessThanOrEqual(fondo);
-    // a más pérdida esperada, nunca menos monto (salvo que el de arriba ya esté en su tope)
+    // a más pérdida estimada, nunca menos monto (salvo que el de arriba ya esté en su tope)
     const elegibles = lista.filter((a) => a.perdida_esperada >= umbral_perdida_esperada);
     expect(elegibles.length).toBeGreaterThan(0);
     for (let i = 1; i < elegibles.length; i++) expect(elegibles[i - 1]!.monto_sugerido).toBeGreaterThanOrEqual(elegibles[i]!.monto_sugerido);

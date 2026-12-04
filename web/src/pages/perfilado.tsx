@@ -554,7 +554,7 @@ function Seccion({ icono, titulo: t, children, extra }: { icono: string; titulo:
 
 const rango = (r: [number, Num], fmt: (x: number) => string) => (r[1] === null ? `más de ${fmt(r[0])}` : r[0] === r[1] ? fmt(r[0]) : `${fmt(r[0])} a ${fmt(r[1])}`);
 
-/** Una fórmula con las cifras del analista: "Pérdida esperada = 12,3 % × S/ 150.000 = S/ 18.450". */
+/** Una fórmula con las cifras del analista: "Pérdida estimada = 12,3 % × S/ 150.000 = S/ 18.450". */
 function Formula({ nombre, expresion, resultado }: { nombre: string; expresion: ReactNode; resultado: string }) {
   return (
     <div className="flex flex-col gap-0.5 rounded-[12px] bg-surface-lowest px-3 py-2">
@@ -615,7 +615,7 @@ function SeccionRetencion({ r, par }: { r: Retencion; par: ParametrosRetencion |
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Dato etiqueta="Prob. de irse en 3 meses" valor={pct(r.prob_3m, 1)} nota="modelo de fuga" />
         <Dato etiqueta="Costo si se va" valor={soles(c.total)} />
-        <Dato etiqueta="Pérdida esperada" valor={soles(r.perdida_esperada)} nota="probabilidad × costo" />
+        <Dato etiqueta="Pérdida estimada" valor={soles(r.perdida_esperada)} nota="probabilidad × costo" />
         <Dato etiqueta="Fondo sugerido" valor={r.monto_sugerido > 0 ? soles(r.monto_sugerido) : "—"} nota={r.monto_sugerido > 0 ? "del fondo de retención" : "no alcanza el umbral"} />
       </dl>
       <div className="flex flex-col gap-2 rounded-[16px] bg-surface-low p-3">
@@ -669,14 +669,14 @@ function SeccionRetencion({ r, par }: { r: Retencion; par: ParametrosRetencion |
           }
           resultado={soles(c.reemplazo)}
         />
-        <Formula nombre="Pérdida esperada" expresion={<>{pct(r.prob_3m, 1)} de probabilidad de irse en 3 meses × {soles(c.total)}</>} resultado={soles(r.perdida_esperada)} />
+        <Formula nombre="Pérdida estimada" expresion={<>{pct(r.prob_3m, 1)} de probabilidad de irse en 3 meses × {soles(c.total)}</>} resultado={soles(r.perdida_esperada)} />
         <Formula
           nombre="Fondo sugerido"
           expresion={
             r.perdida_esperada < (par?.umbral_perdida_esperada ?? 0) ? (
-              <>su pérdida esperada no llega al umbral de {soles(par?.umbral_perdida_esperada ?? 0)}</>
+              <>su pérdida estimada no llega al umbral de {soles(par?.umbral_perdida_esperada ?? 0)}</>
             ) : (
-              <>parte del fondo proporcional a su pérdida esperada, con tope de {soles(par?.tope_por_analista ?? 0)}</>
+              <>parte del fondo proporcional a su pérdida estimada, con tope de {soles(par?.tope_por_analista ?? 0)}</>
             )
           }
           resultado={r.monto_sugerido > 0 ? soles(r.monto_sugerido) : "S/ 0"}
@@ -1372,7 +1372,7 @@ function PorQue({ a }: { a: PerfilAnalista }) {
 }
 
 const costoDe = (a: PerfilAnalista) => (a.retencion ? solesMil(a.retencion.costo.total) : (COSTO[a.fuga.costo_salida ?? ""] ?? "—").toLowerCase());
-/** Prioridad de retención: pérdida esperada en soles (modelo) o, sin puntuación, la de las reglas. */
+/** Prioridad de retención: pérdida estimada en soles (modelo) o, sin puntuación, la de las reglas. */
 const prioridadDe = (a: PerfilAnalista) => a.retencion?.perdida_esperada ?? a.fuga.prioridad_retencion;
 const nombreCorto = (n: string) => n.split(" ").slice(0, 2).join(" ");
 
@@ -1421,7 +1421,7 @@ const colAporte: Columna<PerfilAnalista> = {
 };
 
 /**
- * Criterios para ponerle valor en soles a un analista y fórmulas de aporte, costo si se va, pérdida esperada y fondo
+ * Criterios para ponerle valor en soles a un analista y fórmulas de aporte, costo si se va, pérdida estimada y fondo
  * sugerido, con los supuestos vigentes (ret.parametro_version) y los tramos de provisión SBS.
  */
 function Metodologia({ ret, tituloId }: { ret: RetencionGeneral; tituloId: string }) {
@@ -1435,7 +1435,7 @@ function Metodologia({ ret, tituloId }: { ret: RetencionGeneral; tituloId: strin
     { criterio: "Clientes fieles al analista", como: "% del saldo en clientes con 2 o más créditos con él × tasa de arrastre: la cartera que se iría con él.", estado: "EN_CALCULO" },
     { criterio: "Cartera que queda sin dueño", como: "Más mora en la cartera reasignada × la provisión adicional que genera.", estado: "EN_CALCULO" },
     { criterio: "Costo de reemplazo", como: "Selección, capacitación, colocación perdida en la vacante y brecha mientras el nuevo aprende (rampa).", estado: "EN_CALCULO" },
-    { criterio: "Probabilidad de irse", como: "Modelo de fuga (LightGBM): convierte el costo en pérdida esperada a 3 meses.", estado: "EN_CALCULO" },
+    { criterio: "Probabilidad de irse", como: "Modelo de fuga (LightGBM): convierte el costo en pérdida estimada a 3 meses.", estado: "EN_CALCULO" },
     { criterio: "Colaboración con colegas", como: "Respuestas útiles en el buzón de dudas × valor de una hora de mentoría o de la mora que se evitó en el caso del colega.", estado: "PROPUESTO" },
     { criterio: "Formación", como: "Cursos completados: menor devolución de expedientes y menos mora frente a pares sin el curso (medir antes y después).", estado: "PROPUESTO" },
     { criterio: "Venta cruzada", como: "Ahorros, seguros y otros productos que vende a sus clientes × su margen. Falta el dato en la réplica del core.", estado: "PROPUESTO" },
@@ -1497,13 +1497,13 @@ function Metodologia({ ret, tituloId }: { ret: RetencionGeneral; tituloId: strin
               }
               resultado="reemplazo"
             />
-            <Formula nombre="Pérdida esperada" expresion={<>probabilidad de irse en 3 meses × costo si se va</>} resultado="prioridad de retención" />
+            <Formula nombre="Pérdida estimada" expresion={<>probabilidad de irse en 3 meses × costo si se va</>} resultado="prioridad de retención" />
             <Formula
               nombre="Fondo sugerido"
               expresion={
                 <>
-                  fondo = {sup("fondo_pct_bolsa", (x) => pct(x))} de las bolsas de bonos del mes siguiente; se reparte en proporción a la pérdida esperada entre quienes superan{" "}
-                  {sup("umbral_perdida_esperada", soles)}, con tope de {sup("tope_por_analista", soles)} por analista y sin pasar su pérdida esperada (lo que liberan los topados se reparte de nuevo)
+                  fondo = {sup("fondo_pct_bolsa", (x) => pct(x))} de las bolsas de bonos del mes siguiente; se reparte en proporción a la pérdida estimada entre quienes superan{" "}
+                  {sup("umbral_perdida_esperada", soles)}, con tope de {sup("tope_por_analista", soles)} por analista y sin pasar su pérdida estimada (lo que liberan los topados se reparte de nuevo)
                 </>
               }
               resultado="monto sugerido"
@@ -1615,7 +1615,7 @@ export function Perfilado() {
       },
       {
         id: "prioridad",
-        titulo: "Pérdida esperada",
+        titulo: "Pérdida estimada",
         numero: true,
         valor: prioridadDe,
         celda: (a) => <span className="whitespace-nowrap font-medium text-on-surface">{a.retencion ? soles(a.retencion.perdida_esperada) : num(a.fuga.prioridad_retencion, 2)}</span>,
@@ -1688,7 +1688,7 @@ export function Perfilado() {
         {a.retencion ? (
           <>
             {a.retencion.aporte && <>Aportó {soles(a.retencion.aporte.total)} en 12 meses · </>}
-            Costo si se va {costoDe(a)} · pérdida esperada <span className="font-medium text-on-surface tabular-nums">{soles(a.retencion.perdida_esperada)}</span>
+            Costo si se va {costoDe(a)} · pérdida estimada <span className="font-medium text-on-surface tabular-nums">{soles(a.retencion.perdida_esperada)}</span>
             {a.retencion.monto_sugerido > 0 && <> · fondo {soles(a.retencion.monto_sugerido)}</>}
           </>
         ) : (
@@ -1742,7 +1742,7 @@ export function Perfilado() {
         <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-label="Resumen">
           <Kpi icono="group" titulo="Analistas" valor={miles(filas.length)} nota={`cierre de ${mesDe(r.periodo)}`} tono="bg-tile-lavender text-primary" />
           <Kpi icono="crisis_alert" titulo="Riesgo alto de fuga" valor={miles(altos.length)} nota={`${miles(medios.length)} más en riesgo medio`} tono="bg-primary-container text-brand-red" />
-          <Kpi icono="person_alert" titulo="Retener primero" valor={primero ? nombreCorto(primero.nombre) : "—"} nota={primero ? (primero.retencion ? `pérdida esperada ${soles(primero.retencion.perdida_esperada)}` : `${nivelBonito(primero.perfil.categoria)} · costo ${costoDe(primero)}`) : ""} tono="bg-gold-container text-on-gold-container" />
+          <Kpi icono="person_alert" titulo="Retener primero" valor={primero ? nombreCorto(primero.nombre) : "—"} nota={primero ? (primero.retencion ? `pérdida estimada ${soles(primero.retencion.perdida_esperada)}` : `${nivelBonito(primero.perfil.categoria)} · costo ${costoDe(primero)}`) : ""} tono="bg-gold-container text-on-gold-container" />
           <Kpi icono="military_tech" titulo="Desempeño promedio" valor={`${num(promedio)}/100`} nota={mejor ? `mejor: ${nombreCorto(mejor.nombre)} (${num(mejor.desempeno.indice)})` : ""} tono="bg-success-container text-on-success-container" />
         </section>
 
@@ -1766,7 +1766,7 @@ export function Perfilado() {
               <p className="max-w-3xl text-body-sm text-on-surface-variant text-pretty">
                 {vista === "fuga"
                   ? ret.modelo
-                    ? "Ordenado por pérdida esperada: probabilidad de irse en 3 meses × costo de perderlo."
+                    ? "Ordenado por pérdida estimada: probabilidad de irse en 3 meses × costo de perderlo."
                     : "Ordenado por prioridad de retención: riesgo de fuga × costo de perderlo."
                   : "Índice de 0 a 100: percentil ponderado por dimensión."}
               </p>

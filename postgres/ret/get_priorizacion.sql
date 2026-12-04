@@ -3,11 +3,11 @@
 -- La usan GET /retencion (ret.get_priorizacion) y el perfilado (kpi.get_perfil_analistas agrega "retencion"
 -- a cada analista). El cálculo es siempre sobre todos los analistas, porque el fondo y la prioridad son
 -- institucionales; cada llamada filtra después lo que el usuario puede ver.
---   * pérdida esperada = prob. de salir en 3 meses (ret.riesgo_fuga, último modelo del periodo) × costo (ret.costos_perdida)
+--   * pérdida estimada = prob. de salir en 3 meses (ret.riesgo_fuga, último modelo del periodo) × costo (ret.costos_perdida)
 --   * fondo de retención = % de las bolsas BONO de p_bolsa de todas las agencias, en un solo fondo institucional
 --     (así quien más le costaría perder a la Caja recibe más, sin importar cuántos casos tenga su agencia).
---     Se reparte en proporción a la pérdida esperada entre quienes superan el umbral, con tope por analista y
---     sin pasar su pérdida esperada; lo que liberan los que llegan al tope se reparte otra vez entre los demás.
+--     Se reparte en proporción a la pérdida estimada entre quienes superan el umbral, con tope por analista y
+--     sin pasar su pérdida estimada; lo que liberan los que llegan al tope se reparte otra vez entre los demás.
 --   Es una sugerencia: no reserva presupuesto.
 
 -- Modelo con el que se puntuó p_periodo (NULL si no hay puntuación).
