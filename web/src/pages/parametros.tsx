@@ -5,6 +5,7 @@ import { Icono } from "@/components/integra/marca";
 import { Cargando, ErrorCarga } from "@/components/integra/estados";
 import { NAV_GERENCIA, PantallaJefatura } from "@/components/integra/jefatura";
 import { Campo, conValor, Version } from "@/components/integra/parametros";
+import { EditorPerfilado, type ParametrosPerfil } from "@/components/integra/editor-perfilado";
 import { toast } from "@/components/ui/toast";
 import { api, ErrorApi } from "@/lib/api";
 import { fechaDeMarca, miles } from "@/lib/formato";
@@ -225,9 +226,21 @@ function PestanaMetas() {
   return <EditorMetas key={`${q.data.MI_META.vigente.id}-${q.data.DESARROLLO.vigente.id}`} datos={q.data} />;
 }
 
+// ----------------------------------------------------------------------------- pestaña: perfilado
+function PestanaPerfilado() {
+  const idTitulo = useId();
+  const q = useQuery({ queryKey: ["perfil-parametros"], queryFn: () => api<ParametrosPerfil>("/perfil/parametros") });
+  if (q.isPending) return <Cargando bloques={2} />;
+  if (q.isError) return <ErrorCarga error={q.error} reintentar={() => q.refetch()} />;
+  return <EditorPerfilado key={JSON.stringify(Object.values(q.data).map((p) => p.vigente.id))} parametros={q.data} tituloId={idTitulo} />;
+}
+
 // ----------------------------------------------------------------------------- página
 /** Pestañas del mantenedor: cada grupo de parámetros nuevo se agrega aquí. */
-const PESTANAS = [{ v: "metas", texto: "Metas", icono: "flag", panel: PestanaMetas }] as const;
+const PESTANAS = [
+  { v: "metas", texto: "Metas", icono: "flag", panel: PestanaMetas },
+  { v: "perfilado", texto: "Perfilado", icono: "person_search", panel: PestanaPerfilado },
+] as const;
 
 export function ParametrosGerencia() {
   const [params, setParams] = useSearchParams();
