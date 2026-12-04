@@ -11,8 +11,8 @@ const PERFILADO: ItemNav = { a: "/perfilado", icono: "person_search", texto: "Pe
 
 export const NAV_JEFATURA: ItemNav[] = [
   { a: "/equipo", icono: "track_changes", texto: "Metas", fin: true },
-  { a: "/equipo/informes", icono: "description", texto: "Informes", fin: false },
   PERFILADO,
+  { a: "/equipo/informes", icono: "description", texto: "Informes", fin: false },
 ];
 export const NAV_GERENCIA: ItemNav[] = [
   { a: "/gerencia", icono: "speed", texto: "Tablero", fin: true },
