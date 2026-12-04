@@ -13,15 +13,15 @@ cliente y crédito no son públicos. Más detalle en [`postgres/FUENTES_DE_DATOS
 
 | Módulo | Para quién | Qué hace |
 |---|---|---|
-| **Mi Meta** | Analista | Tres ofertas de meta con su probabilidad, compromiso con la Ambiciosa y el simulador "Tu yo del futuro" |
-| **Mi Ruta** | Analista | Hitos del mes y clientes sugeridos con un plan de visitas y llamadas (por reglas o redactado por IA) |
+| **Mi Meta** | Analista | Tres ofertas de meta con su probabilidad, compromiso con la Ambiciosa y el simulador "Tu yo del futuro" (colocación, colaboración y aprendizaje) |
+| **Mi Ruta** | Analista | Hitos del mes, clientes sugeridos con un plan de visitas y llamadas (por reglas o redactado por IA) y buzón de dudas: la IA responde con la normativa (RAG) y recomienda colegas con éxito en clientes parecidos, que ganan puntos si ayudan |
 | **Misiones y Premios** | Analista | Evidencias, validación, saldo de puntos, niveles y canje del catálogo |
 | **Ciclos y compromisos** | Jefatura | Revisión de ofertas (ajuste ≤ ±10 %), envío, aprobación contra presupuesto, publicación y liquidación |
 | **Modo Coyuntura** | Jefatura | Eventos (Niño Costero, COVID, Yaku…) que ajustan las metas con factores medidos en la SBS |
 | **Informes con IA** | Jefatura | El LLM redacta el borrador y la base comprueba que cada cifra `[Tn]` coincida con la tabla del mes y que no haya lenguaje punitivo |
 | **Tablero gerencial** | Gerencia | Avance de todas las agencias |
 | **Perfilado** | Jefatura, Gerencia, RRHH, Comité | Cartera, calidad, productividad, índice de desempeño y riesgo de fuga, con reglas que se pueden editar en vivo |
-| **Retención** | Jefatura, Gerencia, RRHH, Comité | Riesgo de fuga (LightGBM + SHAP) × costo de perder al analista, acciones por señal y fondo de retención sugerido |
+| **Retención** | Jefatura, Gerencia, RRHH, Comité | Aporte de cada analista a la Caja (12 meses), riesgo de fuga (LightGBM + SHAP) × costo de perderlo, acciones por señal, fondo sugerido y sus fórmulas |
 
 Las reglas de negocio (RN-01 a RN-11) y sus parámetros viven en la base (`inc.regla_version`) y no están
 fijos en el código. Toda decisión queda en `meta.aprobacion` y `aud.bitacora`, que son de solo inserción.
@@ -83,7 +83,8 @@ bun run dev                            # http://localhost:5173 (redirige /api �
 Si la base se creó con una versión anterior de `tables.sql`, aplica `postgres/migracion_perfilado.sql`,
 vuelve a generar los datos y reinstala las funciones.
 Para guardar en la base la ruta armada con IA, aplica también `postgres/migracion_ruta_ia.sql` (no hace falta
-recargar datos).
+recargar datos). Para el buzón de dudas, los cursos y el aporte a la Caja, aplica `postgres/migracion_colaboracion.sql`
+y vuelve a correr `bun run db:funciones` (tampoco recarga datos).
 
 ### Usuarios de demostración
 
