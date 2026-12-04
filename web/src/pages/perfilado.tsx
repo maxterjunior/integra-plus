@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { VistaInformeJefatura, type ContenidoInforme } from "@/components/integra/informe";
 import { GraficoArana, METRICA } from "@/components/integra/arana";
+import { CUADRANTES, cuadranteDe, MatrizCuadrantes, type Cuadrante, type PuntoMatriz } from "@/components/integra/cuadrantes";
 import { Icono } from "@/components/integra/marca";
 import { coincide, FiltroRapido } from "@/components/integra/filtro-rapido";
 import { Cargando, ErrorCarga, Vacio } from "@/components/integra/estados";
@@ -1141,6 +1142,9 @@ const costoDe = (a: PerfilAnalista) => (a.retencion ? solesMil(a.retencion.costo
 /** Prioridad de retención: pérdida estimada en soles (modelo) o, sin puntuación, la de las reglas. */
 const prioridadDe = (a: PerfilAnalista) => a.retencion?.perdida_esperada ?? a.fuga.prioridad_retencion;
 const nombreCorto = (n: string) => n.split(" ").slice(0, 2).join(" ");
+/** En la matriz de cuadrantes, riesgo medio o alto cae del lado "riesgo de salida". */
+const enRiesgo = (a: PerfilAnalista) => a.fuga.nivel === "ALTO" || a.fuga.nivel === "MEDIO";
+const cuadranteDeAnalista = (a: PerfilAnalista): Cuadrante | null => (a.desempeno.indice === null ? null : cuadranteDe(a.desempeno.indice, enRiesgo(a)));
 
 /** Control segmentado (pestañas) para elegir el ranking. */
 function Pestanas<T extends string>({ valor, onCambio, opciones, panel }: { valor: T; onCambio: (v: T) => void; opciones: { v: T; texto: string; extra?: ReactNode }[]; panel: string }) {
@@ -1181,6 +1185,27 @@ const colAporte: Columna<PerfilAnalista> = {
       <span className="flex flex-col items-end">
         <span className={cn("whitespace-nowrap font-medium", ap.total < 0 ? "text-brand-red" : "text-success-strong")}>{soles(ap.total)}</span>
         <span className="text-label-sm whitespace-nowrap text-on-surface-variant">{ap.meses} meses</span>
+      </span>
+    );
+  },
+};
+
+/** Columna "Cuadrante" de la matriz desempeño × riesgo. */
+const colCuadrante: Columna<PerfilAnalista> = {
+  id: "cuadrante",
+  titulo: "Cuadrante",
+  valor: (a) => {
+    const c = cuadranteDeAnalista(a);
+    return c ? CUADRANTES[c].n : null;
+  },
+  celda: (a) => {
+    const c = cuadranteDeAnalista(a);
+    if (!c) return "—";
+    const q = CUADRANTES[c];
+    return (
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-label-sm text-on-surface">
+        <span aria-hidden="true" className={cn("size-2.5 rounded-full", q.punto)} />
+        {q.corto}
       </span>
     );
   },
@@ -1335,6 +1360,27 @@ export function Perfilado() {
   const r = perfil.data;
   const categorias = useMemo(() => [...new Set((r?.analistas ?? []).map((a) => a.perfil.categoria))].sort((a, b) => collator.compare(a, b)), [r]);
   const filas = useMemo(() => (r?.analistas ?? []).filter((a) => !categoria || a.perfil.categoria === categoria), [r, categoria]);
+  const [cuadrante, setCuadrante] = useState<Cuadrante | null>(null);
+  /** Matriz desempeño × riesgo: el lado del riesgo lo marca el nivel (medio o alto), la posición el puntaje de reglas. */
+  const puntos = useMemo<PuntoMatriz[]>(
+    () =>
+      filas.flatMap((a) =>
+        a.desempeno.indice === null
+          ? []
+          : [
+              {
+                id: a.analista_id,
+                nombre: a.nombre,
+                desempeno: a.desempeno.indice,
+                riesgo: a.fuga.puntaje ?? 0,
+                enRiesgo: enRiesgo(a),
+                detalle: `${nivelBonito(a.perfil.categoria)}, ${a.agencia.replace(/^Agencia /, "")}. Meta ${pct(a.productividad.cumplimiento_meta)}, mora ${pct(a.calidad.mora, 1)}.`,
+              },
+            ],
+      ),
+    [filas],
+  );
+  const filasTabla = useMemo(() => (cuadrante ? filas.filter((a) => cuadranteDeAnalista(a) === cuadrante) : filas), [filas, cuadrante]);
   const dimensiones = useMemo(() => {
     const d = filas.find((a) => a.desempeno.dimensiones)?.desempeno.dimensiones ?? {};
     return Object.entries(d).sort((x, y) => y[1].peso - x[1].peso).map(([k]) => k);
@@ -1370,6 +1416,7 @@ export function Perfilado() {
             </span>
           ),
       },
+      colCuadrante,
       { id: "motivos", titulo: "Por qué", celda: (a) => <PorQue a={a} /> },
       colAporte,
       {
@@ -1421,6 +1468,7 @@ export function Perfilado() {
         celda: (a) => num(a.desempeno.dimensiones?.[d]?.puntaje ?? null),
       })),
       colAporte,
+      colCuadrante,
       { id: "fuga", titulo: "Riesgo de fuga", valor: (a) => a.fuga.puntaje, celda: (a) => <FichaNivel nivel={a.fuga.nivel} />, clase: "pl-4" },
     ],
     [dimensiones],
@@ -1512,6 +1560,21 @@ export function Perfilado() {
           <Kpi icono="military_tech" titulo="Desempeño promedio" valor={`${num(promedio)}/100`} nota={mejor ? `mejor: ${nombreCorto(mejor.nombre)} (${num(mejor.desempeno.indice)})` : ""} tono="bg-success-container text-on-success-container" />
         </section>
 
+        {puntos.length > 0 && (
+          <article aria-labelledby={`${idPanel}-matriz`} className="flex flex-col gap-4 rounded-[24px] bg-surface-lowest p-4 shadow-[0_8px_24px_-4px_rgb(139_0_41/0.08)] md:p-5">
+            <div className="flex flex-col gap-1">
+              <h2 id={`${idPanel}-matriz`} className="text-title text-primary">
+                Matriz de evaluación y retención
+              </h2>
+              <p className="max-w-3xl text-body-sm text-on-surface-variant text-pretty">
+                Cada punto es un analista según su índice de desempeño (eje vertical, corte en 50) y su riesgo de fuga (eje horizontal, corte entre riesgo bajo y medio). Elige un cuadrante
+                para filtrar el ranking o toca un punto para abrir su ficha. Es una sugerencia: la jefatura decide.
+              </p>
+            </div>
+            <MatrizCuadrantes puntos={puntos} filtro={cuadrante} onFiltro={setCuadrante} abrir={(id) => setElegido(filas.find((a) => a.analista_id === id) ?? null)} />
+          </article>
+        )}
+
         <article className="flex flex-col gap-4 rounded-[24px] bg-surface-lowest p-4 shadow-[0_8px_24px_-4px_rgb(139_0_41/0.08)] md:p-5">
           <Pestanas
             valor={vista}
@@ -1537,6 +1600,14 @@ export function Perfilado() {
                   : "Índice de 0 a 100: percentil ponderado por dimensión."}
               </p>
             </div>
+            {cuadrante && (
+              <p className="flex flex-wrap items-center gap-2 text-label-sm text-on-surface-variant">
+                Mostrando solo el cuadrante <strong className="text-on-surface">{CUADRANTES[cuadrante].titulo}</strong> ({miles(filasTabla.length)}).
+                <button type="button" onClick={() => setCuadrante(null)} className="text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary">
+                  Ver todos
+                </button>
+              </p>
+            )}
             {vista === "fuga" && ret.modelo && (
               <p className="rounded-[16px] bg-surface-low px-3.5 py-2.5 text-label-sm text-on-surface-variant text-pretty">
                 Fondo de retención de {mesDe(ret.periodo_bolsa)}: {soles(fondo.fondo)} ({pct(ret.parametros?.fondo_pct_bolsa ?? 0)} de la bolsa de bonos). Sugerido:{" "}
@@ -1545,11 +1616,11 @@ export function Perfilado() {
               </p>
             )}
             {vista === "fuga" ? (
-              <TablaOrdenable key="fuga" filas={filas} columnas={colFuga} titulo="Analistas con más riesgo de dejar la Caja" inicial={{ id: "prioridad", dir: "descending" }} tarjeta={tarjetaFuga} buscar={textosAnalista} />
+              <TablaOrdenable key="fuga" filas={filasTabla}columnas={colFuga} titulo="Analistas con más riesgo de dejar la Caja" inicial={{ id: "prioridad", dir: "descending" }} tarjeta={tarjetaFuga} buscar={textosAnalista} />
             ) : (
               <TablaOrdenable
                 key={`desempeno-${dimensiones.join()}`}
-                filas={filas}
+                filas={filasTabla}
                 columnas={colDesempeno}
                 titulo="Ranking de desempeño de analistas"
                 inicial={{ id: "indice", dir: "descending" }}
