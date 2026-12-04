@@ -113,6 +113,37 @@ describe("inc.get_canjes", () => {
   test("un usuario sin canjes recibe una lista vacía", async () => {
     expect(await proc("inc.get_canjes", { usuario_id: "00000000-0000-0000-0000-000000000000" })).toEqual([]);
   });
+  test("cada canje trae su código de seguimiento", async () => {
+    const [fila] = await sql`select analista_id::text as id from inc.canje limit 1`;
+    if (!fila) return;
+    const canjes = (await proc("inc.get_canjes", { usuario_id: fila.id })) as { codigo: string }[];
+    expect(canjes.every((c) => /^C360-\d+$/.test(c.codigo))).toBe(true);
+  });
+});
+
+describe("Premios", () => {
+  const hoy = "2026-12-19";
+  const rosaId = async () => (await sql`select usuario_id::text as id from org.usuario where email = 'rosa.vasquez41@demo.integra.test'`)[0]?.id as string;
+  test("el catálogo se canjea sin restricciones de nivel: solo cuentan el stock y los puntos", async () => {
+    const id = await rosaId();
+    const [{ disponible }] = await sql`select (inc.saldo_puntos(${id}::uuid, ${hoy}::date)->>'disponible')::int as disponible`;
+    const catalogo = (await proc("inc.get_recompensas", { usuario_id: id, hoy, es_analista: true })) as { costo_puntos: number; stock: number | null; canjeable: boolean; motivo: string | null }[];
+    expect(catalogo.length).toBeGreaterThan(0);
+    for (const r of catalogo) {
+      const esperado = r.stock !== null && r.stock <= 0 ? "Sin stock" : disponible < r.costo_puntos ? "Puntos insuficientes" : null;
+      expect(r.motivo).toBe(esperado);
+      expect(r.canjeable).toBe(esperado === null);
+    }
+  });
+  test("el resumen del mes no es negativo y trae la agencia del analista", async () => {
+    const r = (await proc("inc.get_resumen_premios", { usuario_id: await rosaId(), hoy })) as Record<string, unknown>;
+    expect(r).toMatchObject({ periodo_id: 202612, agencia: "Agencia Virú" });
+    for (const k of ["ganados_mes", "canjeados_mes", "entregados_mes"]) expect(r[k] as number).toBeGreaterThanOrEqual(0);
+  });
+  test("un canje con datos de entrega inválidos no procede", async () => {
+    const r = await execProcedure("inc.save_canje", { usuario_id: await rosaId(), hoy, ahora: new Date().toISOString(), recompensa_id: 8, modalidad: "DOMICILIO" });
+    expect(r).toMatchObject({ codigo: "DATOS_INVALIDOS", status: 422 });
+  });
 });
 
 describe("meta.get_tablero_gerencia", () => {
