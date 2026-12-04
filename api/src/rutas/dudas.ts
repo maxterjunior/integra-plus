@@ -78,14 +78,19 @@ export const rutasDudas = new Elysia({ prefix: "/dudas", tags: ["Buzón de dudas
 export const rutasCursos = new Elysia({ prefix: "/cursos", tags: ["Puntos y recompensas"] })
   .use(autenticacion)
   .get("/", ({ usuario }) => proc("mis.get_cursos", contexto(exigirRol(usuario, "ANALISTA"), null)), {
-    detail: { summary: "Cursos y minicursos que dan puntos de aprendizaje, con los que ya completaste" },
+    detail: { summary: "Academia Caja360: nivel, racha y microcursos que dan puntos de aprendizaje, con los que ya completaste" },
   })
   .post(
     "/:curso/completar",
-    ({ usuario, params, server, request }) =>
-      proc("mis.save_curso_completado", { ...contexto(exigirRol(usuario, "ANALISTA"), ipDe(server, request)), curso_id: params.curso }),
+    ({ usuario, params, body, server, request }) =>
+      proc("mis.save_curso_completado", {
+        ...contexto(exigirRol(usuario, "ANALISTA"), ipDe(server, request)),
+        curso_id: params.curso,
+        respuesta: body?.respuesta,
+      }),
     {
       params: t.Object({ curso: t.Numeric({ minimum: 1 }) }),
-      detail: { summary: "Registra un curso completado y otorga sus puntos (tope por mes, regla DESARROLLO)" },
+      body: t.Optional(t.Object({ respuesta: t.Optional(t.Integer({ minimum: 0 })) })),
+      detail: { summary: "Registra un curso completado con la respuesta del reto y otorga sus puntos (tope por mes, regla DESARROLLO)" },
     },
   );

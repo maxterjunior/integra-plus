@@ -152,24 +152,46 @@ describe("buzón de dudas", () => {
 });
 
 describe("cursos y simulador de desarrollo", () => {
-  test("completar un curso da sus puntos y no se puede registrar dos veces", async () => {
+  // primer microcurso activo del nivel indicado, con el índice de la respuesta correcta de su reto
+  const microcurso = async (tx: typeof sql, nivel: number) =>
+    (
+      await tx`select curso_id, puntos, (select (o.i - 1)::int from jsonb_array_elements(contenido->'opciones') with ordinality o(v, i)
+                                         where (o.v->>'ok')::boolean limit 1) as correcta
+               from mis.curso where activo and nivel = ${nivel} order by curso_id limit 1`
+    )[0] as { curso_id: number; puntos: number; correcta: number };
+
+  test("completar un microcurso con el reto bien respondido da sus puntos y no se puede registrar dos veces", async () => {
     const a = await rosa();
     const { r } = await sinGrabar(async (tx) => {
-      const [c] = await tx`select curso_id from mis.curso where tipo = 'CURSO' order by curso_id limit 1`;
-      const hecho = await llamar(tx, "mis.save_curso_completado", { usuario_id: a, curso_id: c.curso_id });
+      const c = await microcurso(tx, 1);
+      const hecho = await llamar(tx, "mis.save_curso_completado", { usuario_id: a, curso_id: c.curso_id, respuesta: c.correcta });
       const lista = await llamar(tx, "mis.get_cursos", { usuario_id: a });
-      return { hecho, lista };
+      return { c, hecho, lista };
     });
-    expect(r!.hecho.puntos).toBe(60);
+    expect(r!.hecho.puntos).toBe(r!.c.puntos);
     expect(r!.lista.mes.cursos).toBeGreaterThanOrEqual(1);
     expect(r!.lista.cursos.some((c: { completado_en: string | null }) => c.completado_en)).toBe(true);
 
     const doble = await sinGrabar(async (tx) => {
-      const [c] = await tx`select curso_id from mis.curso order by curso_id limit 1`;
-      await llamar(tx, "mis.save_curso_completado", { usuario_id: a, curso_id: c.curso_id });
-      return llamar(tx, "mis.save_curso_completado", { usuario_id: a, curso_id: c.curso_id });
+      const c = await microcurso(tx, 1);
+      await llamar(tx, "mis.save_curso_completado", { usuario_id: a, curso_id: c.curso_id, respuesta: c.correcta });
+      return llamar(tx, "mis.save_curso_completado", { usuario_id: a, curso_id: c.curso_id, respuesta: c.correcta });
     });
     expect(doble.hint).toBe("DUPLICADO|409");
+  });
+
+  test("el reto mal respondido no completa el curso y los de un nivel mayor están bloqueados", async () => {
+    const a = await rosa();
+    const mal = await sinGrabar(async (tx) => {
+      const c = await microcurso(tx, 1);
+      return llamar(tx, "mis.save_curso_completado", { usuario_id: a, curso_id: c.curso_id, respuesta: c.correcta === 0 ? 1 : 0 });
+    });
+    expect(mal.hint).toBe("RESPUESTA_INCORRECTA|422");
+    const bloqueado = await sinGrabar(async (tx) => {
+      const c = await microcurso(tx, 3);
+      return llamar(tx, "mis.save_curso_completado", { usuario_id: a, curso_id: c.curso_id, respuesta: c.correcta });
+    });
+    expect(bloqueado.hint).toBe("NIVEL_INSUFICIENTE|422");
   });
 
   test("colaborar y aprender suman puntos, no monto, y respetan el tope del mes", async () => {
