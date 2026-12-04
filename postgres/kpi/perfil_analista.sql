@@ -441,6 +441,9 @@ BEGIN
             'modelo', ret.resumen_modelo(v_periodo),
             'periodo_bolsa', v_bolsa,
             'parametros', (ret.parametros_de(v_periodo)).parametros,
+            -- de dónde sale cada supuesto y los tramos de provisión: la pantalla los muestra junto a las fórmulas
+            'notas', (ret.parametros_de(v_periodo)).notas,
+            'tramos_provision', inc.regla_vigente('PROVISION_SBS', v_periodo)->'p'->'tramos',
             'fondo', (SELECT COALESCE(json_agg(f ORDER BY f.agencia), '[]'::json) FROM ret.fondo_retencion(v_periodo, v_bolsa) f
                       WHERE (v_visibles IS NULL OR f.agencia_id = ANY (v_visibles))
                         AND (req->>'agencia' IS NULL OR f.agencia_id = (req->>'agencia')::integer))),

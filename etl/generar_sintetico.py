@@ -721,6 +721,9 @@ REGLA_META = {"segura": {"pct_grupo": 0.90, "prob": [0.85, 0.95], "puntos": 200,
                             "tramos": {"T85": 0.30, "T95": 0.60, "T100": 1.0}, "pago_no_llega": 0.90},
               "mora_max": 0.06, "ajuste_jefatura_max": 0.10, "compromiso_dia_max": 10,
               "confirmacion_horas": 48, "puntos_recuperado": 40}
+# Colaboración (respuesta del buzón de dudas que a un colega le ayudó) y aprendizaje (cursos): solo puntos
+REGLA_DESARROLLO = {"colaboracion": {"puntos_util": 40, "tope_mes": 8, "tope_mismo_colega_mes": 2},
+                    "aprendizaje": {"puntos_minicurso": 20, "puntos_curso": 60, "tope_mes": 6}}
 MISIONES = [  # codigo, nombre, indicador, puntos, ventana, recursos, evidencias, relevancia
     ("CALIDAD_EXPEDIENTES", "Calidad de expedientes", "TASA_DEVOLUCION", 250, 45,
      {"checklist": "Checklist de expediente v3", "acompanamiento": "Jefe de créditos"},
@@ -1499,6 +1502,9 @@ def construir_perfilado(T, analistas, staff, jefes, kpi, core, fuga):
                                            ("PROVISION_SBS", PROVISION_SBS, staff["riesgos"])]):
         T["inc.regla_version"].append((sig + k, cod, 1, json.dumps(par, ensure_ascii=False), KPI_INI, None, quien,
                                        S["aprobada_en"]))
+    # puntos de desarrollo (colaboración en el buzón de dudas y cursos): los lee postgres/inc/desarrollo.sql
+    T["inc.regla_version"].append((sig + 3, "DESARROLLO", 1, json.dumps(REGLA_DESARROLLO), PROG_INI, None,
+                                   staff["gerencia"], S["aprobada_en"]))
 
     f = S["fuga"]
     col = kpi[kpi.ind == "COLOCACION"]

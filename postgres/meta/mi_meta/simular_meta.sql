@@ -1,6 +1,10 @@
 -- "Tu yo del futuro": proyecta bono, puntos y nivel con lo que el analista planea colocar.
 -- Usa meta.liquidar, la misma regla del cierre. Deja registro en meta.simulacion.
--- req: usuario_id, hoy, ahora, analista_id?, renovaciones, nuevos, recuperados, monto_renovacion?, monto_nuevo?
+-- Colaboración (respuestas del buzón de dudas que a un colega le ayudaron) y aprendizaje (cursos y minicursos)
+-- NO suman colocación ni bono: solo puntos, con los valores y topes del mes de la regla DESARROLLO, descontando
+-- lo que el analista ya ganó este mes. No los bloquea la calidad de cartera (RN-07): premian el desarrollo.
+-- req: usuario_id, hoy, ahora, analista_id?, renovaciones, nuevos, recuperados, monto_renovacion?, monto_nuevo?,
+--      colaboraciones?, minicursos?, cursos?
 CREATE OR REPLACE FUNCTION meta.simular_meta(req json)
 RETURNS json
 LANGUAGE plpgsql
@@ -13,6 +17,19 @@ DECLARE
     v_ren      integer := (req->>'renovaciones')::integer;
     v_nue      integer := (req->>'nuevos')::integer;
     v_rec      integer := (req->>'recuperados')::integer;
+    v_colab    integer := COALESCE((req->>'colaboraciones')::integer, 0);
+    v_mini     integer := COALESCE((req->>'minicursos')::integer, 0);
+    v_cur      integer := COALESCE((req->>'cursos')::integer, 0);
+    v_des      json;
+    v_mes      json;
+    v_libre_c  integer;
+    v_libre_a  integer;
+    v_colab_ok integer;
+    v_mini_ok  integer;
+    v_cur_ok   integer;
+    v_p_meta   integer;
+    v_p_colab  integer;
+    v_p_apr    integer;
     v_ciclo    json;
     v_cid      integer;
     v_ofertas  json;
@@ -66,20 +83,35 @@ BEGIN
         'bono_retadora', ret->'bono_soles',
         'extra_ambiciosa', (amb->>'bono_soles')::numeric - (ret->>'bono_soles')::numeric,
         'regla', v_regla->'p'));
-    v_puntos := (v_res->>'puntos')::integer
+    v_p_meta := (v_res->>'puntos')::integer
                 + CASE WHEN (v_res->>'bloqueado')::boolean THEN 0 ELSE v_rec * (v_regla->'p'->>'puntos_recuperado')::integer END;
+
+    -- desarrollo: hasta lo que queda del tope del mes (primero los cursos, que dan más puntos)
+    v_des := inc.regla_desarrollo(v_periodo)->'p';
+    v_mes := inc.desarrollo_del_mes(v_analista, v_periodo);
+    v_libre_c := greatest(0, (v_des->'colaboracion'->>'tope_mes')::integer - (v_mes->>'colaboraciones')::integer);
+    v_libre_a := greatest(0, (v_des->'aprendizaje'->>'tope_mes')::integer - (v_mes->>'cursos')::integer);
+    v_colab_ok := least(v_colab, v_libre_c);
+    v_cur_ok := least(v_cur, v_libre_a);
+    v_mini_ok := least(v_mini, v_libre_a - v_cur_ok);
+    v_p_colab := v_colab_ok * (v_des->'colaboracion'->>'puntos_util')::integer;
+    v_p_apr := v_cur_ok * (v_des->'aprendizaje'->>'puntos_curso')::integer
+               + v_mini_ok * (v_des->'aprendizaje'->>'puntos_minicurso')::integer;
+    v_puntos := v_p_meta + v_p_colab + v_p_apr;
     v_saldo := inc.saldo_puntos(v_analista, v_hoy);
     v_prob := meta.prob_desplazada((amb->>'probabilidad')::float8, (amb->>'monto_vigente')::float8, v_col::float8,
                                    meta.sd_desde((amb->'percentiles')::jsonb, (amb->>'monto_vigente')::float8));
 
     v_entradas := json_build_object('renovaciones', v_ren, 'nuevos', v_nue, 'recuperados', v_rec,
-                                    'monto_renovacion', v_mren, 'monto_nuevo', v_mnue);
+                                    'monto_renovacion', v_mren, 'monto_nuevo', v_mnue,
+                                    'colaboraciones', v_colab, 'minicursos', v_mini, 'cursos', v_cur);
     v_resultado := json_build_object(
         'colocacion', v_col,
         'pct_ambiciosa', round(v_col / (amb->>'monto_vigente')::numeric, 2),
         'tramo', v_res->>'tramo',
         'bono', (v_res->>'bono')::numeric,
         'puntos', v_puntos,
+        'puntos_detalle', json_build_object('meta', v_p_meta, 'colaboracion', v_p_colab, 'aprendizaje', v_p_apr),
         'puntos_12m', (v_saldo->>'puntos_12m')::integer + v_puntos,
         'nivel_actual', inc.nivel_de((v_saldo->>'puntos_12m')::integer)->>'nivel',
         'nivel', inc.nivel_de((v_saldo->>'puntos_12m')::integer + v_puntos)->>'nivel',
@@ -92,7 +124,13 @@ BEGIN
 
     RETURN (jsonb_build_object(
         'entradas', jsonb_build_object('renovaciones', v_ren, 'nuevos', v_nue, 'recuperados', v_rec,
-                                       'montoRenovacion', v_mren, 'montoNuevo', v_mnue),
+                                       'montoRenovacion', v_mren, 'montoNuevo', v_mnue,
+                                       'colaboraciones', v_colab, 'minicursos', v_mini, 'cursos', v_cur),
+        'desarrollo', jsonb_build_object(
+            'regla', v_des,
+            'mes', v_mes,
+            'contadas', jsonb_build_object('colaboraciones', v_colab_ok, 'minicursos', v_mini_ok, 'cursos', v_cur_ok),
+            'topado', v_colab_ok < v_colab OR v_mini_ok < v_mini OR v_cur_ok < v_cur),
         'colocado_hoy', COALESCE((v_avance->>'colocado')::numeric, 0),
         'mora_hoy', v_mora
     ) || v_resultado::jsonb)::json;

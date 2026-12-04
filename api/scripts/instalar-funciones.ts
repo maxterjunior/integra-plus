@@ -1,6 +1,7 @@
 /**
  * Instala (o actualiza) todas las funciones SQL de postgres/<esquema>/** en una sola transacción.
- * Es reejecutable: cada archivo usa CREATE OR REPLACE. No toca tablas ni datos (eso es tables.sql y etl/).
+ * Es reejecutable: cada archivo usa CREATE OR REPLACE. No toca tablas ni datos (eso es tables.sql y etl/), salvo
+ * los catálogos de referencia de postgres/col/datos_referencia.sql (cursos y base normativa), que son upserts por código.
  *
  *   bun run db:funciones
  *
@@ -40,6 +41,6 @@ await db.begin(async (tx) => {
 });
 const [{ n }] = await db`
   select count(*)::int as n from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-  where s.nspname in ('org','core','kpi','mis','inc','meta','coy','inf','aud')`;
+  where s.nspname in ('org','core','kpi','mis','inc','meta','coy','inf','aud','ret','col')`;
 console.log(`${lista.length} archivos aplicados · ${n} funciones en la base`);
 await db.close();

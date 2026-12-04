@@ -1,4 +1,5 @@
--- Priorización de retención: riesgo de fuga (modelo) × costo de perder al analista.
+-- Priorización de retención: riesgo de fuga (modelo) × costo de perder al analista. Trae también lo que el
+-- analista aportó a la Caja en 12 meses (ret.aporte_caja), para leer el costo junto al valor que genera.
 -- La usan GET /retencion (ret.get_priorizacion) y el perfilado (kpi.get_perfil_analistas agrega "retencion"
 -- a cada analista). El cálculo es siempre sobre todos los analistas, porque el fondo y la prioridad son
 -- institucionales; cada llamada filtra después lo que el usuario puede ver.
@@ -49,6 +50,7 @@ AS $function$
     WITH par AS MATERIALIZED (SELECT parametros AS p FROM ret.parametros_de(p_periodo)),
     modelo AS MATERIALIZED (SELECT modelo_version_id FROM ret.modelo_de(p_periodo)),
     costos AS MATERIALIZED (SELECT * FROM ret.costos_perdida(p_periodo)),
+    aportes AS MATERIALIZED (SELECT * FROM ret.aporte_caja(p_periodo)),
     base AS MATERIALIZED (
         SELECT r.analista_id, a.agencia_id, r.prob_3m::float8 AS prob_3m, r.causas,
                c.saldo, c.pct_recurrente, c.pct_fiel, c.cartera_se_lleva, c.saldo_queda, c.provision_incremental,
@@ -95,8 +97,13 @@ AS $function$
         'causas', b.causas,
         'acciones', (SELECT coalesce(jsonb_agg(DISTINCT ret.accion_sugerida(cz->>'variable', (cz->>'valor')::float8)), '[]'::jsonb)
                      FROM jsonb_array_elements(b.causas) cz),
-        'monto_sugerido', coalesce(floor(rp.monto / 10) * 10, 0))
-    FROM base b LEFT JOIN reparto rp ON rp.analista_id = b.analista_id;
+        'monto_sugerido', coalesce(floor(rp.monto / 10) * 10, 0),
+        -- lo que aportó a la Caja en 12 meses (ret.aporte_caja); NULL si no tuvo cartera
+        'aporte', CASE WHEN ap.analista_id IS NULL THEN NULL ELSE jsonb_build_object(
+            'total', ap.aporte, 'mensual', ap.aporte_mensual, 'meses', ap.meses, 'saldo_promedio', ap.saldo_promedio,
+            'margen', ap.margen, 'provision', ap.provision, 'costo_analista', ap.costo_analista) END)
+    FROM base b LEFT JOIN reparto rp ON rp.analista_id = b.analista_id
+    LEFT JOIN aportes ap ON ap.analista_id = b.analista_id;
 $function$;
 
 -- Aporte de cada agencia al fondo institucional (bolsa y % apartado) y cuánto se sugiere a sus analistas.

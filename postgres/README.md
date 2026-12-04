@@ -11,12 +11,13 @@ postgres/
 ├─ tables.sql                 ← DDL de toda la base (11 esquemas, restricciones, triggers append-only)
 ├─ migracion_perfilado.sql    ← lleva una base anterior al perfilado (luego recargar datos)
 ├─ migracion_ruta_ia.sql      ← agrega meta.ruta_plan_ia (no hace falta recargar datos)
+├─ migracion_colaboracion.sql ← buzón de dudas, cursos, puntos de desarrollo y costo del analista (no recarga datos)
 ├─ FUENTES_DE_DATOS.md        ← qué datos son reales (SBS) y cuáles sintéticos
 │
 ├─ aud/                       ← fallar() (errores de negocio) y registrar_bitacora()
 ├─ org/                       ← alcance por rol (alcance.sql) y, por carpeta, agencias, analistas y usuarios (login y sesión)
 ├─ kpi/                       ← periodos, indicadores y series por analista; perfilado y ponderación con reglas editables
-├─ inc/                       ← reglas versionadas, niveles, puntos, recompensas, canje e historial de canjes
+├─ inc/                       ← reglas versionadas, niveles, puntos, recompensas, canje y puntos de desarrollo (regla DESARROLLO)
 ├─ meta/
 │  ├─ reglas/                 ← liquidar (RN-02…RN-11), bonos y normal estándar
 │  ├─ mi_meta/                ← metas del analista, compromiso, simulador "Tu yo del futuro", historial
@@ -25,10 +26,12 @@ postgres/
 │  ├─ aprobaciones/           ← registro inmutable de decisiones
 │  ├─ gerencia/               ← tablero gerencial con el avance de todas las agencias
 │  └─ ruta/                   ← clientes sugeridos de Mi Ruta y plan con IA guardado por analista y día
-├─ mis/                       ← misiones: evidencias y validación
+├─ mis/                       ← misiones (evidencias y validación) y cursos que dan puntos de aprendizaje
+├─ col/                       ← buzón de dudas: búsqueda en la base normativa (RAG), colegas expertos, hilo y "me ayudó";
+│                               datos_referencia.sql carga cursos y base normativa (upsert por código)
 ├─ coy/                       ← Modo Coyuntura: validar, activar (ajusta metas), descartar
 ├─ inf/                       ← informes: verificador de cifras, versiones (humana o LLM), aprobación
-└─ ret/                       ← retención: variables del modelo de fuga, costo de perder al analista, priorización y fondo
+└─ ret/                       ← retención: variables del modelo de fuga, costo de perder al analista, aporte a la Caja, priorización y fondo
 ```
 
 ### Esquemas
@@ -46,6 +49,7 @@ postgres/
 | `aud` | bitácora, lotes de carga y rechazos |
 | `ref` | boletín estadístico SBS (solo lectura, lo carga `etl/parse_sbs.py`) |
 | `ret` | población histórica sintética, versiones del modelo, riesgo de fuga y parámetros de retención |
+| `col` | buzón de dudas (dudas, mensajes, colegas invitados) y base normativa con búsqueda de texto completo |
 
 `aud.bitacora`, `meta.aprobacion` y `core.pago` son append-only: un trigger (`aud.bloquear_cambios`) rechaza
 cualquier `UPDATE` o `DELETE`.
@@ -71,6 +75,7 @@ tablas y se corren a mano, una vez. Ambas migraciones se pueden volver a ejecuta
 ```bash
 psql "$DATABASE_URL" -f postgres/migracion_perfilado.sql   # luego: python etl/generar_sintetico.py y bun run db:funciones
 psql "$DATABASE_URL" -f postgres/migracion_ruta_ia.sql     # no necesita recargar datos
+psql "$DATABASE_URL" -f postgres/migracion_colaboracion.sql # no necesita recargar datos; luego bun run db:funciones
 ```
 
 Mientras no se aplique `migracion_ruta_ia.sql`, la API sigue funcionando y guarda el plan de Mi Ruta con IA solo

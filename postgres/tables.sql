@@ -20,6 +20,7 @@ CREATE SCHEMA IF NOT EXISTS meta;   -- Mi Meta: ciclos, ofertas, aprobaciones, c
 CREATE SCHEMA IF NOT EXISTS coy;    -- Modo Coyuntura
 CREATE SCHEMA IF NOT EXISTS inf;    -- informes con LLM
 CREATE SCHEMA IF NOT EXISTS aud;    -- auditoría y lotes de carga
+CREATE SCHEMA IF NOT EXISTS col;    -- colaboración: buzón de dudas y base normativa
 
 -- ---------------------------------------------------------------------
 -- 0. Lotes de carga y periodos
@@ -455,7 +456,8 @@ CREATE TABLE inc.libro_puntos (
     idempotency_key TEXT UNIQUE NOT NULL,    -- ej. 'MISION:<asignacion_id>'
     analista_id    UUID NOT NULL REFERENCES org.analista,
     periodo_id     INT NOT NULL REFERENCES kpi.periodo,
-    origen         TEXT NOT NULL CHECK (origen IN ('MISION','META_SEGURA','META_RETADORA','META_TRAMO','RECUPERACION','CANJE','AJUSTE','PISO_COYUNTURA')),
+    origen         TEXT NOT NULL CHECK (origen IN ('MISION','META_SEGURA','META_RETADORA','META_TRAMO','RECUPERACION','CANJE','AJUSTE','PISO_COYUNTURA',
+                                               'COLABORACION','APRENDIZAJE')),  -- buzón de dudas y cursos (regla DESARROLLO)
     origen_id      TEXT,                     -- id de la misión/liquidación/canje
     puntos         INT NOT NULL,             -- negativo en canjes
     estado         TEXT NOT NULL DEFAULT 'PENDIENTE' CHECK (estado IN ('PENDIENTE','VALIDADO','REVERTIDO')),
@@ -464,6 +466,27 @@ CREATE TABLE inc.libro_puntos (
     creado_en      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX ON inc.libro_puntos (analista_id, estado);
+
+-- Aprendizaje: cursos y minicursos que dan puntos (en producción el avance llegaría del LMS de la Caja).
+-- El catálogo se carga con las funciones: postgres/col/datos_referencia.sql
+CREATE TABLE mis.curso (
+    curso_id     SERIAL PRIMARY KEY,
+    codigo       TEXT UNIQUE NOT NULL,
+    nombre       TEXT NOT NULL,
+    tipo         TEXT NOT NULL CHECK (tipo IN ('MINICURSO','CURSO')),
+    tema         TEXT NOT NULL,
+    minutos      INT NOT NULL CHECK (minutos > 0),
+    descripcion  TEXT,
+    activo       BOOLEAN NOT NULL DEFAULT true
+);
+
+CREATE TABLE mis.curso_completado (
+    analista_id   UUID NOT NULL REFERENCES org.analista,
+    curso_id      INT NOT NULL REFERENCES mis.curso,
+    completado_en TIMESTAMPTZ NOT NULL,
+    movimiento_id BIGINT REFERENCES inc.libro_puntos,   -- NULL si ya había llegado al tope del mes
+    PRIMARY KEY (analista_id, curso_id)
+);
 
 CREATE TABLE inc.nivel_def (
     nivel        TEXT PRIMARY KEY,           -- BRONCE, PLATA, ORO, PLATINO, DIAMANTE
@@ -929,7 +952,8 @@ CREATE TABLE ret.parametro_version (
 INSERT INTO ret.parametro_version (vigente_desde_periodo, parametros, notas) VALUES (202601,
  '{"margen_financiero_anual": 0.15, "tasa_arrastre_recurrentes": 0.45, "aumento_mora_huerfana": 0.03,
    "costo_seleccion": 3000, "costo_capacitacion": 6000, "meses_vacante": 1, "meses_rampa": 12,
-   "anios_saldo_por_sol": 0.83, "fondo_pct_bolsa": 0.12, "tope_por_analista": 600, "umbral_perdida_esperada": 4500}',
+   "anios_saldo_por_sol": 0.83, "fondo_pct_bolsa": 0.12, "tope_por_analista": 600, "umbral_perdida_esperada": 4500,
+   "costo_analista_mensual": 4500}',
  '{"margen_financiero_anual": "Supuesto: margen financiero / cartera promedio de una CMAC. Ajustar con los EEFF SBS de la Caja.",
    "tasa_arrastre_recurrentes": "Supuesto: de los clientes con 2+ créditos con el analista, cuántos se van con él. Con el 65% de saldo recurrente medio da ~30% de cartera fiel.",
    "aumento_mora_huerfana": "Supuesto: no se puede medir con la demo (1 sola transferencia). Con datos reales: mora de carteras reasignadas vs. no reasignadas.",
@@ -938,4 +962,71 @@ INSERT INTO ret.parametro_version (vigente_desde_periodo, parametros, notas) VAL
    "anios_saldo_por_sol": "Saldo-año que genera cada sol colocado: amortización promedio de 20 meses → 20/12/2.",
    "fondo_pct_bolsa": "Parte de la bolsa BONO del mes siguiente que se aparta para retención (el resto sigue pagando metas).",
    "tope_por_analista": "Máximo sugerido por analista y mes (S/).",
-   "umbral_perdida_esperada": "Solo se sugiere monto si probabilidad × costo supera este valor (S/); en la demo deja ~el 25% de mayor pérdida esperada."}');
+   "umbral_perdida_esperada": "Solo se sugiere monto si probabilidad × costo supera este valor (S/); en la demo deja ~el 25% de mayor pérdida esperada.",
+   "costo_analista_mensual": "Supuesto de RRHH: sueldo, cargas sociales, movilidad y equipo de un analista por mes (S/). Se resta en el aporte neto a la Caja."}');
+
+-- ---------------------------------------------------------------------
+-- 13. Colaboración: buzón de dudas de Mi Ruta (funciones en postgres/col/)
+--     La base normativa (col.documento) se carga con las funciones: postgres/col/datos_referencia.sql
+-- ---------------------------------------------------------------------
+-- Base normativa y guías que consulta la IA. tsv se arma sin tildes para que "credito" encuentre "crédito".
+CREATE OR REPLACE FUNCTION col.normalizar(p text)
+RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE
+AS $function$
+    SELECT translate(lower(coalesce(p, '')), 'áéíóúüñàèìòù', 'aeiouunaeiou');
+$function$;
+
+CREATE TABLE col.documento (
+    documento_id SERIAL PRIMARY KEY,
+    codigo       TEXT UNIQUE NOT NULL,
+    titulo       TEXT NOT NULL,
+    fuente       TEXT NOT NULL,              -- norma o guía de la que sale
+    tema         TEXT NOT NULL,              -- CLASIFICACION, PROVISIONES, COBRANZA, TRANSPARENCIA...
+    texto        TEXT NOT NULL,
+    activo       BOOLEAN NOT NULL DEFAULT true,
+    tsv          TSVECTOR GENERATED ALWAYS AS (
+                     setweight(to_tsvector('spanish', col.normalizar(titulo)), 'A') ||
+                     setweight(to_tsvector('spanish', col.normalizar(texto)), 'B')) STORED
+);
+CREATE INDEX documento_tsv_idx ON col.documento USING gin (tsv);
+
+CREATE TABLE col.duda (
+    duda_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    analista_id  UUID NOT NULL REFERENCES org.analista,       -- quien pregunta
+    cliente_id   UUID REFERENCES core.cliente,                 -- cliente de su cartera sobre el que pregunta
+    accion       TEXT,                                         -- acción de Mi Ruta para ese cliente (COBRANZA, RENOVAR…)
+    texto        TEXT NOT NULL CHECK (length(texto) BETWEEN 10 AND 2000),
+    estado       TEXT NOT NULL DEFAULT 'ABIERTA' CHECK (estado IN ('ABIERTA','RESUELTA')),
+    ia_estado    TEXT NOT NULL DEFAULT 'PENDIENTE' CHECK (ia_estado IN ('PENDIENTE','LISTA','ERROR')),
+    ia_error     TEXT,
+    ia_pedida_en TIMESTAMPTZ,                -- cuándo se lanzó la IA (para reintentar si quedó colgada)
+    creado_en    TIMESTAMPTZ NOT NULL,
+    resuelta_en  TIMESTAMPTZ
+);
+CREATE INDEX duda_analista_idx ON col.duda (analista_id, creado_en DESC);
+
+-- Hilo de la duda. autor_id NULL = respuesta de la IA.
+CREATE TABLE col.mensaje (
+    mensaje_id   BIGSERIAL PRIMARY KEY,
+    duda_id      UUID NOT NULL REFERENCES col.duda ON DELETE CASCADE,
+    autor_id     UUID REFERENCES org.usuario,
+    texto        TEXT NOT NULL CHECK (length(texto) BETWEEN 1 AND 4000),
+    fuentes      JSONB,                      -- IA: documentos citados [{codigo, titulo, fuente}]
+    modelo       TEXT,                       -- IA: modelo que respondió (o 'REGLAS' sin LLM)
+    util         BOOLEAN NOT NULL DEFAULT false,   -- quien preguntó dijo que le ayudó
+    util_en      TIMESTAMPTZ,
+    movimiento_id BIGINT REFERENCES inc.libro_puntos, -- puntos que recibió el colega por ayudar
+    creado_en    TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX mensaje_duda_idx ON col.mensaje (duda_id, mensaje_id);
+
+-- Colegas a los que la IA recomienda consultar: activos y con éxito en clientes parecidos.
+CREATE TABLE col.invitacion (
+    duda_id      UUID NOT NULL REFERENCES col.duda ON DELETE CASCADE,
+    analista_id  UUID NOT NULL REFERENCES org.analista,
+    motivo       JSONB NOT NULL,             -- {casos, exitos, tasa_exito, criterio, misma_agencia}
+    creado_en    TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (duda_id, analista_id)
+);
+CREATE INDEX invitacion_analista_idx ON col.invitacion (analista_id);
