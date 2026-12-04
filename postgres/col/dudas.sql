@@ -20,9 +20,10 @@ AS $function$
                             WHEN c.monto_desembolsado < 15000 THEN 'S/ 5 mil a 15 mil'
                             WHEN c.monto_desembolsado < 50000 THEN 'S/ 15 mil a 50 mil'
                             ELSE 'más de S/ 50 mil' END,
+        -- atraso al último cierre (no la última foto de cada crédito: la de uno ya cancelado puede ser vieja)
         'dias_atraso', (SELECT max(sm.dias_atraso) FROM core.saldo_mensual sm JOIN core.credito c2 USING (credito_id)
                         WHERE c2.cliente_id = cl.cliente_id
-                          AND sm.periodo_id = (SELECT max(periodo_id) FROM core.saldo_mensual WHERE credito_id = sm.credito_id)))
+                          AND sm.periodo_id = (SELECT max(periodo_id) FROM core.saldo_mensual)))
     FROM core.cliente cl
     LEFT JOIN org.sector_economico s ON s.sector_id = cl.sector_id
     LEFT JOIN org.zona z ON z.zona_id = cl.zona_id

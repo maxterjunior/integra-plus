@@ -20,7 +20,7 @@ import { BarraSuave, BotonVolver, Destello, Encabezado, Icono, Pantalla } from "
 import { Cargando, ErrorCarga, Vacio } from "@/components/integra/estados";
 import { api, ErrorApi } from "@/lib/api";
 import { claves, useCanjes, useCursos, usePuntos, useRecompensas } from "@/lib/consultas";
-import { fechaCorta, miles, nivelBonito } from "@/lib/formato";
+import { fechaCorta, fechaDeMarca, miles, nivelBonito } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import type { Canje, Curso, Recompensa } from "@/lib/tipos";
 
@@ -90,7 +90,7 @@ function Aprende() {
               {c.completado_en ? (
                 <Badge variant="success" size="sm" className="self-start rounded-full">
                   <Icono nombre="check" className="text-[12px]" />
-                  Completado {fechaCorta(c.completado_en)}{c.puntos_ganados ? ` · +${c.puntos_ganados} pts` : " · sin puntos (tope)"}
+                  Completado {fechaDeMarca(c.completado_en)}{c.puntos_ganados ? ` · +${c.puntos_ganados} pts` : " · sin puntos (tope)"}
                 </Badge>
               ) : (
                 <Button

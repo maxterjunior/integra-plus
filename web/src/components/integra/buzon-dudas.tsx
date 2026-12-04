@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocation } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
@@ -12,7 +12,7 @@ import { Destello, Icono, Tarjeta } from "@/components/integra/marca";
 import { Cargando, ErrorCarga, Vacio } from "@/components/integra/estados";
 import { api, ErrorApi } from "@/lib/api";
 import { claves, useBuzon, useDuda, useRutaClientes } from "@/lib/consultas";
-import { fechaCorta, miles, pct } from "@/lib/formato";
+import { fechaDeMarca, miles, pct } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 import type { AccionDuda, Duda, MensajeDuda, MotivoInvitacion } from "@/lib/tipos";
 
@@ -86,7 +86,7 @@ function Mensaje({ m, d, ancla, onUtil, marcando }: { m: MensajeDuda; d: Duda; a
     <li className={cn("flex flex-col gap-1.5 rounded-[18px] p-3.5", propio ? "ml-6 bg-primary-container/50" : "mr-6 border border-outline-variant/60 bg-surface-lowest")}>
       <span className="flex flex-wrap items-center gap-x-2 text-label text-on-surface">
         {m.autor}
-        <span className="text-label-sm text-on-surface-variant">{propio ? "pregunta" : "colega"} · {fechaCorta(m.creado_en)}</span>
+        <span className="text-label-sm text-on-surface-variant">{propio ? "pregunta" : "colega"} · {fechaDeMarca(m.creado_en)}</span>
       </span>
       <p className="whitespace-pre-line text-body-sm text-on-surface text-pretty">{m.texto}</p>
       {!propio &&
@@ -119,6 +119,14 @@ function Hilo({ id, onCerrar }: { id: string; onCerrar: () => void }) {
     qc.invalidateQueries({ queryKey: claves.dudas });
   };
   const error = (titulo: string) => (e: unknown) => toast.error(titulo, { description: e instanceof ErrorApi ? e.message : undefined });
+
+  // cuando la IA termina (el hilo se consulta solo mientras está PENDIENTE) se actualiza también la lista del buzón
+  const estadoIa = q.data?.ia_estado;
+  const estadoPrevio = useRef(estadoIa);
+  useEffect(() => {
+    if (estadoPrevio.current === "PENDIENTE" && estadoIa && estadoIa !== "PENDIENTE") qc.invalidateQueries({ queryKey: claves.dudas });
+    estadoPrevio.current = estadoIa;
+  }, [estadoIa, qc]);
 
   const responder = useMutation({
     mutationFn: () => api(`/dudas/${id}/mensajes`, { body: { texto } }),
@@ -174,7 +182,7 @@ function Hilo({ id, onCerrar }: { id: string; onCerrar: () => void }) {
             {d.estado === "RESUELTA" ? "Resuelta" : "Abierta"}
           </Badge>
           <span className="text-label-sm text-on-surface-variant">
-            {d.soy_autor ? "Tu duda" : d.autor.nombre} · {fechaCorta(d.creado_en)}
+            {d.soy_autor ? "Tu duda" : d.autor.nombre} · {fechaDeMarca(d.creado_en)}
           </span>
         </div>
         <DrawerTitle className="text-title text-primary text-pretty">{d.texto}</DrawerTitle>
@@ -347,10 +355,15 @@ export function BuzonDudasSeccion({ className }: { className?: string }) {
   const [nueva, setNueva] = useState(false);
   const { hash } = useLocation();
 
-  // el simulador de Metas enlaza a /ruta#buzon-dudas
+  // el simulador de Metas enlaza a /ruta#buzon-dudas; se espera a que carguen las secciones de arriba (la ruta de
+  // clientes), que si no empujan el buzón hacia abajo después del scroll
+  const ruta = useRutaClientes();
+  const listo = q.isSuccess && !ruta.isPending;
   useEffect(() => {
-    if (hash === "#buzon-dudas") document.getElementById("buzon-dudas")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [hash, q.isSuccess]);
+    if (hash !== "#buzon-dudas" || !listo) return;
+    const t = setTimeout(() => document.getElementById("buzon-dudas")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+    return () => clearTimeout(t);
+  }, [hash, listo]);
 
   const b = q.data;
   const pendientes = b?.te_piden_ayuda.filter((x) => !x.respondiste && x.estado === "ABIERTA").length ?? 0;
@@ -424,7 +437,7 @@ export function BuzonDudasSeccion({ className }: { className?: string }) {
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="line-clamp-2 text-body-sm text-on-surface">{x.texto}</span>
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-label-sm text-on-surface-variant">
-                        {fechaCorta(x.creado_en)}
+                        {fechaDeMarca(x.creado_en)}
                         {x.cliente && <span>· Cliente {x.cliente}</span>}
                         {x.ia_estado === "PENDIENTE" ? <span>· la IA está respondiendo</span> : <span>· {x.respuestas} respuesta{x.respuestas === 1 ? "" : "s"} de colegas</span>}
                         {x.invitados > 0 && <span>· {x.invitados} colega{x.invitados === 1 ? "" : "s"} invitado{x.invitados === 1 ? "" : "s"}</span>}

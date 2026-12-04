@@ -93,12 +93,13 @@ export function armarPrompt(c: ContextoDuda): string {
 
 /**
  * Deja solo las citas a documentos que existen y las renumera según el orden en que aparecen: [D3] … [D1] → [1] … [2].
+ * También acepta [3] sin la D (algunos modelos la omiten), que se lee como [D3].
  * Devuelve el texto y los códigos citados en ese orden.
  */
 export function normalizarCitas(texto: string, documentos: { codigo: string }[]): { texto: string; fuentes: string[] } {
   const fuentes: string[] = [];
   const limpio = texto
-    .replace(/\s*\[D(\d+)\]/g, (_, n: string) => {
+    .replace(/\s*\[D?(\d+)\]/g, (_, n: string) => {
       const doc = documentos[Number(n) - 1];
       if (!doc) return "";
       if (!fuentes.includes(doc.codigo)) fuentes.push(doc.codigo);

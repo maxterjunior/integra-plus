@@ -200,6 +200,10 @@ describe("respuesta de la IA", () => {
     expect(r.texto).toBe("Primero [1]. Luego [2] y otra vez [1]. Inventada.");
   });
 
+  test("acepta citas sin la D, que algunos modelos omiten", () => {
+    expect(normalizarCitas("Algo [2] y más [D1].", docs)).toEqual({ texto: "Algo [1] y más [2].", fuentes: ["B", "A"] });
+  });
+
   test("junta citas repetidas seguidas", () => {
     expect(normalizarCitas("Algo [D1][D1].", docs).texto).toBe("Algo [1].");
   });

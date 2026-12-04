@@ -20,6 +20,9 @@ export const fechaCorta = (iso: string) => {
   return `${Number(d)} de ${MESES[Number(m) - 1]}`;
 };
 
+/** Día de una marca de tiempo (timestamptz en UTC) en hora de Lima: a las 22:00 del 19 sigue siendo el 19. */
+export const fechaDeMarca = (iso: string) => fechaCorta(new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Lima" }));
+
 export const NOMBRE_META: Record<string, string> = { SEGURA: "Segura", RETADORA: "Retadora", AMBICIOSA: "Ambiciosa" };
 
 export const nivelBonito = (n: string) => n.charAt(0) + n.slice(1).toLowerCase();
