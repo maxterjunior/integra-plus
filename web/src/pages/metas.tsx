@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -270,30 +270,103 @@ function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }
 
 /* ------------------------------------------------------------------ Simulador */
 
-function Contador({ titulo, detalle, valor, onCambio, max = 30 }: { titulo: string; detalle: string; valor: number; onCambio: (v: number) => void; max?: number }) {
+type PlanSimulacion = { renovaciones: number; nuevos: number; recuperados: number; colaboraciones: number; minicursos: number; cursos: number };
+
+const SOMBRA_TARJETA = "shadow-[0_8px_24px_-6px_rgba(15,23,42,0.07),0_0_0_1px_rgba(203,213,225,0.75)]";
+
+const PASTILLA = {
+  rosa: "border-rose-200 bg-rose-50 text-[#9F1239]",
+  ambar: "border-amber-200 bg-amber-50 text-amber-800",
+  cielo: "border-sky-200 bg-sky-50 text-sky-800",
+  menta: "border-emerald-200 bg-emerald-50 text-emerald-800",
+} as const;
+
+function Deslizador({ id, titulo, detalle, valor, max, tono, onCambio }: {
+  id: string;
+  titulo: string;
+  detalle: string;
+  valor: number;
+  max: number;
+  tono: keyof typeof PASTILLA;
+  onCambio: (v: number) => void;
+}) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <div className="flex min-w-0 flex-col">
-        <span className="text-title text-primary">{titulo}</span>
-        <span className="text-body-sm text-on-surface-variant tabular-nums">{detalle}</span>
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <Button variant="secondary" size="icon" roundness="full" aria-label={`Reducir ${titulo.toLowerCase()}`} disabled={valor <= 0} onClick={() => onCambio(valor - 1)}>
-          <Icono nombre="remove" className="text-[18px]" />
-        </Button>
-        <span className="w-6 text-center text-title text-primary tabular-nums" aria-live="polite">
+    <div className="flex flex-col gap-1 rounded-2xl border border-slate-200/75 bg-slate-50/90 px-3 py-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+          <label htmlFor={id} className="font-heading text-xs font-bold text-[#202333]">
+            {titulo}
+          </label>
+          <span className="text-[10px] text-slate-600 tabular-nums">{detalle}</span>
+        </div>
+        <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums", PASTILLA[tono])} aria-hidden="true">
           {valor}
         </span>
-        <Button size="icon" roundness="full" aria-label={`Aumentar ${titulo.toLowerCase()}`} disabled={valor >= max} onClick={() => onCambio(valor + 1)}>
-          <Icono nombre="add" className="text-[18px]" />
-        </Button>
+      </div>
+      <input id={id} type="range" min={0} max={max} step={1} value={valor} onChange={(e) => onCambio(Number(e.target.value))} className="caja-slider w-full" />
+    </div>
+  );
+}
+
+function Indicador({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <div className={cn("flex flex-col rounded-[18px] border border-white bg-white/95 p-2.5 backdrop-blur-md md:p-3.5", SOMBRA_TARJETA)}>
+      <span className="text-[9px] font-bold tracking-wider text-slate-600 uppercase md:text-[10px]">{titulo}</span>
+      {children}
+    </div>
+  );
+}
+
+function BarraAporte({ texto, monto, ancho, color }: { texto: string; monto: number; ancho: number; color: string }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <div className="flex items-center justify-between text-[10px] font-semibold text-white/95 tabular-nums md:text-[11px]">
+        <span>{texto}</span>
+        <span>+ {soles(monto)}</span>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+        <div className={cn("h-full rounded-full transition-[width] duration-300", color)} style={{ width: `${Math.min(100, ancho * 100)}%` }} />
       </div>
     </div>
   );
 }
 
+function Hito({ nombre, monto, bono, estado, activo }: { nombre: string; monto: number; bono: number; estado: string; activo: boolean }) {
+  return (
+    <div className={cn("rounded-xl border px-2.5 py-1.5", activo ? "border-white/15 bg-white/10" : "border-white/10 bg-white/5")}>
+      <div className="flex items-center justify-between gap-1">
+        <span className={cn("text-[9px] font-bold uppercase", activo ? "text-white/85" : "text-white/75")}>{nombre}</span>
+        <span className={cn("text-[9px] font-bold tabular-nums", activo ? "text-[#FDE047]" : "text-white/75")}>{estado}</span>
+      </div>
+      <p className="mt-0.5 font-heading text-[11px] font-extrabold text-white/95 tabular-nums">
+        {soles(monto)} · {bono > 0 ? `Bono ${soles(bono)}` : "Sin bono"}
+      </p>
+    </div>
+  );
+}
+
+/** Ruta sugerida para la meta que falta, con el monto promedio de cada operación según la regla vigente. */
+function recomendacion(r: Simulacion, segura: Oferta, retadora: Oferta) {
+  const total = r.colocacion;
+  if (total >= retadora.monto_vigente) {
+    return `Alcanzas tu Retadora (${soles(retadora.monto_vigente)})${retadora.bono_soles > 0 ? ` con bono de hasta ${soles(retadora.bono_soles)}` : ""}. Cuida la mora por debajo de ${pct(retadora.mora_max, 1)} para cobrarlo.`;
+  }
+  const objetivo = total >= segura.monto_vigente ? retadora : segura;
+  const nombre = objetivo === segura ? "Segura" : "Retadora";
+  const faltante = objetivo.monto_vigente - total;
+  const porRenovacion = r.criterios.renovacion.monto;
+  const porNuevo = r.criterios.nuevo.monto;
+  const prefijo = objetivo === retadora ? `Cumples tu Segura${segura.bono_soles > 0 ? ` (bono de ${soles(segura.bono_soles)})` : ""}. ` : "";
+  if (porRenovacion <= 0 && porNuevo <= 0) return `${prefijo}Te faltan ${soles(faltante)} para tu ${nombre}.`;
+  const renov = porRenovacion > 0 ? Math.ceil(faltante / porRenovacion) : null;
+  const nuevos = porNuevo > 0 ? Math.ceil(faltante / porNuevo) : null;
+  const opciones = [renov && `${renov} ${renov === 1 ? "renovación" : "renovaciones"} más`, nuevos && `${nuevos} ${nuevos === 1 ? "desembolso nuevo" : "desembolsos nuevos"} más`].filter(Boolean).join(" o ");
+  return `${prefijo}Con ${opciones} cubres los ${soles(faltante)} que faltan para tu ${nombre}.`;
+}
+
 function SimuladorTab({ datos }: { datos: MiMeta }) {
-  const [plan, setPlan] = useState({ renovaciones: 4, nuevos: 2, recuperados: 1, colaboraciones: 1, minicursos: 1, cursos: 0 });
+  const [plan, setPlan] = useState<PlanSimulacion>({ renovaciones: 4, nuevos: 2, recuperados: 1, colaboraciones: 1, minicursos: 1, cursos: 0 });
+  const [analizado, setAnalizado] = useState(false);
   const ir = useIr();
   const pedido = useDebounce(plan, 300);
   const sim = useQuery({
@@ -301,168 +374,285 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
     queryFn: () => api<Simulacion>("/mi-meta/simular", { body: pedido }),
     placeholderData: keepPreviousData,
   });
-  const reto = datos.ofertas.find((o) => o.nivel_meta === "AMBICIOSA")!;
+  const segura = datos.ofertas.find((o) => o.nivel_meta === "RETADORA")!;
+  const retadora = datos.ofertas.find((o) => o.nivel_meta === "AMBICIOSA")!;
   const r = sim.data;
-  const base = (datos.avance?.colocado ?? 0) / reto.monto_vigente;
-  const total = r ? r.colocacion / reto.monto_vigente : base;
+  const hoy = datos.avance?.colocado ?? 0;
+  const total = r?.colocacion ?? hoy;
+  // Mientras la proyección no cubra la Segura se mide contra ella; cubierta, el reto pasa a la Retadora.
+  const objetivo = total >= segura.monto_vigente ? retadora : segura;
+  const retoHoy = hoy >= segura.monto_vigente;
+  const nombreObjetivo = objetivo === segura ? "Segura" : "Retadora";
+  const avanceHoy = hoy / objetivo.monto_vigente;
+  const avanceTotal = total / objetivo.monto_vigente;
+  const aporte = {
+    renovacion: plan.renovaciones * (r?.criterios.renovacion.monto ?? 0),
+    nuevo: plan.nuevos * (r?.criterios.nuevo.monto ?? 0),
+    recuperado: plan.recuperados * (r?.criterios.recuperado.monto ?? 0),
+  };
+  const simulado = Math.max(0, total - hoy);
+  const escala = Math.max(objetivo.monto_vigente - hoy, simulado, 1);
+  const cumpleSegura = total >= segura.monto_vigente;
+  const cumpleRetadora = total >= retadora.monto_vigente;
+  const sube = r && r.nivel !== r.nivel_actual;
+  const regla = r?.desarrollo.regla;
+  const mes = r?.desarrollo.mes;
+  const cambiar = (k: keyof PlanSimulacion) => (v: number) => setPlan((p) => ({ ...p, [k]: v }));
 
   return (
-    <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-x-5 md:gap-y-4 lg:gap-x-6">
-      <section className="flex flex-col gap-0.5 md:col-span-2">
-        <h1 className="text-headline text-primary">Tu yo del futuro</h1>
-        <p className="text-body-sm text-on-surface-variant text-pretty">Tu bono, puntos y nivel si gestionas estas oportunidades, ayudas a tus colegas y sigues aprendiendo.</p>
+    <div className="flex flex-col gap-3.5">
+      <section className="flex flex-col gap-0.5">
+        <h1 className="font-heading text-sm font-extrabold text-[#202333] md:text-lg">
+          Tu yo del futuro{retoHoy ? " · Reto Retadora" : ""}
+        </h1>
+        <p className="text-[11px] text-slate-600 text-pretty md:text-xs">
+          {retoHoy
+            ? `Meta Segura cumplida. Proyecta tu cierre hacia ${soles(retadora.monto_vigente)}.`
+            : "Jala cada barra para ver tu bono, puntos y nivel al cierre del mes."}
+        </p>
       </section>
-      <section className="flex flex-col gap-2 rounded-[24px] bg-gradient-to-br from-brand-red to-primary p-4 text-white shadow-hero" aria-live="polite">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-label-sm tracking-wide uppercase opacity-90">Proyección al cierre</span>
-          <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-label-sm">{r ? (r.tramo === "NINGUNO" ? "Sin tramo" : `Tramo ${r.tramo}`) : "…"}</span>
+
+      <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:items-stretch md:gap-5">
+        {/* Izquierda: indicadores + proyección al cierre */}
+        <div className="flex flex-col gap-3.5">
+          <section className="grid grid-cols-3 gap-2 md:gap-3" aria-label="Indicadores proyectados" aria-live="polite">
+            <Indicador titulo="Bono est.">
+              <span className={cn("mt-0.5 font-heading text-base font-extrabold tabular-nums md:text-xl", r && r.bono > 0 ? "text-emerald-700" : "text-[#202333]")}>
+                {r ? soles(r.bono) : "…"}
+              </span>
+            </Indicador>
+            <Indicador titulo="Puntos">
+              <span className="mt-0.5 font-heading text-base font-extrabold text-emerald-700 tabular-nums md:text-xl">{r ? `+${miles(r.puntos)} pts` : "…"}</span>
+            </Indicador>
+            <Indicador titulo={sube ? "Ascenso" : "Nivel"}>
+              <span className="mt-0.5 font-heading text-[11px] leading-tight font-extrabold text-[#9F1239] md:text-sm">
+                {r ? (sube ? `${nivelBonito(r.nivel_actual)} → ${nivelBonito(r.nivel)}` : nivelBonito(r.nivel)) : "…"}
+              </span>
+            </Indicador>
+          </section>
+
+          <section
+            className="relative flex flex-1 flex-col justify-between gap-3.5 overflow-hidden rounded-[24px] bg-[radial-gradient(circle_at_top_right,#E11D48_0%,#BE123C_55%,#881337_100%)] p-4 text-white shadow-lg ring-1 shadow-rose-900/20 ring-white/25 ring-inset md:rounded-[26px] md:p-6"
+            aria-live="polite"
+          >
+            <div className="pointer-events-none absolute -top-10 -right-10 size-36 rounded-full bg-white/15 blur-2xl" aria-hidden="true" />
+            <div className="relative flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold tracking-wider uppercase md:text-xs">Proyección al cierre</span>
+              <span
+                className={cn(
+                  "rounded-full px-2.5 py-0.5 text-[10px] font-bold",
+                  cumpleRetadora ? "bg-[#FDE047] font-extrabold text-[#202333]" : "border border-white/25 bg-white/20 text-white",
+                )}
+              >
+                {cumpleRetadora ? "Retadora alcanzada" : cumpleSegura ? "Segura cumplida" : "Segura · En camino"}
+              </span>
+            </div>
+            <div className="relative flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <RollingDigits value={total} format={soles} variant="count" durationMs={500} className="block font-heading text-3xl leading-none font-extrabold tracking-tight tabular-nums md:text-4xl" />
+                <span className="mt-1 block text-[11px] font-semibold text-white/90 tabular-nums md:text-xs">
+                  de {soles(objetivo.monto_vigente)} (Meta {nombreObjetivo})
+                </span>
+              </div>
+              <div className="shrink-0 text-right">
+                <span className="block font-heading text-4xl leading-none font-extrabold text-[#FDE047] tabular-nums md:text-5xl">{pct(avanceTotal)}</span>
+                <span className="text-[10px] font-semibold text-white/90">alcanzado</span>
+              </div>
+            </div>
+            <div className="relative">
+              <div
+                className="flex h-3 w-full overflow-hidden rounded-full bg-white/25"
+                role="img"
+                aria-label={`Hoy ${pct(avanceHoy)}, proyectado ${pct(avanceTotal)} de la ${nombreObjetivo}`}
+              >
+                <div className="h-full bg-white transition-[width] duration-300" style={{ width: `${Math.min(100, avanceHoy * 100)}%` }} />
+                <div
+                  className="h-full bg-[#FBBF24] transition-[width] duration-300"
+                  style={{ width: `${Math.max(0, Math.min(100, avanceTotal * 100) - Math.min(100, avanceHoy * 100))}%` }}
+                />
+              </div>
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold tabular-nums md:text-xs">
+                <span>
+                  Hoy {soles(hoy)} + {soles(simulado)} sim.
+                </span>
+                <span>{r ? `${pct(r.probabilidad)} prob.` : ""}</span>
+              </div>
+            </div>
+            <div className="relative flex flex-col gap-2.5 rounded-2xl border border-white/15 bg-black/20 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[9px] font-bold tracking-wider text-white/85 uppercase md:text-[10px]">Composición proyectada</span>
+                <span className="text-[10px] font-bold text-[#FDE047] tabular-nums">
+                  {cumpleRetadora ? "¡Retadora alcanzada!" : `Faltan ${soles((cumpleSegura ? retadora : segura).monto_vigente - total)}`}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <BarraAporte texto="Renovaciones simuladas" monto={aporte.renovacion} ancho={aporte.renovacion / escala} color="bg-[#FBBF24]" />
+                <BarraAporte texto="Nuevos desembolsos" monto={aporte.nuevo} ancho={aporte.nuevo / escala} color="bg-emerald-300" />
+                <BarraAporte texto="Clientes recuperados" monto={aporte.recuperado} ancho={aporte.recuperado / escala} color="bg-sky-300" />
+              </div>
+              <div className="grid grid-cols-2 gap-2 border-t border-white/15 pt-2">
+                <Hito
+                  nombre="Segura"
+                  monto={segura.monto_vigente}
+                  bono={segura.bono_soles}
+                  activo
+                  estado={cumpleSegura ? "Cumplida" : pct(total / segura.monto_vigente)}
+                />
+                <Hito
+                  nombre="Retadora"
+                  monto={retadora.monto_vigente}
+                  bono={retadora.bono_soles}
+                  activo={cumpleSegura}
+                  estado={cumpleRetadora ? "Alcanzada" : cumpleSegura ? `Faltan ${soles(retadora.monto_vigente - total)}` : "Opcional"}
+                />
+              </div>
+            </div>
+          </section>
         </div>
-        <div className="flex flex-wrap items-baseline gap-2">
-          <RollingDigits value={r?.colocacion ?? datos.avance?.colocado ?? 0} format={soles} variant="count" durationMs={500} className="text-display tabular-nums" />
-          <span className="text-body-sm tabular-nums opacity-90">
-            de {soles(reto.monto_vigente)} ({pct(total)}) de la Retadora
-          </span>
-        </div>
-        <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-white/25" role="img" aria-label={`Hoy ${pct(base)}, proyectado ${pct(total)} de la Retadora`}>
-          <div className="h-full bg-surface-lowest transition-[width] duration-300" style={{ width: `${Math.min(100, base * 100)}%` }} />
-          <div className="h-full bg-gold transition-[width] duration-300" style={{ width: `${Math.max(0, Math.min(100, total * 100) - Math.min(100, base * 100))}%` }} />
-        </div>
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <span className="text-body-sm tabular-nums">
-            Hoy {soles(datos.avance?.colocado ?? 0)} + {soles((r?.colocacion ?? 0) - (r?.colocado_hoy ?? 0))}
-          </span>
-          <span className="text-label tabular-nums">{r ? `${pct(r.probabilidad)} prob.` : ""}</span>
-        </div>
-      </section>
-      <Tarjeta className="gap-4 md:col-start-2 md:row-start-2">
-        <Contador
-          titulo="Renovaciones"
-          detalle={r ? `+ ${soles(r.criterios.renovacion.monto)} y ${r.criterios.renovacion.puntos} pts c/u` : "…"}
-          valor={plan.renovaciones}
-          onCambio={(v) => setPlan((p) => ({ ...p, renovaciones: v }))}
-        />
-        <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
-        <Contador
-          titulo="Nuevos desembolsos"
-          detalle={r ? `+ ${soles(r.criterios.nuevo.monto)} y ${r.criterios.nuevo.puntos} pts c/u` : "…"}
-          valor={plan.nuevos}
-          onCambio={(v) => setPlan((p) => ({ ...p, nuevos: v }))}
-        />
-        <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
-        <Contador titulo="Clientes recuperados" detalle={r ? `+ ${soles(r.criterios.recuperado.monto)} y ${r.criterios.recuperado.puntos} pts c/u` : "…"} valor={plan.recuperados} onCambio={(v) => setPlan((p) => ({ ...p, recuperados: v }))} />
-      </Tarjeta>
-      <TarjetaDesarrollo plan={plan} setPlan={setPlan} r={r} ir={ir} />
-      {r && (
-        <section className="grid grid-cols-3 gap-2 md:col-start-1" aria-label="Resultado de la simulación">
-          <div className="flex flex-col gap-0.5 rounded-[20px] bg-surface-lowest p-3 shadow-card">
-            <span className="text-label-sm text-on-surface-variant">Bono</span>
-            <span className="text-title-lg text-primary tabular-nums">{soles(r.bono)}</span>
+
+        {/* Derecha: variables del simulador */}
+        <section className={cn("flex flex-col gap-3 rounded-[24px] border border-white bg-white/95 p-4 backdrop-blur-md md:rounded-[26px] md:p-5", SOMBRA_TARJETA)} aria-label="Variables del simulador">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-[9px] bg-gradient-to-br from-[#F43F5E] to-[#BE123C] text-white" aria-hidden="true">
+              <Icono nombre="tune" className="text-[16px]" />
+            </span>
+            <div>
+              <h2 className="font-heading text-xs font-extrabold text-[#202333] md:text-sm">Simula tus acciones del mes</h2>
+              <p className="text-[10px] text-slate-600 md:text-[11px]">Clientes suman monto, bono y puntos. Colaboración y cursos, solo puntos y nivel.</p>
+            </div>
           </div>
-          <div className="flex flex-col gap-0.5 rounded-[20px] bg-surface-lowest p-3 shadow-card">
-            <span className="text-label-sm text-on-surface-variant">Puntos</span>
-            <span className="text-title-lg text-primary tabular-nums">+{miles(r.puntos)}</span>
-            {r.puntos !== r.puntos_detalle.meta && (
-              <span className="text-label-sm text-on-surface-variant tabular-nums">{miles(r.puntos_detalle.meta)} de tu meta</span>
+          <div className="flex flex-1 flex-col justify-between gap-2">
+            <Deslizador
+              id="sl-renov"
+              titulo="Renovaciones"
+              detalle={r ? `+ ${soles(r.criterios.renovacion.monto)} · ${r.criterios.renovacion.puntos} pts c/u` : "…"}
+              valor={plan.renovaciones}
+              max={30}
+              tono="rosa"
+              onCambio={cambiar("renovaciones")}
+            />
+            <Deslizador
+              id="sl-nuevos"
+              titulo="Nuevos desembolsos"
+              detalle={r ? `+ ${soles(r.criterios.nuevo.monto)} · ${r.criterios.nuevo.puntos} pts c/u` : "…"}
+              valor={plan.nuevos}
+              max={30}
+              tono="rosa"
+              onCambio={cambiar("nuevos")}
+            />
+            <Deslizador
+              id="sl-recup"
+              titulo="Clientes recuperados"
+              detalle={r ? `+ ${soles(r.criterios.recuperado.monto)} · ${r.criterios.recuperado.puntos} pts c/u` : "…"}
+              valor={plan.recuperados}
+              max={30}
+              tono="ambar"
+              onCambio={cambiar("recuperados")}
+            />
+            <Deslizador
+              id="sl-colab"
+              titulo="Colegas que ayudaste"
+              detalle={regla ? `+ ${regla.colaboracion.puntos_util} pts · llevas ${mes!.colaboraciones} de ${regla.colaboracion.tope_mes}` : "…"}
+              valor={plan.colaboraciones}
+              max={20}
+              tono="cielo"
+              onCambio={cambiar("colaboraciones")}
+            />
+            <Deslizador
+              id="sl-minicursos"
+              titulo="Minicursos"
+              detalle={regla ? `+ ${regla.aprendizaje.puntos_minicurso} pts c/u` : "…"}
+              valor={plan.minicursos}
+              max={20}
+              tono="menta"
+              onCambio={cambiar("minicursos")}
+            />
+            <Deslizador
+              id="sl-cursos"
+              titulo="Cursos"
+              detalle={regla ? `+ ${regla.aprendizaje.puntos_curso} pts · llevas ${mes!.cursos} de ${regla.aprendizaje.tope_mes}` : "…"}
+              valor={plan.cursos}
+              max={20}
+              tono="menta"
+              onCambio={cambiar("cursos")}
+            />
+          </div>
+          {r?.desarrollo.topado && (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 text-pretty">
+              Llegas al tope del mes: solo cuentan {r.desarrollo.contadas.colaboraciones} colaboraciones y{" "}
+              {r.desarrollo.contadas.cursos + r.desarrollo.contadas.minicursos} cursos.
+            </p>
+          )}
+          <button
+            type="button"
+            disabled={!r}
+            onClick={() => setAnalizado(true)}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#E11D48] to-[#BE123C] py-2.5 text-xs font-bold text-white shadow-sm shadow-rose-600/20 transition-opacity hover:opacity-95 focus-visible:ring-2 focus-visible:ring-[#BE123C] focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-60"
+          >
+            <Icono nombre="auto_awesome" className="text-[16px]" />
+            Analizar mi simulación
+          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={ir("/ruta#buzon-dudas")}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2 text-[11px] font-bold text-slate-700 transition-colors hover:border-rose-200 hover:text-[#9F1239]"
+            >
+              <Icono nombre="forum" className="text-[15px]" />
+              Buzón de dudas
+            </button>
+            <button
+              type="button"
+              onClick={ir("/aprende")}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2 text-[11px] font-bold text-slate-700 transition-colors hover:border-rose-200 hover:text-[#9F1239]"
+            >
+              <Icono nombre="school" className="text-[15px]" />
+              Ver cursos
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {/* Recomendación */}
+      <section
+        className={cn(
+          "flex items-start gap-3 rounded-[22px] border bg-white/95 p-3.5 backdrop-blur-md transition-colors md:p-4",
+          analizado ? "border-rose-200" : "border-white",
+          SOMBRA_TARJETA,
+        )}
+        aria-label="Recomendación"
+        aria-live="polite"
+      >
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-rose-100 bg-gradient-to-br from-[#FFF1F2] to-[#FEF3C7] shadow-xs" aria-hidden="true">
+          <Destello className="size-5 text-[#E11D48]" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[9px] font-bold tracking-wider text-[#9F1239] uppercase">Recomendación</span>
+            {r && (
+              <span className={cn("text-[10px] font-bold", sube ? "text-emerald-700" : "text-slate-600")}>
+                {sube ? `Subes a ${nivelBonito(r.nivel)}` : `${nivelBonito(r.nivel)} · ${miles(r.puntos_12m)} pts en 12 meses`}
+              </span>
             )}
           </div>
-          <div className="flex flex-col gap-0.5 rounded-[20px] bg-surface-lowest p-3 shadow-card">
-            <span className="text-label-sm text-on-surface-variant">Nivel</span>
-            <span className={cn("text-title-lg tabular-nums", r.nivel !== r.nivel_actual ? "text-brand-red" : "text-primary")}>{nivelBonito(r.nivel)}</span>
-          </div>
-        </section>
-      )}
-      {r && r.puntos !== r.puntos_detalle.meta && (
-        <section className="flex flex-wrap gap-2 md:col-start-1" aria-label="De dónde salen tus puntos">
-          <FuentePuntos icono="flag" texto="Meta" valor={r.puntos_detalle.meta} />
-          <FuentePuntos icono="handshake" texto="Clientes" valor={r.puntos_detalle.gestion} />
-          <FuentePuntos icono="diversity_3" texto="Colaboración" valor={r.puntos_detalle.colaboracion} />
-          <FuentePuntos icono="school" texto="Aprendizaje" valor={r.puntos_detalle.aprendizaje} />
-        </section>
-      )}
-      <article className="flex items-start gap-3 rounded-[24px] border border-outline-variant/60 bg-surface-low px-4 py-3 md:col-start-1">
-        <Icono nombre="verified_user" className="mt-0.5 shrink-0 text-[22px] text-primary" />
-        <p className="text-body-sm text-on-surface text-pretty">
-          {r ? `${r.explicacion} ` : ""}Se calcula con las mismas reglas de la liquidación y sujeto a la calidad de tu cartera.
-          {r && r.nivel !== r.nivel_actual ? ` Pasarías de ${nivelBonito(r.nivel_actual)} a ${nivelBonito(r.nivel)} (${miles(r.puntos_12m)} pts en 12 meses).` : ""}
-        </p>
-      </article>
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-700 text-pretty md:text-xs">
+            {analizado && r ? (
+              <>
+                {recomendacion(r, segura, retadora)} {r.explicacion}
+              </>
+            ) : (
+              <>
+                Ajusta las barras y presiona <strong className="font-semibold text-[#202333]">Analizar mi simulación</strong> para recibir tu ruta del mes.
+              </>
+            )}
+          </p>
+          <p className="mt-1.5 flex items-center gap-1 text-[10px] text-slate-500">
+            <Icono nombre="verified_user" className="text-[13px]" />
+            Mismas reglas de la liquidación, sujeto a la calidad de tu cartera.
+          </p>
+        </div>
+      </section>
     </div>
-  );
-}
-
-type PlanSimulacion = { renovaciones: number; nuevos: number; recuperados: number; colaboraciones: number; minicursos: number; cursos: number };
-
-function FuentePuntos({ icono, texto, valor }: { icono: string; texto: string; valor: number }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-lowest px-3 py-1.5 text-label text-on-surface shadow-card">
-      <Icono nombre={icono} className="text-[16px] text-brand-red" />
-      {texto}
-      <span className="text-primary tabular-nums">+{miles(valor)}</span>
-    </span>
-  );
-}
-
-/**
- * Colaboración (colegas a los que ayudaste en el buzón de dudas de Mi Ruta) y aprendizaje (cursos y minicursos):
- * suman puntos y nivel, pero no monto ni bono. Usan la regla DESARROLLO con sus topes del mes.
- */
-function TarjetaDesarrollo({ plan, setPlan, r, ir }: {
-  plan: PlanSimulacion;
-  setPlan: (f: (p: PlanSimulacion) => PlanSimulacion) => void;
-  r: Simulacion | undefined;
-  ir: ReturnType<typeof useIr>;
-}) {
-  const d = r?.desarrollo;
-  const regla = d?.regla;
-  const mes = d?.mes;
-  return (
-    <Tarjeta className="gap-4 md:col-start-2 md:row-span-3 md:row-start-3">
-      <div className="flex flex-col gap-0.5">
-        <span className="flex items-center gap-2 text-title text-primary">
-          <Icono nombre="diversity_3" className="text-[20px] text-brand-red" />
-          Colaboración y aprendizaje
-        </span>
-        <span className="text-body-sm text-on-surface-variant text-pretty">Suman puntos y nivel, no monto ni bono.</span>
-      </div>
-      <Contador
-        titulo="Colegas que ayudaste"
-        detalle={regla ? `+ ${regla.colaboracion.puntos_util} pts si les sirvió · llevas ${mes!.colaboraciones} de ${regla.colaboracion.tope_mes}` : "…"}
-        valor={plan.colaboraciones}
-        max={20}
-        onCambio={(v) => setPlan((p) => ({ ...p, colaboraciones: v }))}
-      />
-      <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
-      <Contador
-        titulo="Minicursos"
-        detalle={regla ? `+ ${regla.aprendizaje.puntos_minicurso} pts c/u` : "…"}
-        valor={plan.minicursos}
-        max={20}
-        onCambio={(v) => setPlan((p) => ({ ...p, minicursos: v }))}
-      />
-      <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
-      <Contador
-        titulo="Cursos"
-        detalle={regla ? `+ ${regla.aprendizaje.puntos_curso} pts c/u · llevas ${mes!.cursos} de ${regla.aprendizaje.tope_mes} con minicursos` : "…"}
-        valor={plan.cursos}
-        max={20}
-        onCambio={(v) => setPlan((p) => ({ ...p, cursos: v }))}
-      />
-      {d?.topado && (
-        <p className="rounded-[12px] bg-tile-amber px-3 py-2 text-body-sm text-on-gold-container text-pretty">
-          Llegas al tope del mes: solo cuentan {d.contadas.colaboraciones} colaboraciones y {d.contadas.cursos + d.contadas.minicursos} cursos.
-        </p>
-      )}
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" roundness="full" onClick={ir("/ruta#buzon-dudas")}>
-          <Icono nombre="forum" className="text-[16px]" />
-          Buzón de dudas
-        </Button>
-        <Button variant="secondary" roundness="full" onClick={ir("/aprende")}>
-          <Icono nombre="school" className="text-[16px]" />
-          Ver cursos
-        </Button>
-      </div>
-    </Tarjeta>
   );
 }
 
