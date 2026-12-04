@@ -17,13 +17,13 @@ BEGIN
         PERFORM aud.fallar('CICLO_NO_ABIERTO', 409, 'El ciclo del mes no está publicado.');
     END IF;
     IF extract(day FROM v_hoy) > (v_regla->'p'->>'compromiso_dia_max')::integer THEN
-        PERFORM aud.fallar('RN-06', 422, format('El compromiso con la Ambiciosa se pide hasta el día %s del mes.',
+        PERFORM aud.fallar('RN-06', 422, format('El compromiso con la Retadora se pide hasta el día %s del mes.',
                                                 v_regla->'p'->>'compromiso_dia_max'));
     END IF;
     SELECT oferta_id INTO v_oferta FROM meta.oferta
     WHERE ciclo_id = (v_ciclo->>'ciclo_id')::integer AND analista_id = v_usuario AND nivel_meta = 'AMBICIOSA';
     IF v_oferta IS NULL THEN
-        PERFORM aud.fallar('NO_ENCONTRADO', 404, 'Tu meta Ambiciosa no existe.');
+        PERFORM aud.fallar('NO_ENCONTRADO', 404, 'Tu meta Retadora no existe.');
     END IF;
 
     INSERT INTO meta.compromiso_ambiciosa (oferta_id, analista_id, solicitado_en, estado)

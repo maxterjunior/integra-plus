@@ -12,13 +12,13 @@ export const rutasMiMeta = new Elysia({ prefix: "/mi-meta", tags: ["Mi Meta"] })
         periodo: t.Optional(t.Numeric({ minimum: 202201, maximum: 209912 })),
         analista: t.Optional(t.String({ format: "uuid" })),
       }),
-      detail: { summary: "Metas del ciclo (Segura, Retadora, Ambiciosa), avance y compromiso" },
+      detail: { summary: "Metas del ciclo (Segura y Retadora), avance y compromiso" },
     },
   )
   .post(
     "/compromiso",
     ({ usuario, request, server }) => proc("meta.save_compromiso", contexto(exigirRol(usuario, "ANALISTA"), ipDe(server, request))),
-    { detail: { summary: "Pide comprometerse con la meta Ambiciosa (RN-06: hasta el día 10)" } },
+    { detail: { summary: "Pide comprometerse con la meta Retadora (RN-06: hasta el día 10)" } },
   )
   .post(
     "/simular",

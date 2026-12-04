@@ -60,7 +60,7 @@ export const rutasCiclos = new Elysia({ tags: ["Ciclos y revisión"] })
   .get(
     "/compromisos",
     ({ usuario, query }) => proc("meta.get_compromisos", { ...contexto(exigirRol(usuario, "JEFATURA", "GERENCIA", "ADMIN"), null), ...query }),
-    { query: t.Object({ estado: t.Optional(t.String()) }), detail: { summary: "Compromisos con la Ambiciosa (por defecto todos)" } },
+    { query: t.Object({ estado: t.Optional(t.String()) }), detail: { summary: "Compromisos con la Retadora (por defecto todos)" } },
   )
   .post(
     "/compromisos/:id/decision",

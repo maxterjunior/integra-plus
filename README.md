@@ -1,7 +1,7 @@
 # INTEGRA+
 
 Demo para el **Cajathon de Caja Trujillo**: una plataforma de metas e incentivos para los analistas de crédito.
-Cada mes el analista elige su meta entre tres ofertas (Segura, Retadora y Ambiciosa) y sigue su avance. Además
+Cada mes el analista tiene dos metas, la Segura (obligatoria) y la Retadora (si se compromete), y sigue su avance. Además
 cumple misiones, junta puntos y los canjea por premios. La jefatura revisa y aprueba el ciclo y publica los
 informes del equipo, que redacta una IA y revisa un verificador de cifras. Gerencia y RRHH ven el avance de todas
 las agencias, el perfil de cada analista y su **riesgo de fuga**.
@@ -13,7 +13,7 @@ cliente y crédito no son públicos. Más detalle en [`postgres/FUENTES_DE_DATOS
 
 | Módulo | Para quién | Qué hace |
 |---|---|---|
-| **Mi Meta** | Analista | Tres ofertas de meta con su probabilidad, compromiso con la Ambiciosa y el simulador "Tu yo del futuro" (colocación, colaboración y aprendizaje) |
+| **Mi Meta** | Analista | Meta Segura y Retadora con su probabilidad, compromiso con la Retadora y el simulador "Tu yo del futuro" (colocación, colaboración y aprendizaje) |
 | **Mi Ruta** | Analista | Camino del mes hacia la meta Segura o la Retadora, clientes sugeridos con un plan de visitas y llamadas (por reglas o redactado por IA) y buzón de dudas: la IA responde con la normativa (RAG) y recomienda colegas con éxito en clientes parecidos, que ganan puntos si ayudan |
 | **Misiones y Premios** | Analista | Evidencias, validación, saldo de puntos, niveles y canje del catálogo |
 | **Ciclos y compromisos** | Jefatura | Revisión de ofertas (ajuste ≤ ±10 %), envío, aprobación contra presupuesto, publicación y liquidación |

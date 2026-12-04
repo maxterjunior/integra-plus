@@ -1,4 +1,7 @@
--- Liquidación de un analista al cierre del ciclo (RN-02 a RN-11). La misma función la usan el cierre
+-- Liquidación de un analista al cierre del ciclo (RN-02 a RN-11). Para el analista solo hay dos metas: la Segura
+-- (oferta RETADORA, con bono) y la Retadora (oferta AMBICIOSA, con compromiso); la oferta SEGURA es el piso que separa
+-- "suma puntos sin bono" del plan de acompañamiento.
+-- La misma función la usan el cierre
 -- y el simulador "Tu yo del futuro", así lo que se simula es exactamente lo que se paga.
 --
 -- req: colocado, mora, mora_max, segura, retadora, ambiciosa, comprometido, alerta_calidad,
@@ -44,13 +47,13 @@ BEGIN
     IF NOT cs THEN
         RETURN (v_base || jsonb_build_object('cumple_retadora', FALSE, 'tramo', 'NINGUNO', 'bloqueado', FALSE, 'bono', 0, 'puntos', 0,
             'regla', 'RN-11',
-            'explicacion', format('No se alcanzó la Segura (S/ %s): corresponde un plan de acompañamiento, no una sanción.',
+            'explicacion', format('Quedaste bajo el piso de tu Segura (S/ %s): corresponde un plan de acompañamiento, no una sanción.',
                                   replace(to_char(v_seg, 'FM999G999G999'), ',', '.'))))::json;
     END IF;
     IF NOT cr THEN
         RETURN (v_base || jsonb_build_object('tramo', 'NINGUNO', 'bloqueado', FALSE,
             'bono', (p->'segura'->>'bono')::numeric, 'puntos', (p->'segura'->>'puntos')::integer, 'regla', 'RN-02',
-            'explicacion', format('Cumpliste la Segura (S/ %s): suma puntos, sin bono.', replace(to_char(v_seg, 'FM999G999G999'), ',', '.'))))::json;
+            'explicacion', format('Aún no llegas a tu Segura (S/ %s): sumas puntos, sin bono.', replace(to_char(v_ret, 'FM999G999G999'), ',', '.'))))::json;
     END IF;
 
     IF v_tramo <> 'NINGUNO' THEN
@@ -62,18 +65,18 @@ BEGIN
         IF v_tramo = 'NINGUNO' THEN
             RETURN (v_base || jsonb_build_object('bloqueado', FALSE,
                 'bono', round((p->'ambiciosa'->>'pago_no_llega')::numeric * v_bret, 2), 'puntos', v_pts, 'regla', 'RN-04',
-                'explicacion', format('Te comprometiste con la Ambiciosa y no llegaste al 85%%: cobras el %s%% del bono Retadora.',
+                'explicacion', format('Te comprometiste con la Retadora y no llegaste al 85%%: cobras el %s%% del bono de la Segura.',
                                       round((p->'ambiciosa'->>'pago_no_llega')::numeric * 100))))::json;
         END IF;
         RETURN (v_base || jsonb_build_object('bloqueado', FALSE, 'bono', round(v_bret + v_frac * v_extra, 2), 'puntos', v_pts,
             'regla', 'RN-03',
-            'explicacion', format('Compromiso cumplido en el tramo %s: bono Retadora más el %s%% del extra.', v_tramo, round(v_frac * 100))))::json;
+            'explicacion', format('Compromiso cumplido en el tramo %s: bono de la Segura más el %s%% del extra de la Retadora.', v_tramo, round(v_frac * 100))))::json;
     END IF;
     RETURN (v_base || jsonb_build_object('bloqueado', FALSE, 'bono', v_bret, 'puntos', v_pts,
         'regla', CASE WHEN v_tramo <> 'NINGUNO' THEN 'RN-05' ELSE 'RN-02' END,
         'explicacion', CASE WHEN v_tramo <> 'NINGUNO'
-            THEN 'Superaste la Retadora sin compromiso: cobras el bono Retadora y los puntos extra, no el extra en soles.'
-            ELSE 'Cumpliste la Retadora: bono y puntos.' END))::json;
+            THEN 'Superaste la Segura y llegaste a un tramo de la Retadora sin comprometerte: cobras el bono de la Segura y los puntos extra, no el extra en soles.'
+            ELSE 'Cumpliste la Segura: bono y puntos.' END))::json;
 END
 $function$;
 

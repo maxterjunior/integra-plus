@@ -11,20 +11,23 @@ import { BarraHero, BotonVolver, Destello, Encabezado, Icono, Pantalla, Tarjeta 
 import { Cargando, ErrorCarga } from "@/components/integra/estados";
 import { api, ErrorApi } from "@/lib/api";
 import { claves, useEventos, useMiMeta } from "@/lib/consultas";
-import { fechaCorta, mesDe, mesMayus, miles, NOMBRE_META, nivelBonito, pct, soles } from "@/lib/formato";
+import { esMetaVisible, fechaCorta, mesDe, mesMayus, miles, NOMBRE_META, nivelBonito, pct, soles, type NivelVisible } from "@/lib/formato";
 import { useDebounce, useIr } from "@/lib/usar";
 import { cn } from "@/lib/utils";
-import type { MiMeta, NivelMeta, Oferta, Simulacion } from "@/lib/tipos";
+import type { MiMeta, Oferta, Simulacion } from "@/lib/tipos";
 
-const TONO: Record<NivelMeta, { nombre: string; prob: string; descripcion: string }> = {
-  SEGURA: { nombre: "text-on-success-container", prob: "text-success", descripcion: "Prioriza estabilidad con hitos más accesibles." },
-  RETADORA: { nombre: "text-brand-red", prob: "text-primary", descripcion: "Equilibra desafío y probabilidad de logro." },
+const TONO: Record<NivelVisible, { nombre: string; prob: string; descripcion: string }> = {
+  RETADORA: { nombre: "text-brand-red", prob: "text-primary", descripcion: "Tu meta del mes: al cumplirla cobras el bono si cuidas la mora." },
   AMBICIOSA: { nombre: "text-primary", prob: "text-brand-red", descripcion: "Mayor exigencia comercial y bono superior. Te comprometes por decisión propia." },
 };
 
+/** Las dos metas del analista, de la Segura a la Retadora. */
+const metasDe = (ofertas: Oferta[]) =>
+  ofertas.filter((o): o is Oferta & { nivel_meta: NivelVisible } => esMetaVisible(o.nivel_meta)).sort((a, b) => a.monto_vigente - b.monto_vigente);
+
 /* ------------------------------------------------------------------ Mi Meta */
 
-function TarjetaOferta({ o, elegida, comprometida, onElegir }: { o: Oferta; elegida: boolean; comprometida: boolean; onElegir: () => void }) {
+function TarjetaOferta({ o, elegida, comprometida, onElegir }: { o: Oferta & { nivel_meta: NivelVisible }; elegida: boolean; comprometida: boolean; onElegir: () => void }) {
   return (
     <button
       type="button"
@@ -66,10 +69,11 @@ function TarjetaOferta({ o, elegida, comprometida, onElegir }: { o: Oferta; eleg
 function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }) {
   const qc = useQueryClient();
   const comprometida = datos.compromiso && ["PENDIENTE", "CONFIRMADO"].includes(datos.compromiso.estado);
-  const [nivel, setNivel] = useState<NivelMeta>(comprometida ? "AMBICIOSA" : "RETADORA");
+  const [nivel, setNivel] = useState<NivelVisible>(comprometida ? "AMBICIOSA" : "RETADORA");
+  const metas = metasDe(datos.ofertas);
   const [vista, setVista] = useState<"elegir" | "seguir">(datos.compromiso?.estado === "CONFIRMADO" ? "seguir" : "elegir");
   const [porQue, setPorQue] = useState(false);
-  const o = datos.ofertas.find((x) => x.nivel_meta === nivel)!;
+  const o = metas.find((x) => x.nivel_meta === nivel)!;
   const colocado = datos.avance?.colocado ?? 0;
   const mes = mesDe(datos.ciclo.periodo_id);
 
@@ -150,7 +154,7 @@ function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }
     );
   }
 
-  const esAmbiciosa = nivel === "AMBICIOSA";
+  const esRetadora = nivel === "AMBICIOSA";
   const estadoCompromiso = datos.compromiso?.estado;
 
   return (
@@ -158,11 +162,11 @@ function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }
       <section className="flex flex-col gap-0.5 md:col-span-2">
         <h1 className="text-headline text-primary">Tus metas de {mes}</h1>
         <p className="text-body-sm text-on-surface-variant text-pretty">
-          La Segura y la Retadora son tu meta del mes. La Ambiciosa la eliges tú, hasta el día 10.
+          La Segura es tu meta del mes. La Retadora la eliges tú, hasta el día 10.
         </p>
       </section>
       <section role="radiogroup" aria-label="Alternativas de meta" className="flex flex-col gap-2 md:row-span-2">
-        {datos.ofertas.map((x) => (
+        {metas.map((x) => (
           <TarjetaOferta key={x.oferta_id} o={x} elegida={x.nivel_meta === nivel} comprometida={x.nivel_meta === "AMBICIOSA" && !!comprometida} onElegir={() => setNivel(x.nivel_meta)} />
         ))}
       </section>
@@ -177,12 +181,12 @@ function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }
         <p className="text-body-sm text-on-surface-variant text-pretty">
           {TONO[nivel].descripcion} Mora máxima {pct(o.mora_max, 1)}.
         </p>
-        {esAmbiciosa && estadoCompromiso && (
+        {esRetadora && estadoCompromiso && (
           <p className="rounded-[12px] bg-tile-amber px-3 py-2 text-body-sm text-on-gold-container">
             Compromiso {estadoCompromiso.toLowerCase()} el {fechaCorta(datos.compromiso!.solicitado_en)}.
           </p>
         )}
-        {esAmbiciosa && !estadoCompromiso && !datos.puedeComprometerse.valor && (
+        {esRetadora && !estadoCompromiso && !datos.puedeComprometerse.valor && (
           <p className="rounded-[12px] bg-tile-amber px-3 py-2 text-body-sm text-on-gold-container">{datos.puedeComprometerse.motivo}</p>
         )}
         <div className="mt-1 grid grid-cols-2 gap-2">
@@ -190,7 +194,7 @@ function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }
             <Icono nombre="tune" className="text-[16px]" />
             Simular meta
           </Button>
-          {esAmbiciosa && !estadoCompromiso ? (
+          {esRetadora && !estadoCompromiso ? (
             <Button
               roundness="full"
               size="lg"
@@ -297,10 +301,10 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
     queryFn: () => api<Simulacion>("/mi-meta/simular", { body: pedido }),
     placeholderData: keepPreviousData,
   });
-  const amb = datos.ofertas.find((o) => o.nivel_meta === "AMBICIOSA")!;
+  const reto = datos.ofertas.find((o) => o.nivel_meta === "AMBICIOSA")!;
   const r = sim.data;
-  const base = (datos.avance?.colocado ?? 0) / amb.monto_vigente;
-  const total = r ? r.colocacion / amb.monto_vigente : base;
+  const base = (datos.avance?.colocado ?? 0) / reto.monto_vigente;
+  const total = r ? r.colocacion / reto.monto_vigente : base;
 
   return (
     <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-x-5 md:gap-y-4 lg:gap-x-6">
@@ -316,10 +320,10 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
         <div className="flex flex-wrap items-baseline gap-2">
           <RollingDigits value={r?.colocacion ?? datos.avance?.colocado ?? 0} format={soles} variant="count" durationMs={500} className="text-display tabular-nums" />
           <span className="text-body-sm tabular-nums opacity-90">
-            de {soles(amb.monto_vigente)} ({pct(total)})
+            de {soles(reto.monto_vigente)} ({pct(total)}) de la Retadora
           </span>
         </div>
-        <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-white/25" role="img" aria-label={`Hoy ${pct(base)}, proyectado ${pct(total)} de la Ambiciosa`}>
+        <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-white/25" role="img" aria-label={`Hoy ${pct(base)}, proyectado ${pct(total)} de la Retadora`}>
           <div className="h-full bg-surface-lowest transition-[width] duration-300" style={{ width: `${Math.min(100, base * 100)}%` }} />
           <div className="h-full bg-gold transition-[width] duration-300" style={{ width: `${Math.max(0, Math.min(100, total * 100) - Math.min(100, base * 100))}%` }} />
         </div>
@@ -467,7 +471,7 @@ function ContextoTab({ datos }: { datos: MiMeta }) {
   const eventos = useEventos();
   const evento = eventos.data?.find((e) => ["PROPUESTO", "VALIDADO_JEFATURA", "ACTIVO", "ALERTA"].includes(e.estado));
   const ajuste = evento?.agencias.find((a) => a.agencia === datos.ciclo.agencia);
-  const ret = datos.ofertas.find((o) => o.nivel_meta === "RETADORA")!;
+  const segura = datos.ofertas.find((o) => o.nivel_meta === "RETADORA")!;
   const estadoEvento: Record<string, string> = {
     ALERTA: "En alerta",
     PROPUESTO: "En evaluación",
@@ -505,12 +509,12 @@ function ContextoTab({ datos }: { datos: MiMeta }) {
         <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
         <Condicion icono="calendar_today" texto={`Cierre del ciclo: ${fechaCorta(datos.ciclo.fecha_fin)}`} estado={datos.ciclo.estado === "PUBLICADO" ? "En curso" : datos.ciclo.estado} />
         <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
-        <Condicion icono="shield" texto={`Mora máxima de tu meta: ${pct(ret.mora_max, 1)}`} estado={`Hoy ${pct(datos.avance?.mora, 1)}`} activo={(datos.avance?.mora ?? 0) <= ret.mora_max} />
+        <Condicion icono="shield" texto={`Mora máxima de tu Segura: ${pct(segura.mora_max, 1)}`} estado={`Hoy ${pct(datos.avance?.mora, 1)}`} activo={(datos.avance?.mora ?? 0) <= segura.mora_max} />
       </Tarjeta>
       <article className="flex flex-col gap-2 rounded-[24px] border border-outline-variant/60 bg-surface-low p-4 md:col-start-2 md:row-span-2 md:row-start-2">
         <span className="text-label text-primary">Variables consideradas por la IA</span>
         <ul className="flex flex-col gap-1.5">
-          {ret.factores.map((f) => (
+          {segura.factores.map((f) => (
             <li key={f.orden} className="flex items-center justify-between gap-3 text-body-sm">
               <span className="text-on-surface">
                 {f.factor}

@@ -23,7 +23,14 @@ export const fechaCorta = (iso: string) => {
 /** Día de una marca de tiempo (timestamptz en UTC) en hora de Lima: a las 22:00 del 19 sigue siendo el 19. */
 export const fechaDeMarca = (iso: string) => fechaCorta(new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Lima" }));
 
-export const NOMBRE_META: Record<string, string> = { SEGURA: "Segura", RETADORA: "Retadora", AMBICIOSA: "Ambiciosa" };
+/**
+ * Solo hay dos metas para el analista: la Segura (oferta RETADORA de la base, obligatoria y con bono) y la Retadora
+ * (oferta AMBICIOSA, voluntaria: el analista se compromete). La oferta SEGURA de la base es solo el piso de la
+ * liquidación y no se muestra como meta.
+ */
+export const NOMBRE_META = { RETADORA: "Segura", AMBICIOSA: "Retadora" } as const;
+export type NivelVisible = keyof typeof NOMBRE_META;
+export const esMetaVisible = (n: string): n is NivelVisible => n in NOMBRE_META;
 
 export const nivelBonito = (n: string) => n.charAt(0) + n.slice(1).toLowerCase();
 

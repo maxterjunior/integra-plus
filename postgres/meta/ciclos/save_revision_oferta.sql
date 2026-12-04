@@ -66,7 +66,7 @@ BEGIN
         v_montos := v_montos || jsonb_build_object(o.nivel_meta, v_monto);
         IF NOT ((v_montos->>'SEGURA')::numeric < (v_montos->>'RETADORA')::numeric
                 AND (v_montos->>'RETADORA')::numeric < (v_montos->>'AMBICIOSA')::numeric) THEN
-            PERFORM aud.fallar('ORDEN_METAS', 422, 'Debe cumplirse Segura < Retadora < Ambiciosa.');
+            PERFORM aud.fallar('ORDEN_METAS', 422, 'La Segura debe quedar sobre su piso y bajo la Retadora.');
         END IF;
 
         v_prob := round(meta.prob_desplazada(o.probabilidad::float8, o.monto_vigente::float8, v_monto::float8,

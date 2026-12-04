@@ -47,8 +47,8 @@ const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "
 
 const ETIQUETAS: Record<string, { nombre: string; formato: (v: number) => string }> = {
   COLOCACION: { nombre: "Colocación verificada del mes", formato: (v) => `S/ ${miles(v)}` },
-  META_RETADORA: { nombre: "Meta Retadora del mes", formato: (v) => `S/ ${miles(v)}` },
-  CUMPLIMIENTO: { nombre: "Cumplimiento de la Retadora", formato: (v) => `${dec(v)}%` },
+  META_RETADORA: { nombre: "Meta Segura del mes", formato: (v) => `S/ ${miles(v)}` },
+  CUMPLIMIENTO: { nombre: "Cumplimiento de la Segura", formato: (v) => `${dec(v)}%` },
   MORA_30: { nombre: "Mora > 30 días de su cartera", formato: (v) => `${dec(v)}%` },
   MORA_30_ANT: { nombre: "Mora > 30 días el mes anterior", formato: (v) => `${dec(v)}%` },
   RENOVACIONES: { nombre: "Créditos renovados", formato: (v) => dec(v) },

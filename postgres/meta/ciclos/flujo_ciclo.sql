@@ -20,7 +20,7 @@ BEGIN
             (SELECT string_agg(x, ', ') FROM json_array_elements_text(v_resumen->'pendientes') x)));
     END IF;
     IF (v_resumen->>'rn10_ok')::boolean IS FALSE THEN
-        PERFORM aud.fallar('PRESUPUESTO_INSUFICIENTE', 409, format('Los bonos Retadora suman S/ %s y el presupuesto es S/ %s (RN-10).',
+        PERFORM aud.fallar('PRESUPUESTO_INSUFICIENTE', 409, format('Los bonos de la Segura suman S/ %s y el presupuesto es S/ %s (RN-10).',
             replace(to_char((v_resumen->>'bonos_retadora')::numeric, 'FM999G999G999'), ',', '.'),
             replace(to_char((v_resumen->'presupuesto'->>'monto_asignado')::numeric, 'FM999G999G999'), ',', '.')));
     END IF;
