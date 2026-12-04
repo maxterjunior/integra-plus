@@ -14,7 +14,8 @@ import { Ruta } from "@/pages/ruta";
 import { Premios } from "@/pages/premios";
 import { ProcesoCanje } from "@/pages/canje";
 import { Aprende } from "@/pages/aprende";
-import { Mas } from "@/pages/mas";
+import { Mas, MisInformes } from "@/pages/mas";
+import { MiCartera } from "@/pages/cartera";
 import { Equipo, InformeEquipo } from "@/pages/equipo";
 import { MetasEquipo } from "@/pages/equipo-metas";
 import { TableroGerencia } from "@/pages/gerencia";
@@ -84,7 +85,9 @@ function Rutas() {
       <Route path="/premios" element={<Protegida rol="analista"><Premios /></Protegida>} />
       <Route path="/premios/canjear/:id" element={<Protegida rol="analista"><ProcesoCanje /></Protegida>} />
       <Route path="/aprende" element={<Protegida rol="analista"><Aprende /></Protegida>} />
+      <Route path="/cartera" element={<Protegida rol="analista"><MiCartera /></Protegida>} />
       <Route path="/mas" element={<Protegida rol="analista"><Mas /></Protegida>} />
+      <Route path="/mas/informes" element={<Protegida rol="analista"><MisInformes /></Protegida>} />
       <Route path="/equipo" element={<Protegida rol="jefatura"><MetasEquipo /></Protegida>} />
       <Route path="/equipo/informes" element={<Protegida rol="jefatura"><Equipo /></Protegida>} />
       <Route path="/equipo/informes/:id" element={<Protegida rol="jefatura"><InformeEquipo /></Protegida>} />

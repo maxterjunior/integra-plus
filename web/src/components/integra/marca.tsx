@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import { cn } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
 import { useSesion } from "@/lib/sesion";
@@ -132,23 +132,45 @@ export function BotonVolver({ a = "/", etiqueta = "Volver a Inicio" }: { a?: str
   );
 }
 
+/** Volver al menú "Más" desde las secciones que viven dentro de él (Premios, Academia 360, Mis informes). */
+export function VolverAMas() {
+  return (
+    <Link
+      to="/mas"
+      aria-label="Volver a Más"
+      className="flex size-9 shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-white/95 text-slate-600 shadow-2xs transition hover:text-[#9F1239] md:size-10"
+    >
+      <Icono nombre="arrow_back" className="text-[18px]" />
+    </Link>
+  );
+}
+
 export interface ItemNav {
   a: string;
   icono: string;
   texto: string;
   /** solo activo en la ruta exacta (por defecto, solo "/") */
   fin?: boolean;
+  /** otras rutas que también lo marcan activo (las secciones que viven dentro de "Más") */
+  tambien?: string[];
+}
+
+/** Activo por su propia ruta o por alguna de `tambien` (prefijo). */
+function useActivoExtra() {
+  const { pathname } = useLocation();
+  return (n: ItemNav) => !!n.tambien?.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 }
 
 const NAV: ItemNav[] = [
   { a: "/", icono: "home", texto: "Inicio" },
   { a: "/metas", icono: "track_changes", texto: "Metas" },
   { a: "/ruta", icono: "flag", texto: "Ruta" },
-  { a: "/premios", icono: "redeem", texto: "Premios" },
-  { a: "/mas", icono: "grid_view", texto: "Más" },
+  { a: "/cartera", icono: "groups", texto: "Cartera" },
+  { a: "/mas", icono: "grid_view", texto: "Más", tambien: ["/premios", "/aprende"] },
 ];
 
 export function BarraNavegacion() {
+  const extra = useActivoExtra();
   return (
     <nav
       aria-label="Navegación principal"
@@ -163,13 +185,13 @@ export function BarraNavegacion() {
           className={({ isActive }) =>
             cn(
               "flex flex-col items-center justify-center gap-0.5 rounded-[20px] py-1.5 text-label-sm transition-colors",
-              isActive ? "bg-primary-container text-primary" : "text-on-surface-variant hover:text-primary",
+              isActive || extra(n) ? "bg-primary-container text-primary" : "text-on-surface-variant hover:text-primary",
             )
           }
         >
           {({ isActive }) => (
             <>
-              <Icono nombre={n.icono} relleno={isActive} className="text-[22px]" />
+              <Icono nombre={n.icono} relleno={isActive || extra(n)} className="text-[22px]" />
               <span>{n.texto}</span>
             </>
           )}
@@ -182,6 +204,7 @@ export function BarraNavegacion() {
 /** Navegación lateral de escritorio (≥1024 px), la misma para analistas y jefatura. */
 export function BarraLateral({ items = NAV, rol }: { items?: ItemNav[]; rol?: string }) {
   const { usuario, salir } = useSesion();
+  const extra = useActivoExtra();
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col gap-6 bg-surface-lowest px-4 py-6 shadow-[6px_0_20px_-8px_rgb(139_0_41/0.1)] lg:flex">
       <div className="px-2">
@@ -196,13 +219,13 @@ export function BarraLateral({ items = NAV, rol }: { items?: ItemNav[]; rol?: st
             className={({ isActive }) =>
               cn(
                 "flex items-center gap-3 rounded-full px-4 py-2.5 text-label-lg transition-colors",
-                isActive ? "bg-primary-container text-primary" : "text-on-surface-variant hover:bg-surface-low hover:text-primary",
+                isActive || extra(n) ? "bg-primary-container text-primary" : "text-on-surface-variant hover:bg-surface-low hover:text-primary",
               )
             }
           >
             {({ isActive }) => (
               <>
-                <Icono nombre={n.icono} relleno={isActive} className="text-[22px]" />
+                <Icono nombre={n.icono} relleno={isActive || extra(n)} className="text-[22px]" />
                 <span>{n.texto}</span>
               </>
             )}

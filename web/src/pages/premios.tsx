@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { RollingDigits } from "@/components/text/rolling-digits";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Encabezado, Icono, Pantalla } from "@/components/integra/marca";
+import { Encabezado, Icono, Pantalla, VolverAMas } from "@/components/integra/marca";
 import { Cargando, ErrorCarga, Vacio } from "@/components/integra/estados";
 import { ArtePremio, BOTON_PRIMARIO, CATEGORIA, CATEGORIAS, ChipCategoria, ESTADO_CANJE, iconoDe, TARJETA } from "@/components/integra/premios";
 import { useCanjes, usePuntos, useRecompensas, useResumenPremios } from "@/lib/consultas";
@@ -232,6 +232,7 @@ export function Premios() {
       <main className="relative z-10 flex flex-col gap-3 px-page pt-2 md:gap-6">
         <div className="flex items-center justify-between gap-2 px-0.5 md:flex-wrap md:gap-4">
           <div className="flex min-w-0 items-center gap-2.5 md:gap-3.5">
+            <VolverAMas />
             <span
               aria-hidden="true"
               className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-rose-500 to-rose-700 text-white shadow-sm ring-1 ring-white/25 ring-inset md:size-11 md:rounded-[15px]"
@@ -314,7 +315,7 @@ export function Premios() {
           className="flex items-center gap-3 self-start rounded-full border border-slate-200/80 bg-white/95 px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-rose-50"
         >
           <Icono nombre="school" className="text-[18px] text-[#BE123C]" />
-          ¿Quieres más puntos? Aprende en la Academia Caja360
+          ¿Quieres más puntos? Aprende en la Academia 360
           <Icono nombre="chevron_right" className="text-[18px] text-slate-400" />
         </Link>
       </main>

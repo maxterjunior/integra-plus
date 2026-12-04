@@ -337,8 +337,8 @@ export function Aprende() {
         <div className="flex items-center justify-between gap-2 px-0.5 md:flex-wrap md:gap-4">
           <div className="flex min-w-0 items-center gap-2.5 md:gap-3.5">
             <Link
-              to="/ruta"
-              aria-label="Volver a Ruta"
+              to="/mas"
+              aria-label="Volver a Más"
               className="flex size-9 shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-white/95 text-slate-600 shadow-2xs transition hover:text-[#9F1239] md:size-10"
             >
               <Icono nombre="arrow_back" className="text-[18px]" />
@@ -350,7 +350,7 @@ export function Aprende() {
               <Icono nombre="menu_book" className="text-[22px]" />
             </span>
             <div className="min-w-0">
-              <h1 className="font-heading text-lg leading-tight font-extrabold text-on-surface md:text-2xl md:tracking-tight">Academia Caja360</h1>
+              <h1 className="font-heading text-lg leading-tight font-extrabold text-on-surface md:text-2xl md:tracking-tight">Academia 360</h1>
               <p className="text-[11px] font-medium text-slate-600 md:mt-0.5 md:text-xs">
                 Microcursos de 5 min sobre ventas, liderazgo y gestión de cartera que suman puntos
               </p>
