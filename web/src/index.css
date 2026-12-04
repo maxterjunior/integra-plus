@@ -831,3 +831,14 @@ input[type="range"].caja-slider::-moz-range-thumb {
   border: 2.5px solid #fff;
   box-shadow: 0 2px 8px rgba(190, 18, 60, 0.35);
 }
+
+/* Explicación del gráfico de araña: popover pegado a su botón donde hay anchor positioning;
+   sin él queda centrado en la pantalla (posición por defecto del popover). */
+@supports (position-area: block-end) {
+  .arana-ayuda {
+    inset: auto;
+    margin: 0.375rem 0;
+    position-area: block-end;
+    position-try-fallbacks: flip-block;
+  }
+}

@@ -186,7 +186,7 @@ function MiPerfilDesempeno() {
         <Cargando bloques={1} />
       ) : (
         <GraficoArana
-          ejes={dims.map(([k, d]) => ({ clave: k, etiqueta: titulo(k), valor: d.puntaje, referencia: q.data?.agencia?.[k] ?? null }))}
+          ejes={dims.map(([k, d]) => ({ clave: k, etiqueta: titulo(k), valor: d.puntaje, referencia: q.data?.agencia?.[k] ?? null, peso: d.peso, metricas: Object.keys(d.metricas) }))}
           serie="Tú"
           referencia="Promedio de tu agencia"
         />

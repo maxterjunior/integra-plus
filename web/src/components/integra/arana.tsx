@@ -1,4 +1,30 @@
+import { useId } from "react";
+import { Icono } from "@/components/integra/marca";
 import { cn } from "@/lib/utils";
+
+/** Nombre de cada métrica del desempeño tal como se lee en pantalla. */
+export const METRICA: Record<string, string> = {
+  cumplimiento_meta: "Cumplimiento de meta",
+  cumplimiento_crecimiento: "Crecimiento vs. meta",
+  desembolsos: "Desembolsos",
+  clientes_nuevos: "Clientes nuevos",
+  tasa_renovacion: "Tasa de renovación",
+  mora_vs_max: "Mora vs. su máximo",
+  mora_temprana: "Mora temprana",
+  mora: "Mora",
+  mora_dura: "Mora dura",
+  provision_pct: "Provisión",
+  refinanciado_pct: "Refinanciados",
+  tasa_devolucion: "Devolución de expedientes",
+  uso_capacidad: "Uso de su capacidad",
+  recurrentes_pct: "Clientes recurrentes",
+  antiguedad_clientes: "Antigüedad de clientes",
+  formacion_vs_minimo: "Formación vs. mínimo",
+  misiones_cumplidas: "Misiones cumplidas",
+  puntos_12m: "Puntos 12 meses",
+  reconocimientos: "Reconocimientos",
+};
+const etiquetaMetrica = (k: string) => METRICA[k] ?? (k.charAt(0).toUpperCase() + k.slice(1)).replace(/_/g, " ");
 
 export interface EjeArana {
   clave: string;
@@ -7,6 +33,9 @@ export interface EjeArana {
   valor: number | null;
   /** 0..100: serie de comparación (p. ej. promedio de la agencia) */
   referencia?: number | null;
+  /** peso de la dimensión en el índice (0..1) y métricas que promedia: alimentan la explicación */
+  peso?: number;
+  metricas?: string[];
 }
 
 const N = (x: number) => Math.round(x * 10) / 10;
@@ -28,6 +57,7 @@ export function GraficoArana({
   referencia?: string;
   className?: string;
 }) {
+  const idAyuda = useId();
   if (ejes.length < 3) return null;
   const R = 100;
   const C = 160; // centro: deja margen para las etiquetas
@@ -98,6 +128,15 @@ export function GraficoArana({
             {referencia}
           </span>
         )}
+        <button
+          type="button"
+          popoverTarget={idAyuda}
+          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-primary underline decoration-dotted underline-offset-2 hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <Icono nombre="info" className="text-[16px]" />
+          ¿Cómo se calcula?
+        </button>
+        <AyudaArana id={idAyuda} ejes={ejes} referencia={conRef ? referencia : undefined} />
       </figcaption>
       <table className="sr-only">
         <caption>Puntaje de 0 a 100 por dimensión</caption>
@@ -119,5 +158,46 @@ export function GraficoArana({
         </tbody>
       </table>
     </figure>
+  );
+}
+
+/** Explicación del cálculo en un popover (toggletip): no ocupa espacio hasta que se pide. */
+function AyudaArana({ id, ejes, referencia }: { id: string; ejes: EjeArana[]; referencia?: string }) {
+  const conPesos = ejes.some((e) => e.peso !== undefined);
+  return (
+    <div
+      id={id}
+      popover="auto"
+      role="tooltip"
+      className="arana-ayuda max-h-[min(70dvh,32rem)] w-[min(92vw,24rem)] overflow-y-auto rounded-[16px] border border-outline-variant bg-surface-lowest p-4 text-left text-body-sm text-on-surface shadow-lg"
+    >
+      <p className="mb-2 text-label-lg text-primary">¿Cómo se calcula?</p>
+      <ul className="flex list-disc flex-col gap-1.5 pl-4 text-on-surface-variant">
+        <li>
+          Cada punta es una dimensión. Su valor es el <strong className="text-on-surface">percentil</strong> frente a todos los analistas de la Caja en el último mes
+          cerrado: 0 = el más bajo, 100 = el mejor.
+        </li>
+        <li>
+          Cada métrica se ordena entre todos los analistas y el puntaje de la dimensión promedia esos percentiles. En calidad se invierte:{" "}
+          <strong className="text-on-surface">menos mora, provisión o refinanciados suma más</strong>.
+        </li>
+        {referencia && <li>La línea punteada es la referencia ({referencia}): el promedio simple de cada dimensión entre sus analistas.</li>}
+        <li>El índice total es el promedio ponderado de las dimensiones{conPesos ? " (pesos abajo)" : ""}.</li>
+        <li>Es relativo: un 50 significa que la mitad está mejor y la mitad peor. Si todos mejoran a la vez, el punto casi no se mueve.</li>
+      </ul>
+      {ejes.some((e) => e.metricas?.length) && (
+        <dl className="mt-3 flex flex-col gap-1.5 border-t border-outline-variant pt-3 text-label-sm">
+          {ejes.map((e) => (
+            <div key={e.clave}>
+              <dt className="text-on-surface">
+                {e.etiqueta}
+                {e.peso !== undefined && <span className="text-on-surface-variant"> · peso {Math.round(e.peso * 100)}%</span>}
+              </dt>
+              {e.metricas?.length ? <dd className="text-on-surface-variant">{e.metricas.map(etiquetaMetrica).join(", ")}</dd> : null}
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }

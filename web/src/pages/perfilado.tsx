@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { VistaInformeJefatura, type ContenidoInforme } from "@/components/integra/informe";
-import { GraficoArana } from "@/components/integra/arana";
+import { GraficoArana, METRICA } from "@/components/integra/arana";
 import { Icono } from "@/components/integra/marca";
 import { coincide, FiltroRapido } from "@/components/integra/filtro-rapido";
 import { Cargando, ErrorCarga, Vacio } from "@/components/integra/estados";
@@ -185,27 +185,6 @@ interface RespuestaPerfil {
 
 
 // ----------------------------------------------------------------------------- textos
-const METRICA: Record<string, string> = {
-  cumplimiento_meta: "Cumplimiento de meta",
-  cumplimiento_crecimiento: "Crecimiento vs. meta",
-  desembolsos: "Desembolsos",
-  clientes_nuevos: "Clientes nuevos",
-  tasa_renovacion: "Tasa de renovación",
-  mora_vs_max: "Mora vs. su máximo",
-  mora_temprana: "Mora temprana",
-  mora: "Mora",
-  mora_dura: "Mora dura",
-  provision_pct: "Provisión",
-  refinanciado_pct: "Refinanciados",
-  tasa_devolucion: "Devolución de expedientes",
-  uso_capacidad: "Uso de su capacidad",
-  recurrentes_pct: "Clientes recurrentes",
-  antiguedad_clientes: "Antigüedad de clientes",
-  formacion_vs_minimo: "Formación vs. mínimo",
-  misiones_cumplidas: "Misiones cumplidas",
-  puntos_12m: "Puntos 12 meses",
-  reconocimientos: "Reconocimientos",
-};
 /** Nombre de los indicadores de formación tal como se leen en pantalla. */
 const COSTO: Record<string, string> ={ BAJO: "Bajo", MEDIO: "Medio", ALTO: "Alto", MUY_ALTO: "Muy alto" };
 const ROL_TEXTO: Record<string, string> = { RRHH: "Recursos Humanos", COMITE: "Comité", AUDITOR: "Auditoría", ADMIN: "Administración" };
@@ -762,7 +741,7 @@ function FichaAnalista({ a, tituloId, par, agencia }: { a: PerfilAnalista; titul
           <Seccion icono="radar" titulo="Perfil de desempeño" extra={<span className="text-label-lg tabular-nums text-on-surface">{num(a.desempeno.indice)}/100</span>}>
             <p className="text-label-sm text-on-surface-variant">Percentil de cada dimensión frente a todos los analistas del mes (100 = el mejor), junto al promedio de {a.agencia}.</p>
             <GraficoArana
-              ejes={dims.map(([k, d]) => ({ clave: k, etiqueta: titulo(k), valor: d.puntaje, referencia: agencia[k] ?? null }))}
+              ejes={dims.map(([k, d]) => ({ clave: k, etiqueta: titulo(k), valor: d.puntaje, referencia: agencia[k] ?? null, peso: d.peso, metricas: Object.keys(d.metricas) }))}
               serie={a.nombre.split(" ")[0]}
               referencia={`Promedio ${a.agencia}`}
             />
