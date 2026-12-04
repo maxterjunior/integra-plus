@@ -459,6 +459,44 @@ BEGIN
 END
 $function$;
 
+-- Desempeño del propio analista (gráfico de araña junto a sus informes): índice y puntaje por dimensión
+-- (percentil frente a todos los analistas del mes) más el promedio de su agencia como referencia.
+-- No expone el riesgo de fuga ni la retención: eso solo lo ven la jefatura y los roles institucionales.
+-- req: usuario_id, hoy, periodo? (por defecto el último cerrado)
+CREATE OR REPLACE FUNCTION kpi.get_mi_desempeno(req json)
+RETURNS json
+LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_usuario uuid := (req->>'usuario_id')::uuid;
+    v_hoy     date := (req->>'hoy')::date;
+    v_periodo integer;
+    result1   json;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM org.analista WHERE analista_id = v_usuario) THEN
+        PERFORM aud.fallar('PROHIBIDO', 403, 'Solo un analista puede ver su propio desempeño.');
+    END IF;
+    v_periodo := COALESCE((req->>'periodo')::integer, kpi.sumar_periodo(kpi.periodo_de(v_hoy), -1));
+
+    WITH t AS (SELECT * FROM kpi.perfil_puntajes(v_periodo)),
+    yo AS (SELECT * FROM t WHERE t.analista_id = v_usuario),
+    agencia AS (
+        SELECT d.key AS dimension, round(avg((d.value->>'puntaje')::numeric), 1) AS puntaje
+        FROM t JOIN yo ON yo.agencia_id = t.agencia_id
+        CROSS JOIN LATERAL jsonb_each(COALESCE(t.perfil->'desempeno'->'dimensiones', '{}'::jsonb)) d
+        GROUP BY 1
+    )
+    SELECT json_build_object(
+        'periodo', v_periodo,
+        'indice', yo.perfil->'desempeno'->'indice',
+        'dimensiones', yo.perfil->'desempeno'->'dimensiones',
+        'agencia', (SELECT json_object_agg(a.dimension, a.puntaje) FROM agencia a))
+    INTO result1
+    FROM yo;
+    RETURN COALESCE(result1, json_build_object('periodo', v_periodo, 'indice', NULL, 'dimensiones', NULL, 'agencia', NULL));
+END
+$function$;
+
 -- Parámetros vigentes del perfilado y su historial de versiones.
 CREATE OR REPLACE FUNCTION kpi.get_parametros_perfil(req json)
 RETURNS json

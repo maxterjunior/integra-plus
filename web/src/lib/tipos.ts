@@ -224,6 +224,14 @@ export interface InformeResumen {
   cifras_ok: number;
 }
 
+/** Desempeño del propio analista por dimensión (kpi.get_mi_desempeno): percentil 0..100 y promedio de su agencia. */
+export interface MiDesempeno {
+  periodo: number;
+  indice: number | null;
+  dimensiones: Record<string, { puntaje: number; peso: number; metricas: Record<string, number> }> | null;
+  agencia: Record<string, number> | null;
+}
+
 export interface InformeDetalle {
   informe_id: string;
   periodo_id: number;

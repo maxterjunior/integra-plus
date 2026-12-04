@@ -23,6 +23,17 @@ export const rutasPerfil = new Elysia({ tags: ["Perfilado"] })
       },
     },
   )
+  .get(
+    "/perfil/mio",
+    ({ usuario, query }) => proc("kpi.get_mi_desempeno", { ...contexto(exigirRol(usuario, "ANALISTA"), null), ...query }),
+    {
+      query: t.Object({ periodo: t.Optional(t.Numeric()) }),
+      detail: {
+        summary: "Desempeño del propio analista por dimensión (gráfico de araña) y el promedio de su agencia",
+        description: "Por defecto usa el último mes cerrado. No incluye riesgo de fuga ni retención.",
+      },
+    },
+  )
   .get("/perfil/parametros", ({ usuario }) => proc("kpi.get_parametros_perfil", contexto(exigirRol(usuario, ...LECTORES), null)), {
     detail: { summary: "Reglas vigentes del perfilado y su historial de versiones" },
   })

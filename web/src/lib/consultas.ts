@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
-import type { Buzon, Canje, Cartera, NotaCliente, Cursos, Duda, EventoCoyuntura, InformeResumen, Liquidacion, MiMeta, Mision, Puntos, Recompensa, ResumenPremios, RutaClientes } from "./tipos";
+import type { Buzon, Canje, Cartera, NotaCliente, Cursos, Duda, EventoCoyuntura, InformeResumen, Liquidacion, MiDesempeno, MiMeta, Mision, Puntos, Recompensa, ResumenPremios, RutaClientes } from "./tipos";
 
 export const claves = {
   miMeta: ["mi-meta"] as const,
@@ -12,6 +12,7 @@ export const claves = {
   eventos: ["coyuntura"] as const,
   historial: ["historial"] as const,
   informes: ["informes"] as const,
+  miDesempeno: ["mi-desempeno"] as const,
   rutaClientes: ["ruta-clientes"] as const,
   dudas: ["dudas"] as const,
   duda: (id: string) => ["dudas", id] as const,
@@ -28,6 +29,7 @@ export const useCanjes = () => useQuery({ queryKey: claves.canjes, queryFn: () =
 export const useMisiones = () => useQuery({ queryKey: claves.misiones, queryFn: () => api<Mision[]>("/misiones") });
 export const useEventos = () => useQuery({ queryKey: claves.eventos, queryFn: () => api<EventoCoyuntura[]>("/coyuntura/eventos") });
 export const useHistorial = () => useQuery({ queryKey: claves.historial, queryFn: () => api<Liquidacion[]>("/mi-meta/historial") });
+export const useMiDesempeno = () => useQuery({ queryKey: claves.miDesempeno, queryFn: () => api<MiDesempeno>("/perfil/mio") });
 export const useInformes = () => useQuery({ queryKey: claves.informes, queryFn: () => api<InformeResumen[]>("/informes") });
 // mientras la IA arma la ruta en segundo plano se consulta cada 3 s hasta que termine
 export const useRutaClientes = () =>

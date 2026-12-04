@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { VistaInformeJefatura, type ContenidoInforme } from "@/components/integra/informe";
+import { GraficoArana } from "@/components/integra/arana";
 import { Icono } from "@/components/integra/marca";
 import { coincide, FiltroRapido } from "@/components/integra/filtro-rapido";
 import { Cargando, ErrorCarga, Vacio } from "@/components/integra/estados";
@@ -693,7 +694,21 @@ function SeccionRetencion({ r, par }: { r: Retencion; par: ParametrosRetencion |
   );
 }
 
-function FichaAnalista({ a, tituloId, par }: { a: PerfilAnalista; tituloId: string; par: ParametrosRetencion | null }) {
+/** Promedio de cada dimensión de desempeño entre los analistas de una agencia (referencia del gráfico de araña). */
+function promedioAgencia(analistas: PerfilAnalista[], agenciaId: number): Record<string, number> {
+  const suma: Record<string, { s: number; n: number }> = {};
+  for (const x of analistas) {
+    if (x.agencia_id !== agenciaId) continue;
+    for (const [k, d] of Object.entries(x.desempeno.dimensiones ?? {})) {
+      const acc = (suma[k] ??= { s: 0, n: 0 });
+      acc.s += d.puntaje;
+      acc.n += 1;
+    }
+  }
+  return Object.fromEntries(Object.entries(suma).map(([k, { s, n }]) => [k, s / n]));
+}
+
+function FichaAnalista({ a, tituloId, par, agencia }: { a: PerfilAnalista; tituloId: string; par: ParametrosRetencion | null; agencia: Record<string, number> }) {
   const f = a.fuga, c = a.cartera, q = a.calidad, p = a.productividad, inc = a.incentivos, act = a.actividad, pf = a.perfil;
   const senales = Object.entries(f.senales).sort((x, y) => (y[1].peso * (y[1].puntaje ?? 0)) - (x[1].peso * (x[1].puntaje ?? 0)));
   const dims = Object.entries(a.desempeno.dimensiones ?? {}).sort((x, y) => y[1].peso - x[1].peso);
@@ -743,6 +758,16 @@ function FichaAnalista({ a, tituloId, par }: { a: PerfilAnalista; tituloId: stri
       </header>
 
       <div className="flex flex-col gap-7 px-5 py-5 md:px-6">
+        {dims.length >= 3 && (
+          <Seccion icono="radar" titulo="Perfil de desempeño" extra={<span className="text-label-lg tabular-nums text-on-surface">{num(a.desempeno.indice)}/100</span>}>
+            <p className="text-label-sm text-on-surface-variant">Percentil de cada dimensión frente a todos los analistas del mes (100 = el mejor), junto al promedio de {a.agencia}.</p>
+            <GraficoArana
+              ejes={dims.map(([k, d]) => ({ clave: k, etiqueta: titulo(k), valor: d.puntaje, referencia: agencia[k] ?? null }))}
+              serie={a.nombre.split(" ")[0]}
+              referencia={`Promedio ${a.agencia}`}
+            />
+          </Seccion>
+        )}
         {a.retencion?.aporte && <SeccionAporte ap={a.retencion.aporte} costo={a.retencion.costo.total} par={par} />}
         {a.retencion && <SeccionRetencion r={a.retencion} par={par} />}
 
@@ -1631,7 +1656,7 @@ export function Perfilado() {
       {cuerpo}
 
       <Dialogo abierto={!!elegido} alCerrar={() => setElegido(null)} tituloId={idFicha} lado>
-        {elegido && <FichaAnalista a={elegido} tituloId={idFicha} par={r?.retencion.parametros ?? null} />}
+        {elegido && <FichaAnalista a={elegido} tituloId={idFicha} par={r?.retencion.parametros ?? null} agencia={promedioAgencia(r?.analistas ?? [], elegido.agencia_id)} />}
       </Dialogo>
       <Dialogo abierto={metodo} alCerrar={() => setMetodo(false)} tituloId={idMetodo}>
         {r && <Metodologia ret={r.retencion} tituloId={idMetodo} />}

@@ -7,8 +7,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Encabezado, Icono, Pantalla, VolverAMas } from "@/components/integra/marca";
 import { Cargando, Vacio } from "@/components/integra/estados";
 import { VistaInforme } from "@/components/integra/informe";
+import { GraficoArana } from "@/components/integra/arana";
 import { api } from "@/lib/api";
-import { useCursos, useHistorial, useInformes, usePuntos } from "@/lib/consultas";
+import { useCursos, useHistorial, useInformes, useMiDesempeno, usePuntos } from "@/lib/consultas";
 import { iniciales, mesDe, miles, pct, soles } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
 import { cn } from "@/lib/utils";
@@ -160,6 +161,40 @@ function DetalleInforme({ id, onCerrar }: { id: string | null; onCerrar: () => v
 
 const anioDe = (periodo: number) => Math.floor(periodo / 100);
 
+/** Gráfico de araña del propio desempeño (percentil por dimensión) frente al promedio de su agencia. */
+function MiPerfilDesempeno() {
+  const q = useMiDesempeno();
+  const dims = Object.entries(q.data?.dimensiones ?? {}).sort((x, y) => y[1].peso - x[1].peso);
+  if (q.isError || (q.data && dims.length < 3)) return null;
+  const titulo = (k: string) => k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ");
+  return (
+    <section aria-label="Mi perfil de desempeño" className={cn(TARJETA, "flex flex-col gap-2.5")}>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 className="font-heading text-sm font-extrabold text-[#9F1239] md:text-base">Mi perfil de desempeño</h2>
+          <p className="text-[10px] text-slate-500 md:text-xs">
+            {q.data ? `${mesDe(q.data.periodo)} ${anioDe(q.data.periodo)} · ` : ""}tu percentil frente a todos los analistas (100 = el mejor)
+          </p>
+        </div>
+        {q.data?.indice != null && (
+          <span className="shrink-0 rounded-full bg-primary-container px-2.5 py-1 text-[10px] font-extrabold text-primary tabular-nums md:text-xs">
+            Índice {Math.round(q.data.indice)}/100
+          </span>
+        )}
+      </div>
+      {q.isPending ? (
+        <Cargando bloques={1} />
+      ) : (
+        <GraficoArana
+          ejes={dims.map(([k, d]) => ({ clave: k, etiqueta: titulo(k), valor: d.puntaje, referencia: q.data?.agencia?.[k] ?? null }))}
+          serie="Tú"
+          referencia="Promedio de tu agencia"
+        />
+      )}
+    </section>
+  );
+}
+
 export function MisInformes() {
   const { usuario } = useSesion();
   const historial = useHistorial();
@@ -235,6 +270,7 @@ export function MisInformes() {
         </section>
 
         <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-5">
+          <MiPerfilDesempeno />
           <section aria-label="Mis informes" className={cn(TARJETA, "flex flex-col gap-2.5")}>
             <div className="flex items-center justify-between gap-2">
               <div>

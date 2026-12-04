@@ -102,3 +102,23 @@ describe("kpi.save_parametros_perfil", () => {
     expect(await sinGrabar((tx) => tx`select kpi.save_parametros_perfil(${{ ...malo, usuario_id: j }}::json)`)).toEqual({ hint: "PROHIBIDO|403" });
   });
 });
+
+describe("kpi.get_mi_desempeno", () => {
+  test("el analista ve su desempeño por dimensión (0..100) y el promedio de su agencia, sin datos de fuga", async () => {
+    const a = await usuarioCon("ANALISTA");
+    const { r } = await sinGrabar((tx) => tx`select kpi.get_mi_desempeno(${{ usuario_id: a, hoy: HOY }}::json) as r`.then((f) => f[0].r));
+    expect(Object.keys(r.dimensiones).length).toBeGreaterThanOrEqual(3);
+    for (const [k, d] of Object.entries(r.dimensiones as Record<string, { puntaje: number }>)) {
+      expect(d.puntaje).toBeGreaterThanOrEqual(0);
+      expect(d.puntaje).toBeLessThanOrEqual(100);
+      expect(r.agencia[k]).toBeGreaterThanOrEqual(0);
+    }
+    expect(r.fuga).toBeUndefined();
+    expect(r.retencion).toBeUndefined();
+  });
+
+  test("quien no es analista no lo usa", async () => {
+    const g = await usuarioCon("GERENCIA");
+    expect(await sinGrabar((tx) => tx`select kpi.get_mi_desempeno(${{ usuario_id: g, hoy: HOY }}::json)`)).toEqual({ hint: "PROHIBIDO|403" });
+  });
+});
