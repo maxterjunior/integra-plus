@@ -612,6 +612,17 @@ CREATE TABLE meta.avance_diario (
     PRIMARY KEY (analista_id, ciclo_id, fecha)
 );
 
+-- Plan de "Mi Ruta" armado con IA, uno por analista y día (el último que se pidió). Se guarda para no volver a
+-- pagar la llamada al LLM y para que sobreviva a los reinicios de la API. Es una sugerencia, no un registro auditable.
+CREATE TABLE meta.ruta_plan_ia (
+    analista_id  UUID NOT NULL REFERENCES org.analista,
+    fecha        DATE NOT NULL,
+    plan         JSONB NOT NULL,             -- PlanRuta de api/src/servicios/ruta.ts (origen IA)
+    creado_por   UUID REFERENCES org.usuario,
+    creado_en    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (analista_id, fecha)
+);
+
 CREATE TABLE meta.liquidacion (
     liquidacion_id SERIAL PRIMARY KEY,
     ciclo_id     INT UNIQUE NOT NULL REFERENCES meta.ciclo,

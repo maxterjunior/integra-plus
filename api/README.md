@@ -59,7 +59,7 @@ Todas cuelgan de `/api` (por ejemplo `GET /api/mi-meta`).
 | Catálogos | `GET /contexto` · `/agencias` · `/indicadores` · `/reglas` · `/niveles` |
 | Analistas | `GET /analistas` · `/analistas/:id/resumen` · `/analistas/:id/kpis` |
 | Mi Meta | `GET /mi-meta` · `POST /mi-meta/compromiso` · `POST /mi-meta/simular` · `GET /mi-meta/historial` |
-| Mi Ruta | `GET /ruta` (clientes sugeridos y plan por reglas) · `POST /ruta/ia` (plan con IA); `?analista=` / `analista` opcional para quien supervisa |
+| Mi Ruta | `GET /ruta` (clientes sugeridos y plan por reglas) · `POST /ruta/ia` (inicia el plan con IA en segundo plano); `?analista=` / `analista` opcional para quien supervisa |
 | Ciclos | `GET /ciclos` · `GET /ciclos/:id` · `POST /ofertas/:id/revision` · `POST /ciclos/:id/enviar` · `POST /ciclos/:id/decision` · `POST /ciclos/:id/publicar` · `GET /ciclos/:id/liquidacion` |
 | Compromisos | `GET /compromisos` · `POST /compromisos/:id/decision` |
 | Misiones | `GET /misiones` · `GET /misiones/:id` · `POST /misiones/:id/evidencias` · `POST /misiones/:id/validacion` |
@@ -107,8 +107,16 @@ Los fallos de la IA quedan en el log del servidor.
 cartera. `src/servicios/ruta.ts` reparte la lista en los próximos días hábiles: el plan **por reglas** está
 siempre disponible y no usa la red; `POST /ruta/ia` pide al LLM el orden del recorrido y un consejo por cliente.
 El LLM solo ve códigos seudónimos, no puede agregar clientes, cambiar el canal ni escribir cifras; si su respuesta
-no pasa la verificación tras un reintento, queda el plan por reglas. El plan con IA se guarda en memoria por
-analista y día (se pierde al reiniciar la API).
+no pasa la verificación tras un reintento, queda el plan por reglas. El plan con IA se guarda por analista y día
+en `meta.ruta_plan_ia` (funciones `meta.get_ruta_plan_ia` / `meta.save_ruta_plan_ia`), así sobrevive a los reinicios
+y despliegues de la API. Si la tabla no existe (base anterior: aplica `postgres/migracion_ruta_ia.sql`) queda solo
+en memoria y se pierde al reiniciar.
+
+Armar con IA puede tardar más de lo que aguanta una petición (Bun/Elysia cortan a los 30 s sin respuesta y
+Cloudflare a los 100 s), así que `POST /ruta/ia` solo inicia el trabajo en segundo plano y responde al instante con
+`ia.estado = "ARMANDO"`. La web consulta `GET /ruta` cada 3 s hasta que `ia.estado` pasa a `LISTO` (con `aviso` si
+quedó el plan por reglas) o `ERROR`. Si la API se reinicia justo mientras arma (p. ej. un despliegue), ese trabajo
+se pierde y hay que volver a pedirlo; los planes ya guardados se conservan.
 
 ## Errores
 

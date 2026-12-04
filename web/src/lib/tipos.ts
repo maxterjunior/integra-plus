@@ -214,5 +214,6 @@ export interface RutaClientes {
   };
   clientes: ClienteRuta[];
   plan: PlanRuta;
-  ia: { disponible: boolean };
+  /** estado: ARMANDO mientras la IA trabaja en segundo plano; LISTO o ERROR al terminar; null si no se pidió hoy. */
+  ia: { disponible: boolean; estado: "ARMANDO" | "LISTO" | "ERROR" | null; aviso?: string; error?: string };
 }

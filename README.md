@@ -82,6 +82,8 @@ bun run dev                            # http://localhost:5173 (redirige /api �
 
 Si la base se creó con una versión anterior de `tables.sql`, aplica `postgres/migracion_perfilado.sql`,
 vuelve a generar los datos y reinstala las funciones.
+Para guardar en la base la ruta armada con IA, aplica también `postgres/migracion_ruta_ia.sql` (no hace falta
+recargar datos).
 
 ### Usuarios de demostración
 

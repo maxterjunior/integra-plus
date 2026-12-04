@@ -22,4 +22,10 @@ export const useMisiones = () => useQuery({ queryKey: claves.misiones, queryFn: 
 export const useEventos = () => useQuery({ queryKey: claves.eventos, queryFn: () => api<EventoCoyuntura[]>("/coyuntura/eventos") });
 export const useHistorial = () => useQuery({ queryKey: claves.historial, queryFn: () => api<Liquidacion[]>("/mi-meta/historial") });
 export const useInformes = () => useQuery({ queryKey: claves.informes, queryFn: () => api<InformeResumen[]>("/informes") });
-export const useRutaClientes = () => useQuery({ queryKey: claves.rutaClientes, queryFn: () => api<RutaClientes>("/ruta") });
+// mientras la IA arma la ruta en segundo plano se consulta cada 3 s hasta que termine
+export const useRutaClientes = () =>
+  useQuery({
+    queryKey: claves.rutaClientes,
+    queryFn: () => api<RutaClientes>("/ruta"),
+    refetchInterval: (q) => (q.state.data?.ia.estado === "ARMANDO" ? 3000 : false),
+  });

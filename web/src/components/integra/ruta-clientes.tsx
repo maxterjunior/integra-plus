@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -96,16 +96,28 @@ export function RutaClientesSeccion({ className }: { className?: string }) {
   const qc = useQueryClient();
   const [dia, setDia] = useState<string | null>(null);
 
+  // POST /ruta/ia solo inicia el trabajo (la IA tarda más de lo que aguanta una petición); useRutaClientes
+  // consulta cada pocos segundos mientras ia.estado sea ARMANDO y aquí se avisa cuando termina.
   const armar = useMutation({
     mutationFn: () => api<RutaClientes>("/ruta/ia", { body: {} }),
-    onSuccess: (r) => {
-      qc.setQueryData(claves.rutaClientes, r);
-      setDia(null);
-      if (r.plan.aviso) toast.warning("Plan por reglas", { description: r.plan.aviso });
-      else toast.success("Ruta armada con IA", { description: "Revisa el consejo de cada cliente antes de salir." });
-    },
+    onSuccess: (r) => qc.setQueryData(claves.rutaClientes, r),
     onError: (e) => toast.error("No se pudo armar la ruta con IA", { description: e instanceof ErrorApi ? e.message : undefined }),
   });
+
+  const estadoIa = q.data?.ia.estado ?? null;
+  const estadoPrevio = useRef(estadoIa);
+  useEffect(() => {
+    const antes = estadoPrevio.current;
+    estadoPrevio.current = estadoIa;
+    if (antes !== "ARMANDO" || estadoIa === "ARMANDO" || !q.data) return;
+    if (estadoIa === "ERROR") toast.error("No se pudo armar la ruta con IA", { description: q.data.ia.error });
+    else if (q.data.ia.aviso) toast.warning("Plan por reglas", { description: q.data.ia.aviso });
+    else {
+      setDia(null);
+      toast.success("Ruta armada con IA", { description: "Revisa el consejo de cada cliente antes de salir." });
+    }
+  }, [estadoIa, q.data]);
+  const armando = armar.isPending || estadoIa === "ARMANDO";
 
   if (q.isPending)
     return (
@@ -142,9 +154,9 @@ export function RutaClientesSeccion({ className }: { className?: string }) {
             <p className="max-w-prose text-body-sm text-on-surface-variant text-pretty">{plan.resumen}</p>
           </div>
           {r.ia.disponible && r.clientes.length > 0 && (
-            <Button variant={plan.origen === "IA" ? "outline" : "default"} roundness="full" onClick={() => armar.mutate()} disabled={armar.isPending}>
-              {armar.isPending ? <Spinner className="size-4" /> : <Icono nombre="auto_awesome" className="text-[18px]" />}
-              {armar.isPending ? "Armando tu ruta…" : plan.origen === "IA" ? "Volver a armar" : "Armar mi ruta con IA"}
+            <Button variant={plan.origen === "IA" ? "outline" : "default"} roundness="full" onClick={() => armar.mutate()} disabled={armando}>
+              {armando ? <Spinner className="size-4" /> : <Icono nombre="auto_awesome" className="text-[18px]" />}
+              {armando ? "Armando tu ruta…" : plan.origen === "IA" ? "Volver a armar" : "Armar mi ruta con IA"}
             </Button>
           )}
         </div>
