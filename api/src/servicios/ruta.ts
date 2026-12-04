@@ -213,7 +213,7 @@ function consejosReglas(d: DatosRuta): string[] {
   const r: string[] = [];
   const { mora, mora_max } = d.meta;
   if (mora !== null && mora_max && mora / mora_max >= 0.8)
-    r.push("Tu mora está cerca del tope que exige la Retadora: atiende primero las cobranzas para no perder el bono.");
+    r.push("Tu mora está cerca del tope que exige tu Meta Segura: atiende primero las cobranzas para no perder el bono.");
   for (const dv of d.aprendizajes.devoluciones.slice(0, 2)) {
     const consejo = MOTIVO_DEVOLUCION[dv.motivo];
     if (consejo) r.push(consejo);
@@ -228,7 +228,7 @@ function consejosReglas(d: DatosRuta): string[] {
 /** Frase con la situación de la meta (cifras de la base, nunca del LLM). */
 function situacionMeta(d: DatosRuta): string | null {
   const m = d.meta;
-  const nivel = m.nivel === "AMBICIOSA" ? "la Ambiciosa" : "la Retadora";
+  const nivel = m.nivel === "AMBICIOSA" ? "tu Meta Retadora" : "tu Meta Segura";
   if (m.nivel && m.falta > 0) return `Te faltan S/ ${miles(m.falta)} para ${nivel} y quedan ${d.dias_habiles_restantes} días hábiles.`;
   if (m.nivel) return `Ya llegaste a ${nivel}: ahora cuida tu cartera.`;
   return null;

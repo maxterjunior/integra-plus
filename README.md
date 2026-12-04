@@ -14,7 +14,7 @@ cliente y crédito no son públicos. Más detalle en [`postgres/FUENTES_DE_DATOS
 | Módulo | Para quién | Qué hace |
 |---|---|---|
 | **Mi Meta** | Analista | Tres ofertas de meta con su probabilidad, compromiso con la Ambiciosa y el simulador "Tu yo del futuro" (colocación, colaboración y aprendizaje) |
-| **Mi Ruta** | Analista | Hitos del mes, clientes sugeridos con un plan de visitas y llamadas (por reglas o redactado por IA) y buzón de dudas: la IA responde con la normativa (RAG) y recomienda colegas con éxito en clientes parecidos, que ganan puntos si ayudan |
+| **Mi Ruta** | Analista | Camino del mes hacia la meta Segura o la Retadora, clientes sugeridos con un plan de visitas y llamadas (por reglas o redactado por IA) y buzón de dudas: la IA responde con la normativa (RAG) y recomienda colegas con éxito en clientes parecidos, que ganan puntos si ayudan |
 | **Misiones y Premios** | Analista | Evidencias, validación, saldo de puntos, niveles y canje del catálogo |
 | **Ciclos y compromisos** | Jefatura | Revisión de ofertas (ajuste ≤ ±10 %), envío, aprobación contra presupuesto, publicación y liquidación |
 | **Modo Coyuntura** | Jefatura | Eventos (Niño Costero, COVID, Yaku…) que ajustan las metas con factores medidos en la SBS |
