@@ -10,7 +10,7 @@ import { Icono } from "@/components/integra/marca";
 import { Cargando, ErrorCarga, Vacio } from "@/components/integra/estados";
 import { CabeceraJefatura, Ficha, Panel, PantallaJefatura } from "@/components/integra/jefatura";
 import { api, ErrorApi } from "@/lib/api";
-import { mesDe, miles, pct, primerNombre, soles } from "@/lib/formato";
+import { fechaCorta, mesDe, miles, pct, primerNombre, soles } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
 interface CicloFila {
@@ -34,7 +34,15 @@ interface OfertaCiclo {
   motivo_revision: string | null;
 }
 
+interface Avance {
+  analista_id: string;
+  fecha: string;
+  colocado: number;
+  mora: number | null;
+}
+
 interface DetalleCiclo {
+  avances: Avance[];
   ciclo: { ciclo_id: number; agencia_id: number; agencia: string; periodo_id: number; estado: string; meta_agencia: number; mora_max_agencia: number };
   ofertas: OfertaCiclo[];
   resumen: {
@@ -72,7 +80,11 @@ const ESTADO_CICLO: Record<string, string> = {
   LIQUIDADO: "Liquidado",
 };
 
-/** Fila de la tabla: un analista con su Retadora, su Ambiciosa y lo que eligió. */
+/**
+ * Fila de la tabla: un analista con sus ofertas, lo que eligió y su avance.
+ * Solo hay dos metas en pantalla: la Segura (oferta RETADORA de la base, la obligatoria) y la Retadora
+ * (oferta AMBICIOSA, la que el analista pide y la jefatura confirma). La oferta SEGURA de la base no se muestra.
+ */
 interface Fila {
   analista_id: string;
   nombre: string;
@@ -81,12 +93,13 @@ interface Fila {
   ambiciosa?: OfertaCiclo;
   pendiente: boolean;
   compromiso?: Compromiso;
+  avance?: Avance;
 }
 
 const nombreCorto = (n: string) => n.split(" ").slice(0, 2).join(" ");
 const milesK = (n: number) => `S/ ${miles(n / 1000)}k`;
 
-/** Lo que el analista tiene en juego: la Ambiciosa si la confirmó, si no la Retadora. */
+/** La meta en juego: la Retadora (oferta AMBICIOSA) si la jefatura la confirmó; si no, la Segura (oferta RETADORA). */
 function enJuego(f: Fila) {
   return f.compromiso?.estado === "CONFIRMADO" && f.ambiciosa ? f.ambiciosa : f.retadora;
 }
@@ -100,6 +113,10 @@ function filasDe(d: DetalleCiclo, compromisos: Compromiso[]): Fila[] {
     m.set(o.analista_id, f);
   }
   const filas = [...m.values()];
+  for (const a of d.avances ?? []) {
+    const f = m.get(a.analista_id);
+    if (f) f.avance = a;
+  }
   for (const k of compromisos) {
     if (k.periodo_id !== d.ciclo.periodo_id || k.agencia_id !== d.ciclo.agencia_id || k.estado === "VENCIDO") continue;
     const f = filas.find((x) => x.nombre === k.analista);
@@ -123,10 +140,10 @@ function ChipEleccion({ f }: { f: Fila }) {
   if (f.pendiente)
     return <span className="inline-flex rounded-[10px] border border-dashed border-outline px-2.5 py-1 text-label text-on-surface-variant">Por aprobar</span>;
   if (f.compromiso?.estado === "CONFIRMADO")
-    return <span className="inline-flex rounded-[10px] bg-ambiciosa-container px-2.5 py-1 text-label text-ambiciosa">+ Ambiciosa</span>;
+    return <span className="inline-flex rounded-[10px] bg-ambiciosa-container px-2.5 py-1 text-label text-ambiciosa">Retadora</span>;
   if (f.compromiso?.estado === "PENDIENTE")
-    return <span className="inline-flex rounded-[10px] border border-ambiciosa/50 px-2.5 py-1 text-label text-ambiciosa">Pide Ambiciosa</span>;
-  return <span className="inline-flex rounded-[10px] bg-retadora-container px-2.5 py-1 text-label text-on-retadora-container">Solo Retadora</span>;
+    return <span className="inline-flex rounded-[10px] border border-ambiciosa/50 px-2.5 py-1 text-label text-ambiciosa">Segura · pide Retadora</span>;
+  return <span className="inline-flex rounded-[10px] bg-retadora-container px-2.5 py-1 text-label text-on-retadora-container">Segura</span>;
 }
 
 function colorBarra(f: Fila, p: number) {
@@ -136,13 +153,13 @@ function colorBarra(f: Fila, p: number) {
 }
 
 function TablaCompromisos({ filas, meta }: { filas: Fila[]; meta: number }) {
-  const conAmbiciosa = filas.filter((f) => f.compromiso?.estado === "CONFIRMADO").length;
-  const soloRetadora = filas.filter((f) => !f.pendiente && f.compromiso?.estado !== "CONFIRMADO").length;
+  const enRetadora = filas.filter((f) => f.compromiso?.estado === "CONFIRMADO").length;
+  const enSegura = filas.filter((f) => !f.pendiente && f.compromiso?.estado !== "CONFIRMADO").length;
   const total = filas.reduce((s, f) => s + (enJuego(f)?.monto_vigente ?? 0), 0);
   const escala = Math.max(total, meta) * 1.04;
   const [filtro, setFiltro] = useState("");
   const etiquetaChip = (f: Fila) =>
-    f.pendiente ? "Por aprobar" : f.compromiso?.estado === "CONFIRMADO" ? "Ambiciosa" : f.compromiso?.estado === "PENDIENTE" ? "Pide Ambiciosa" : "Solo Retadora";
+    f.pendiente ? "Por aprobar" : f.compromiso?.estado === "CONFIRMADO" ? "Retadora" : f.compromiso?.estado === "PENDIENTE" ? "Segura pide Retadora" : "Segura";
   const visibles = filas.filter((f) => coincide(filtro, f.nombre, etiquetaChip(f)));
 
   return (
@@ -150,19 +167,20 @@ function TablaCompromisos({ filas, meta }: { filas: Fila[]; meta: number }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-title-lg text-on-surface">Compromisos del equipo</h2>
         <div className="flex flex-wrap gap-2">
-          <span className="rounded-[10px] bg-retadora-container px-2.5 py-1 text-label text-on-retadora-container">{soloRetadora} solo Retadora</span>
-          <span className="rounded-[10px] bg-ambiciosa-container px-2.5 py-1 text-label text-ambiciosa">{conAmbiciosa} con Ambiciosa</span>
+          <span className="rounded-[10px] bg-retadora-container px-2.5 py-1 text-label text-on-retadora-container">{enSegura} en Segura</span>
+          <span className="rounded-[10px] bg-ambiciosa-container px-2.5 py-1 text-label text-ambiciosa">{enRetadora} en Retadora</span>
         </div>
       </div>
 
       <FiltroRapido valor={filtro} onCambio={setFiltro} etiqueta="Filtrar analistas" placeholder="Nombre o compromiso" />
       <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-        <table className="w-full min-w-[560px] border-collapse text-body">
+        <table className="w-full min-w-[720px] border-collapse text-body">
           <thead>
             <tr className="border-b border-outline-variant text-left text-label-sm tracking-wider text-on-surface-variant uppercase">
               <th className="py-2 pr-3 font-semibold">Analista</th>
               <th className="py-2 pr-3 font-semibold">Compromiso</th>
               <th className="py-2 pr-3 text-right font-semibold">Meta</th>
+              <th className="py-2 pr-3 font-semibold">Avance</th>
               <th className="py-2 pr-3 font-semibold">Probabilidad</th>
               <th className="py-2 text-right font-semibold">Bono máx.</th>
             </tr>
@@ -170,7 +188,7 @@ function TablaCompromisos({ filas, meta }: { filas: Fila[]; meta: number }) {
           <tbody>
             {filtro.trim() && !visibles.length && (
               <tr>
-                <td colSpan={5} className="py-4 text-body-sm text-on-surface-variant">
+                <td colSpan={6} className="py-4 text-body-sm text-on-surface-variant">
                   Ningún analista coincide con «{filtro.trim()}».
                 </td>
               </tr>
@@ -178,6 +196,8 @@ function TablaCompromisos({ filas, meta }: { filas: Fila[]; meta: number }) {
             {visibles.map((f) => {
               const o = enJuego(f);
               const p = o?.probabilidad ?? 0;
+              const colocado = f.avance?.colocado ?? null;
+              const av = o && colocado !== null && o.monto_vigente > 0 ? colocado / o.monto_vigente : null;
               return (
                 <tr key={f.analista_id} className={cn("border-b border-outline-variant/70 last:border-0", f.pendiente && "bg-tile-amber")}>
                   <td className="py-2.5 pr-3 text-label-lg text-on-surface">{nombreCorto(f.nombre)}</td>
@@ -190,6 +210,31 @@ function TablaCompromisos({ filas, meta }: { filas: Fila[]; meta: number }) {
                     {o?.revision === "AJUSTADO" && (
                       <span title={o.motivo_revision ?? "Ajustada por la jefatura"} className="ml-1 text-label-sm text-retadora">
                         aj.
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-2.5 pr-3">
+                    {av === null ? (
+                      <span className="text-on-surface-variant">—</span>
+                    ) : (
+                      <span className="flex flex-col gap-1" title={`${soles(colocado!)} de ${soles(o!.monto_vigente)} al ${fechaCorta(f.avance!.fecha)}`}>
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className={cn("text-label-lg tabular-nums", av >= 1 ? "text-success" : "text-on-surface")}>{pct(av)}</span>
+                          <span className="text-label-sm text-on-surface-variant tabular-nums">{milesK(colocado!)}</span>
+                        </span>
+                        <span
+                          className="h-1.5 w-28 overflow-hidden rounded-full bg-primary-container"
+                          role="progressbar"
+                          aria-label={`Avance ${pct(av)}`}
+                          aria-valuenow={Math.round(Math.min(1, av) * 100)}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                        >
+                          <span
+                            className={cn("block h-full rounded-full", av >= 1 ? "bg-success" : f.compromiso?.estado === "CONFIRMADO" ? "bg-ambiciosa" : "bg-retadora")}
+                            style={{ width: `${Math.min(1, av) * 100}%` }}
+                          />
+                        </span>
                       </span>
                     )}
                   </td>
@@ -290,7 +335,7 @@ function Revision({ d, filas, recargar }: { d: DetalleCiclo; filas: Fila[]; reca
   });
   const confirmar = useMutation({
     mutationFn: (k: Compromiso) => api(`/compromisos/${k.compromiso_id}/decision`, { method: "POST", body: { decision: "CONFIRMADO" } }),
-    onSuccess: (_, k) => (recargar(), toast.success(`Ambiciosa de ${primerNombre(k.analista)} confirmada`)),
+    onSuccess: (_, k) => (recargar(), toast.success(`Retadora de ${primerNombre(k.analista)} confirmada`)),
     onError: err("No se pudo confirmar el compromiso"),
   });
 
@@ -301,13 +346,13 @@ function Revision({ d, filas, recargar }: { d: DetalleCiclo; filas: Fila[]; reca
         Revisión del conjunto
       </h2>
       <p className="rounded-[14px] bg-ambiciosa-container/70 px-3.5 py-3 font-mono text-[13px] leading-6 text-on-ambiciosa-container">
-        Σ Retadoras ≥ meta agencia {milesK(d.ciclo.meta_agencia)}
+        Σ Seguras ≥ meta agencia {milesK(d.ciclo.meta_agencia)}
         <br />Σ bonos ≤ {presupuesto !== null ? soles(presupuesto) : "presupuesto"}
         <br />meta ≥ línea base · mora agencia ≤ {pct(d.ciclo.mora_max_agencia, 1)}
       </p>
       <ul className="flex flex-col gap-2">
         {presupuesto !== null && (
-          <Chequeo ok={r.rn10_ok !== false} texto="Bonos Retadora dentro del presupuesto" valor={`${soles(r.bonos_retadora)} ≤ ${soles(presupuesto)}`} />
+          <Chequeo ok={r.rn10_ok !== false} texto="Bonos de la Segura dentro del presupuesto" valor={`${soles(r.bonos_retadora)} ≤ ${soles(presupuesto)}`} />
         )}
         <Chequeo ok={sobreBase === filas.length} texto="Ninguna meta bajo su línea base" valor={`${sobreBase} de ${filas.length}`} />
         <Chequeo ok={revisadas === filas.length} texto="Metas revisadas" valor={`${revisadas} de ${filas.length}`} />
@@ -323,9 +368,9 @@ function Revision({ d, filas, recargar }: { d: DetalleCiclo; filas: Fila[]; reca
       {editable && primero?.retadora && (
         <div className="flex flex-col gap-3 rounded-[18px] bg-tile-amber p-4">
           <p className="text-body text-on-surface text-pretty">
-            <strong>Por aprobar, {nombreCorto(primero.nombre)}:</strong> Retadora de {soles(primero.retadora.monto_vigente)} con {pct(primero.retadora.probabilidad)} de
+            <strong>Por aprobar, {nombreCorto(primero.nombre)}:</strong> Segura de {soles(primero.retadora.monto_vigente)} con {pct(primero.retadora.probabilidad)} de
             probabilidad y bono de {soles(primero.retadora.bono_soles)}.
-            {coberturaSin !== null && cobertura !== null && ` Con ella, las Retadoras cubren ${pct(cobertura)} de la meta de la agencia (hoy ${pct(coberturaSin)}).`}
+            {coberturaSin !== null && cobertura !== null && ` Con ella, las Seguras cubren ${pct(cobertura)} de la meta de la agencia (hoy ${pct(coberturaSin)}).`}
             {pendientes.length > 1 && ` Quedan ${pendientes.length - 1} más.`}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -342,7 +387,7 @@ function Revision({ d, filas, recargar }: { d: DetalleCiclo; filas: Fila[]; reca
       {editable && solicitados.map((f) => (
         <div key={f.compromiso!.compromiso_id} className="flex flex-col gap-3 rounded-[18px] bg-ambiciosa-container/60 p-4">
           <p className="text-body text-on-surface text-pretty">
-            <strong>{nombreCorto(f.nombre)} pide la Ambiciosa</strong> de {soles(f.compromiso!.monto_ambiciosa)} ({pct(f.compromiso!.probabilidad)} de probabilidad). Tienes 48 h para responder.
+            <strong>{nombreCorto(f.nombre)} pide la Retadora</strong> de {soles(f.compromiso!.monto_ambiciosa)} ({pct(f.compromiso!.probabilidad)} de probabilidad). Tienes 48 h para responder.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button roundness="full" loading={confirmar.isPending} onClick={() => confirmar.mutate(f.compromiso!)}>
@@ -392,7 +437,7 @@ function DialogoAjuste({ fila, cerrar, listo }: { fila: Fila | null; cerrar: () 
         if (x && (x.revision === "PENDIENTE" || x.revision === "DEVUELTO"))
           await api(`/ofertas/${x.oferta_id}/revision`, { method: "POST", body: { decision: "APROBADO" } });
     },
-    onSuccess: () => (listo(), cerrar(), toast.success("Retadora ajustada")),
+    onSuccess: () => (listo(), cerrar(), toast.success("Segura ajustada")),
     onError: (e) => toast.error("No se pudo ajustar", { description: e instanceof ErrorApi ? e.message : undefined }),
   });
   const min = o ? Math.round(Math.max(o.linea_base, o.monto_propuesto * 0.9)) : 0;
@@ -402,14 +447,14 @@ function DialogoAjuste({ fila, cerrar, listo }: { fila: Fila | null; cerrar: () 
     <Dialog open={!!fila} onOpenChange={(v) => !v && cerrar()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Ajustar la Retadora de {fila ? primerNombre(fila.nombre) : ""}</DialogTitle>
+          <DialogTitle>Ajustar la Segura de {fila ? primerNombre(fila.nombre) : ""}</DialogTitle>
           <DialogDescription>
-            Hasta ±10% de la propuesta ({o ? soles(o.monto_propuesto) : ""}) y nunca bajo la línea base. Entre {soles(min)} y {soles(max)}. Segura y Ambiciosa se aprueban como están.
+            Hasta ±10% de la propuesta ({o ? soles(o.monto_propuesto) : ""}) y nunca bajo la línea base. Entre {soles(min)} y {soles(max)}. La Retadora se aprueba como está.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1.5 text-label-lg">
-            Monto de la Retadora (S/)
+            Monto de la Segura (S/)
             <Input type="number" inputMode="numeric" min={min} max={max} step={1000} value={monto} onChange={(e) => setMonto(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1.5 text-label-lg">
@@ -441,8 +486,8 @@ function DialogoRechazo({ compromiso, cerrar, listo }: { compromiso: Compromiso 
     <Dialog open={!!compromiso} onOpenChange={(v) => !v && cerrar()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Rechazar la Ambiciosa de {compromiso ? primerNombre(compromiso.analista) : ""}</DialogTitle>
-          <DialogDescription>El analista verá el motivo y seguirá con su Retadora.</DialogDescription>
+          <DialogTitle>Rechazar la Retadora de {compromiso ? primerNombre(compromiso.analista) : ""}</DialogTitle>
+          <DialogDescription>El analista verá el motivo y seguirá con su Segura.</DialogDescription>
         </DialogHeader>
         <Textarea rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Por ejemplo: mora proyectada sobre el límite" />
         <DialogFooter>
@@ -469,21 +514,21 @@ function Lectura({ filas, liq }: { filas: Fila[]; liq?: Liquidacion }) {
   const ambiciosasBajas = filas.filter((f) => f.compromiso?.estado === "CONFIRMADO" && (f.ambiciosa?.probabilidad ?? 1) < 0.5);
   if (ambiciosasBajas.length)
     notas.push(
-      `${nombres(ambiciosasBajas)} ${ambiciosasBajas.length > 1 ? "se comprometieron" : "se comprometió"} a la Ambiciosa con menos de 50% de probabilidad. Conviene darles prospectos de alta aprobación y seguirlos de cerca.`,
+      `${nombres(ambiciosasBajas)} ${ambiciosasBajas.length > 1 ? "se comprometieron" : "se comprometió"} a la Retadora con menos de 50% de probabilidad. Conviene darles prospectos de alta aprobación y seguirlos de cerca.`,
     );
 
   if (liq) {
     const listos = liq.detalle.filter((x) => x.cumple_retadora && !x.comprometido && filas.some((f) => f.analista_id === x.analista_id && f.compromiso?.estado !== "CONFIRMADO"));
     if (listos.length)
       notas.push(
-        `${nombres(listos.slice(0, 3).map((x) => ({ nombre: x.analista })))} ${listos.length > 1 ? "superaron" : "superó"} su Retadora en ${mesDe(liq.ciclo.periodo_id)} sin comprometerse a la Ambiciosa; ${listos.length > 1 ? "podrían intentarla" : "podría intentarla"}. Conviene conversarlo.`,
+        `${nombres(listos.slice(0, 3).map((x) => ({ nombre: x.analista })))} ${listos.length > 1 ? "superaron" : "superó"} su Segura en ${mesDe(liq.ciclo.periodo_id)} sin comprometerse a la Retadora; ${listos.length > 1 ? "podrían intentarla" : "podría intentarla"}. Conviene conversarlo.`,
       );
   }
 
   const conRet = filas.filter((f) => f.retadora && !f.pendiente);
   const baja = [...conRet].sort((a, b) => a.retadora!.probabilidad - b.retadora!.probabilidad)[0];
   if (baja && baja.retadora!.probabilidad < 0.6)
-    notas.push(`La Retadora de ${primerNombre(baja.nombre)} es la menos probable del equipo (${pct(baja.retadora!.probabilidad)}). Revisa con su ruta qué renovaciones puede adelantar.`);
+    notas.push(`La Segura de ${primerNombre(baja.nombre)} es la menos probable del equipo (${pct(baja.retadora!.probabilidad)}). Revisa con su ruta qué renovaciones puede adelantar.`);
 
   if (!notas.length) notas.push("Metas dentro de lo esperado y sin compromisos en riesgo.");
 
@@ -541,7 +586,7 @@ export function MetasEquipo() {
     <PantallaJefatura>
       <CabeceraJefatura
         titulo={d ? `Metas del equipo · ${mesDe(d.ciclo.periodo_id)} ${Math.floor(d.ciclo.periodo_id / 100)}` : "Metas del equipo"}
-        subtitulo="Segura y Retadora son obligatorias; la Ambiciosa, voluntaria."
+        subtitulo="La Segura es obligatoria; la Retadora, voluntaria."
         fichas={
           d && (
             <>
@@ -593,7 +638,7 @@ export function MetasEquipo() {
               tono={pendientes ? "alerta" : (d.resumen.cobertura_meta_agencia ?? 0) >= 1 ? "ok" : "alerta"}
             />
             <Kpi
-              titulo="Probabilidad media de la Retadora"
+              titulo="Probabilidad media de la Segura"
               valor={pct(probMedia)}
               nota={retadoras.length ? `entre ${pct(Math.min(...retadoras.map((o) => o.probabilidad)))} y ${pct(Math.max(...retadoras.map((o) => o.probabilidad)))}` : "—"}
               tono="ok"
