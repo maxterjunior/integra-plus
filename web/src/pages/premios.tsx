@@ -1,370 +1,323 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { toast } from "@/components/ui/toast";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { RollingDigits } from "@/components/text/rolling-digits";
-import { BarraSuave, BotonVolver, Destello, Encabezado, Icono, Pantalla } from "@/components/integra/marca";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Encabezado, Icono, Pantalla } from "@/components/integra/marca";
 import { Cargando, ErrorCarga, Vacio } from "@/components/integra/estados";
-import { api, ErrorApi } from "@/lib/api";
-import { claves, useCanjes, useCursos, usePuntos, useRecompensas } from "@/lib/consultas";
-import { fechaDeMarca, miles, nivelBonito } from "@/lib/formato";
+import { ArtePremio, BOTON_PRIMARIO, CATEGORIA, CATEGORIAS, ChipCategoria, ESTADO_CANJE, iconoDe, TARJETA } from "@/components/integra/premios";
+import { useCanjes, usePuntos, useRecompensas, useResumenPremios } from "@/lib/consultas";
+import { fechaDeMarca, mesDe, miles } from "@/lib/formato";
 import { cn } from "@/lib/utils";
-import type { Canje, Curso, Recompensa } from "@/lib/tipos";
+import type { Canje, Recompensa } from "@/lib/tipos";
 
-const CATEGORIAS: { id: Recompensa["categoria"] | "TODOS"; texto: string; icono: string }[] = [
-  { id: "TODOS", texto: "Todos", icono: "grid_view" },
-  { id: "FORMACION", texto: "Formación", icono: "school" },
-  { id: "TIEMPO_LIBRE", texto: "Tiempo libre", icono: "beach_access" },
-  { id: "EXPERIENCIA", texto: "Experiencias", icono: "favorite" },
-  { id: "MENTORIA", texto: "Mentoría", icono: "diversity_3" },
-  { id: "RECONOCIMIENTO", texto: "Reconocimiento", icono: "military_tech" },
-];
+const ORDEN = [
+  { id: "asc", texto: "Menor precio (pts)" },
+  { id: "desc", texto: "Mayor precio (pts)" },
+  { id: "stock", texto: "Mayor disponibilidad" },
+] as const;
+type Orden = (typeof ORDEN)[number]["id"];
 
-const ARTE: Record<Recompensa["categoria"], { icono: string; fondo: string; color: string }> = {
-  FORMACION: { icono: "school", fondo: "bg-tile-lavender", color: "text-primary" },
-  TIEMPO_LIBRE: { icono: "beach_access", fondo: "bg-tile-mint", color: "text-success" },
-  EXPERIENCIA: { icono: "restaurant", fondo: "bg-tile-amber", color: "text-gold" },
-  MENTORIA: { icono: "diversity_3", fondo: "bg-tile-rose", color: "text-brand-red" },
-  RECONOCIMIENTO: { icono: "military_tech", fondo: "bg-gold-container", color: "text-gold" },
-};
+const ordenar = (orden: Orden) => (a: Recompensa, b: Recompensa) =>
+  orden === "asc"
+    ? a.costo_puntos - b.costo_puntos
+    : orden === "desc"
+      ? b.costo_puntos - a.costo_puntos
+      : (b.stock ?? Number.MAX_SAFE_INTEGER) - (a.stock ?? Number.MAX_SAFE_INTEGER) || a.costo_puntos - b.costo_puntos;
 
-const ESTADO_CANJE: Record<Canje["estado"], { texto: string; detalle: string; variante: "warning" | "default" | "success" | "secondary" }> = {
-  SOLICITADO: { texto: "Solicitado", detalle: "Recursos Humanos coordinará la entrega", variante: "warning" },
-  APROBADO: { texto: "Aprobado", detalle: "Listo para entregarse", variante: "default" },
-  ENTREGADO: { texto: "Entregado", detalle: "Ya lo recibiste", variante: "success" },
-  ANULADO: { texto: "Anulado", detalle: "Se devolvieron tus puntos", variante: "secondary" },
-};
+const ICONO_REGALO = "redeem";
 
-/** Cursos y minicursos: completarlos da puntos de aprendizaje (regla DESARROLLO, con tope por mes). */
-function Aprende() {
-  const q = useCursos();
-  const qc = useQueryClient();
-  const completar = useMutation({
-    mutationFn: (c: Curso) => api<{ puntos: number; motivo: string | null }>(`/cursos/${c.curso_id}/completar`, { method: "POST" }),
-    onSuccess: (r, c) => {
-      if (r.puntos > 0) toast.success(`+${r.puntos} puntos`, { description: `Completaste ${c.nombre}.` });
-      else toast.info("Curso registrado", { description: r.motivo ?? undefined });
-      qc.invalidateQueries({ queryKey: claves.cursos });
-      qc.invalidateQueries({ queryKey: claves.puntos });
-    },
-    onError: (e) => toast.error("No se pudo registrar", { description: e instanceof ErrorApi ? e.message : undefined }),
-  });
-  if (q.isPending) return <Cargando bloques={2} />;
-  if (q.isError) return <ErrorCarga error={q.error} reintentar={() => q.refetch()} />;
-  const { regla, mes, cursos } = q.data;
+/** Saldo de puntos y movimiento del mes (sin niveles: se canjea sin restricciones). */
+function Saldo({ desde }: { desde: number | null }) {
+  const puntos = usePuntos();
+  const resumen = useResumenPremios();
+  if (puntos.isPending) return <Cargando bloques={1} />;
+  if (puntos.isError) return <ErrorCarga error={puntos.error} reintentar={() => puntos.refetch()} />;
+  const p = puntos.data;
+  const r = resumen.data;
+  const datos = [
+    { titulo: "Desde", valor: desde !== null ? `${miles(desde)} pts` : "—", clase: "text-[#9F1239]" },
+    { titulo: "Canjeados", valor: r ? `${miles(r.canjeados_mes)} pts` : null, clase: "text-[#202333]" },
+    { titulo: "Entregados", valor: r ? `${r.entregados_mes} ${r.entregados_mes === 1 ? "premio" : "premios"}` : null, clase: "text-emerald-700" },
+  ];
+
   return (
-    <section aria-labelledby="titulo-aprende" className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 id="titulo-aprende" className="text-title-lg text-primary">Aprende y gana puntos</h2>
-        <p className="text-body-sm text-on-surface-variant text-pretty">
-          Minicurso +{regla.puntos_minicurso} pts, curso +{regla.puntos_curso} pts, hasta {regla.tope_mes} al mes. Este mes llevas {mes.cursos} (+{miles(mes.puntos_aprendizaje)} pts). Suman a tu nivel, no a tu meta.
-        </p>
+    <section aria-label="Saldo y actividad de puntos" className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-12 md:gap-4">
+      <div className="flex items-center justify-between gap-4 rounded-[24px] bg-gradient-to-br from-[#E11D48] via-[#BE123C] to-[#881337] p-4 text-white shadow-lg shadow-rose-900/15 ring-1 ring-white/25 ring-inset md:col-span-5 md:p-5">
+        <div className="flex flex-col gap-1">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-white/90">
+            <span aria-hidden="true" className="size-2.5 rounded-full bg-[#FDE047]" />
+            Tu saldo de puntos
+          </p>
+          <div className="flex items-baseline gap-1.5">
+            <RollingDigits value={p.disponible} format={miles} className="font-heading text-3xl font-extrabold tracking-tight tabular-nums" />
+            <span className="text-sm font-bold text-white/90">pts</span>
+          </div>
+          <p className="text-[11px] text-white/85">
+            Disponibles para canje inmediato{p.pendiente > 0 && ` · +${miles(p.pendiente)} por madurar`}
+          </p>
+        </div>
+        <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15 backdrop-blur-sm">
+          <Icono nombre={ICONO_REGALO} className="text-[28px] text-[#FDE047]" />
+        </span>
       </div>
-      <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
-        {cursos.map((c) => (
-          <li key={c.curso_id} className={cn("flex gap-3 rounded-[20px] border border-outline-variant/60 bg-surface-lowest p-3.5", c.completado_en && "opacity-80")}>
-            <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-[14px]", c.tipo === "CURSO" ? "bg-tile-lavender text-primary" : "bg-tile-mint text-success")}>
-              <Icono nombre={c.tipo === "CURSO" ? "school" : "play_lesson"} className="text-[22px]" />
+
+      <div className={cn(TARJETA, "flex flex-col justify-between gap-3 md:col-span-7")}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-[14px] border border-emerald-200 bg-emerald-50 text-emerald-700">
+              <Icono nombre="trending_up" className="text-[20px]" />
             </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-label-lg text-on-surface">{c.nombre}</span>
-              </div>
-              <span className="text-label-sm text-on-surface-variant">
-                {c.tipo === "CURSO" ? "Curso" : "Minicurso"} · {c.tema} · {c.minutos} min
-              </span>
-              {c.descripcion && <p className="text-body-sm text-on-surface-variant text-pretty">{c.descripcion}</p>}
-              {c.completado_en ? (
-                <Badge variant="success" size="sm" className="self-start rounded-full">
-                  <Icono nombre="check" className="text-[12px]" />
-                  Completado {fechaDeMarca(c.completado_en)}{c.puntos_ganados ? ` · +${c.puntos_ganados} pts` : " · sin puntos (tope)"}
-                </Badge>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold text-slate-500">Movimiento de {r ? mesDe(r.periodo_id) : "este mes"}</p>
+              <p className="font-heading text-base leading-tight font-extrabold text-[#202333]">Canjea sin restricciones de nivel</p>
+            </div>
+          </div>
+          {r ? (
+            <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 tabular-nums">
+              +{miles(r.ganados_mes)} pts<span className="hidden sm:inline"> este mes</span>
+            </span>
+          ) : (
+            <Skeleton className="h-6 w-28 rounded-full" />
+          )}
+        </div>
+        <div className="grid grid-cols-3 gap-2.5">
+          {datos.map((d) => (
+            <div key={d.titulo} className="rounded-xl border border-slate-200/80 bg-[#F8FAFC] px-3 py-2">
+              <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">{d.titulo}</p>
+              {d.valor === null ? (
+                <Skeleton className="mt-1 h-4 w-14" />
               ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  roundness="full"
-                  className="self-start"
-                  loading={completar.isPending && completar.variables?.curso_id === c.curso_id}
-                  onClick={() => completar.mutate(c)}
-                >
-                  Marcar como completado · +{c.puntos} pts
-                </Button>
+                <p className={cn("mt-0.5 font-heading text-sm font-extrabold tabular-nums", d.clase)}>{d.valor}</p>
               )}
             </div>
-          </li>
-        ))}
-      </ul>
-      <p className="text-label-sm text-on-surface-variant text-pretty">
-        En la demo marcas el curso tú; en producción el avance llegaría de la plataforma de cursos de la Caja.
-      </p>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }
 
-/** Historial de premios canjeados con su estado de entrega. */
+function TarjetaPremio({ r, onCanjear }: { r: Recompensa; onCanjear: () => void }) {
+  const sinStock = r.stock !== null && r.stock <= 0;
+  return (
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-[#F8FAFC] transition hover:border-rose-200 hover:bg-white hover:shadow-md">
+      <div className="relative h-24 overflow-hidden bg-slate-100 md:h-32">
+        <ArtePremio nombre={r.nombre} categoria={r.categoria} imagen={r.imagen} className="size-full" tamIcono={40} />
+        <ChipCategoria categoria={r.categoria} className="absolute top-2 left-2 md:top-2.5 md:left-2.5" />
+      </div>
+      <div className="flex flex-1 flex-col justify-between gap-3 p-3 md:p-4">
+        <div>
+          <h3 className="font-heading text-sm leading-snug font-extrabold text-[#202333]">{r.nombre}</h3>
+          {r.descripcion && <p className="mt-1 line-clamp-2 text-[11px] text-slate-500">{r.descripcion}</p>}
+        </div>
+        <div className="flex flex-col gap-2.5 border-t border-slate-200/80 pt-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+            <div>
+              <span className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Precio</span>
+              <span className="font-heading text-base font-extrabold text-[#9F1239] tabular-nums md:text-lg">{miles(r.costo_puntos)} pts</span>
+            </div>
+            {sinStock ? (
+              <span className="text-[11px] font-semibold text-slate-500">Sin stock</span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-600" />
+                {r.stock !== null ? `Disp. (${r.stock})` : "Disponible"}
+              </span>
+            )}
+          </div>
+          <button type="button" disabled={!r.canjeable} onClick={onCanjear} className={cn(BOTON_PRIMARIO, "w-full py-2 text-xs")}>
+            Canjear
+          </button>
+          {!r.canjeable && r.motivo === "Puntos insuficientes" && (
+            <span className="-mt-1 text-center text-[10px] font-semibold text-slate-500">Te faltan puntos</span>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function Catalogo({ lista, orden }: { lista: Recompensa[]; orden: Orden }) {
+  const navegar = useNavigate();
+  const [cat, setCat] = useState<Recompensa["categoria"] | "TODOS">("TODOS");
+  const visibles = lista.filter((r) => cat === "TODOS" || r.categoria === cat).sort(ordenar(orden));
+  const filtros = [{ id: "TODOS" as const, texto: "Todos" }, ...CATEGORIAS.map((c) => ({ id: c, texto: CATEGORIA[c].texto }))];
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div role="group" aria-label="Filtrar por categoría" className="flex flex-wrap items-center gap-2">
+        {filtros.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={cat === f.id}
+            onClick={() => setCat(f.id)}
+            className={cn(
+              "rounded-full px-3.5 py-1.5 text-xs transition",
+              cat === f.id ? "bg-[#9F1239] font-bold text-white shadow-xs" : "border border-slate-200 bg-white font-semibold text-slate-700 hover:bg-rose-50",
+            )}
+          >
+            {f.texto}
+          </button>
+        ))}
+      </div>
+      {visibles.length === 0 ? (
+        <Vacio titulo="Sin premios en esta categoría" texto="Prueba con otra categoría." />
+      ) : (
+        <div aria-label="Recompensas disponibles" className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+          {visibles.map((r) => (
+            <TarjetaPremio key={r.recompensa_id} r={r} onCanjear={() => navegar(`/premios/canjear/${r.recompensa_id}`)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FilaCanje({ c }: { c: Canje }) {
+  const est = ESTADO_CANJE[c.estado];
+  const arte = CATEGORIA[c.categoria];
+  return (
+    <article className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-[#F8FAFC] p-3 md:gap-4 md:p-4">
+      <div className="flex min-w-0 items-center gap-3 md:gap-3.5">
+        <span aria-hidden="true" className={cn("flex size-11 shrink-0 items-center justify-center rounded-2xl border border-white bg-gradient-to-br shadow-2xs", arte.arte)}>
+          <Icono nombre={iconoDe(c.recompensa, c.categoria)} relleno className={cn("text-[20px]", arte.tinta)} />
+        </span>
+        <div className="min-w-0">
+          <h3 className="truncate font-heading text-sm font-extrabold text-[#202333]">{c.recompensa}</h3>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {fechaDeMarca(c.creado_en)} · <strong className="text-[#9F1239] tabular-nums">-{miles(c.puntos)} pts</strong> · {est.detalle}
+          </p>
+          <p className="mt-0.5 text-[11px] font-semibold text-slate-400 tabular-nums">#{c.codigo}</p>
+        </div>
+      </div>
+      <span className={cn("shrink-0 rounded-full border px-3 py-1 text-xs font-bold", est.clase)}>{est.texto}</span>
+    </article>
+  );
+}
+
 function MisCanjes() {
   const canjes = useCanjes();
   if (canjes.isPending) return <Cargando bloques={1} />;
   if (canjes.isError) return <ErrorCarga error={canjes.error} reintentar={() => canjes.refetch()} />;
-  if (!canjes.data.length) return <Vacio titulo="Aún no canjeas premios" texto="Cuando canjees una recompensa del catálogo, aquí verás si ya te la entregaron." />;
+  if (!canjes.data.length) return <Vacio titulo="Aún no canjeas premios" texto="Cuando canjees un premio del catálogo, aquí verás si ya te lo entregaron." />;
   return (
-    <ul aria-label="Premios canjeados" className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
-      {canjes.data.map((c) => {
-        const arte = ARTE[c.categoria];
-        const est = ESTADO_CANJE[c.estado];
-        return (
-          <li key={c.canje_id} className="flex items-center gap-3 rounded-[24px] bg-surface-lowest p-3 shadow-card">
-            <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-[16px]", arte.fondo)}>
-              <Icono nombre={arte.icono} relleno className={cn("text-[24px]", arte.color)} />
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-label-lg leading-snug text-on-surface">{c.recompensa}</span>
-              <span className="text-body-sm text-on-surface-variant">
-                {fechaDeMarca(c.creado_en)} · <span className="tabular-nums">−{miles(c.puntos)} pts</span>
-              </span>
-              <span className="text-label-sm text-on-surface-variant">{est.detalle}</span>
-            </div>
-            <Badge size="sm" variant={est.variante} className={cn("shrink-0 rounded-full", c.estado === "ANULADO" && "line-through")}>
-              {est.texto}
-            </Badge>
-          </li>
-        );
-      })}
-    </ul>
+    <div aria-label="Premios canjeados" className="flex flex-col gap-2.5">
+      {canjes.data.map((c) => (
+        <FilaCanje key={c.canje_id} c={c} />
+      ))}
+    </div>
   );
 }
 
-const ORDEN = [
-  { id: "costo", texto: "Menos puntos" },
-  { id: "costo-desc", texto: "Más puntos" },
-  { id: "nombre", texto: "Nombre" },
-] as const;
-
 export function Premios() {
-  const qc = useQueryClient();
-  const puntos = usePuntos();
   const catalogo = useRecompensas();
-  const [cat, setCat] = useState<(typeof CATEGORIAS)[number]["id"]>("TODOS");
-  const [orden, setOrden] = useState<(typeof ORDEN)[number]["id"]>("costo");
-  const [aCanjear, setACanjear] = useState<Recompensa | null>(null);
-  const [params, setParams] = useSearchParams();
-  const vista = ["canjes", "aprende"].includes(params.get("vista") ?? "") ? params.get("vista")! : "catalogo";
-  const setVista = (v: string) => setParams(v === "catalogo" ? {} : { vista: v }, { replace: true });
   const canjes = useCanjes();
-  const porEntregar = canjes.data?.filter((c) => c.estado === "SOLICITADO" || c.estado === "APROBADO").length ?? 0;
+  const [params, setParams] = useSearchParams();
+  const [orden, setOrden] = useState<Orden>("asc");
+  const vista = params.get("vista") === "canjes" ? "canjes" : "catalogo";
+  // Aprende tiene su propia pantalla; el enlace antiguo sigue funcionando
+  if (params.get("vista") === "aprende") return <Navigate to="/aprende" replace />;
 
-  const canjear = useMutation({
-    mutationFn: (r: Recompensa) => api<{ saldo_restante: number; recompensa: string }>("/canjes", { body: { recompensa_id: r.recompensa_id } }),
-    onSuccess: (r) => {
-      toast.success(`Canjeaste ${r.recompensa}`, { description: `Te quedan ${miles(r.saldo_restante)} puntos. Recursos Humanos coordinará la entrega.` });
-      qc.invalidateQueries({ queryKey: claves.puntos });
-      qc.invalidateQueries({ queryKey: claves.recompensas });
-      qc.invalidateQueries({ queryKey: claves.canjes });
-    },
-    onError: (e) => toast.error("No se pudo canjear", { description: e instanceof ErrorApi ? e.message : undefined }),
-  });
-
-  const lista = (catalogo.data ?? [])
-    .filter((r) => cat === "TODOS" || r.categoria === cat)
-    .sort((a, b) => (orden === "nombre" ? a.nombre.localeCompare(b.nombre) : orden === "costo" ? a.costo_puntos - b.costo_puntos : b.costo_puntos - a.costo_puntos));
-  const p = puntos.data;
-  const avanceNivel = p?.siguiente_nivel ? p.puntos_12m / (p.puntos_12m + p.siguiente_nivel.faltan) : 1;
+  const lista = catalogo.data ?? [];
+  const desde = lista.length ? Math.min(...lista.map((r) => r.costo_puntos)) : null;
+  const pestañas = [
+    { id: "catalogo", texto: "Catálogo", cuenta: catalogo.data?.length, clase: "bg-rose-100 text-[#9F1239]" },
+    { id: "canjes", texto: "Mis canjes", cuenta: canjes.data?.length, clase: "bg-emerald-100 text-emerald-800" },
+  ] as const;
 
   return (
     <Pantalla>
       <Encabezado />
-      <main className="relative z-10 flex flex-col gap-4 px-page pt-2">
-        <section aria-label="Encabezado de premios" className="relative flex items-center justify-between gap-2">
-          <div className="flex max-w-[260px] items-start gap-2 md:max-w-none">
-            <BotonVolver />
-            <div className="flex flex-col gap-1">
-              <h1 className="text-headline-lg text-primary">Premios</h1>
-              <p className="text-body-sm text-on-surface-variant text-pretty">Canjea tus puntos por formación, tiempo libre y experiencias.</p>
+      <main className="relative z-10 flex flex-col gap-3 px-page pt-2 md:gap-6">
+        <div className="flex items-center justify-between gap-2 px-0.5 md:flex-wrap md:gap-4">
+          <div className="flex min-w-0 items-center gap-2.5 md:gap-3.5">
+            <span
+              aria-hidden="true"
+              className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-rose-500 to-rose-700 text-white shadow-sm ring-1 ring-white/25 ring-inset md:size-11 md:rounded-[15px]"
+            >
+              <Icono nombre={ICONO_REGALO} className="text-[18px] md:text-[22px]" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="font-heading text-lg leading-tight font-extrabold text-on-surface md:text-2xl md:tracking-tight">Premios</h1>
+              <p className="truncate text-[11px] font-medium text-slate-600 md:mt-0.5 md:text-xs">
+                <span className="md:hidden">Canjea tus puntos sin restricciones</span>
+                <span className="hidden md:inline">Canjea tus puntos por formación, tiempo libre y experiencias.</span>
+              </p>
             </div>
           </div>
-          <div className="relative flex size-24 shrink-0 items-center justify-center">
-            <Destello className="absolute top-1 -left-2 size-5" />
-            <img src="/img/regalo.png" alt="" className="size-20 rounded-[20px] object-contain mix-blend-multiply" />
-          </div>
-        </section>
-
-        {puntos.isPending ? (
-          <Cargando bloques={1} />
-        ) : puntos.isError ? (
-          <ErrorCarga error={puntos.error} reintentar={() => puntos.refetch()} />
-        ) : (
-          <section aria-label="Resumen de puntos y nivel" className="grid grid-cols-2 items-stretch gap-2 md:gap-4 lg:max-w-3xl">
-            <div className="flex flex-col justify-between gap-2 rounded-[24px] bg-gradient-to-br from-brand-red to-primary p-3 text-white md:p-5 shadow-[0_10px_24px_-6px_rgb(139_0_41/0.3)]">
-              <div className="inline-flex items-center gap-1.5">
-                <Icono nombre="database" className="text-[18px]" />
-                <span className="text-body-sm opacity-95">Tu saldo de puntos</span>
-              </div>
-              <div className="flex items-baseline gap-1">
-                <RollingDigits value={p!.disponible} format={miles} className="text-headline-lg tabular-nums" />
-                <span className="text-title">pts</span>
-              </div>
-              {p!.pendiente > 0 && <span className="text-label-sm opacity-90">+{miles(p!.pendiente)} por madurar</span>}
-            </div>
-            <div className="flex flex-col justify-between gap-1 rounded-[24px] bg-surface-lowest p-3 shadow-card md:p-5">
-              <div className="flex items-center justify-between gap-1">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <Icono nombre="crown" relleno className="shrink-0 text-[22px] text-gold" />
-                  <div className="flex min-w-0 flex-col leading-tight">
-                    <span className="text-label-sm text-on-surface-variant">Nivel actual</span>
-                    <span className="text-title text-primary">{nivelBonito(p!.nivel)}</span>
-                  </div>
-                </div>
-                <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-gold-container">
-                  <Icono nombre="stars" relleno className="text-[18px] text-gold" />
-                </div>
-              </div>
-              <BarraSuave valor={avanceNivel} etiqueta="Avance al siguiente nivel" tono="success" />
-              <span className="text-label-sm text-on-surface-variant tabular-nums">
-                {p!.siguiente_nivel ? `${miles(p!.siguiente_nivel.faltan)} pts para ${nivelBonito(p!.siguiente_nivel.nivel)}` : "Nivel máximo alcanzado"}
-              </span>
-            </div>
-          </section>
-        )}
-
-        <Tabs value={vista} onValueChange={setVista} variant="segment" className="md:max-w-sm">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="catalogo">Catálogo</TabsTrigger>
-            <TabsTrigger value="canjes">
-              Mis canjes
-              {porEntregar > 0 && (
-                <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-label-sm text-white tabular-nums" aria-label={`${porEntregar} por entregar`}>
-                  {porEntregar}
-                </span>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="aprende">Aprende</TabsTrigger>
-          </TabsList>
-        </Tabs>
-
-        {vista === "canjes" ? (
-          <MisCanjes />
-        ) : vista === "aprende" ? (
-          <Aprende />
-        ) : (
-        <>
-        <section aria-label="Categorías de premios" className="-mx-page flex items-center gap-2 overflow-x-auto px-page pb-1 md:mx-0 md:flex-wrap md:px-0">
-          {CATEGORIAS.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              aria-pressed={cat === c.id}
-              onClick={() => setCat(c.id)}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-label transition-colors",
-                cat === c.id ? "bg-primary text-white" : "border border-outline-variant bg-surface-lowest text-on-surface hover:bg-primary-container",
-              )}
-            >
-              <Icono nombre={c.icono} className={cn("text-[16px]", cat !== c.id && "text-primary")} />
-              {c.texto}
-            </button>
-          ))}
-        </section>
-
-        <div className="flex items-center justify-between">
-          <h2 className="text-title-lg text-primary">Catálogo de recompensas</h2>
-          <label className="inline-flex items-center gap-1 text-label text-on-surface-variant">
-            <span className="sr-only">Ordenar por</span>
-            <select
-              id="orden"
-              value={orden}
-              onChange={(e) => setOrden(e.target.value as typeof orden)}
-              className="cursor-pointer rounded-full border border-outline-variant bg-surface-lowest px-3 py-1 text-label text-on-surface-variant"
-            >
-              {ORDEN.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.texto}
-                </option>
-              ))}
-            </select>
-          </label>
+          {catalogo.data && (
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-slate-800 shadow-2xs md:px-3.5 md:py-2 md:text-xs">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-600 md:size-2" />
+              {lista.length} <span className="md:hidden">disponibles</span>
+              <span className="hidden md:inline">{lista.length === 1 ? "recompensa disponible" : "recompensas disponibles"} · Catálogo activo</span>
+            </span>
+          )}
         </div>
 
-        {catalogo.isPending ? (
-          <Cargando bloques={2} />
-        ) : catalogo.isError ? (
-          <ErrorCarga error={catalogo.error} reintentar={() => catalogo.refetch()} />
-        ) : lista.length === 0 ? (
-          <Vacio titulo="Sin recompensas en esta categoría" texto="Prueba con otra categoría." />
-        ) : (
-          <section aria-label="Recompensas disponibles" className="grid grid-cols-2 items-stretch gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
-            {lista.map((r) => {
-              const arte = ARTE[r.categoria];
-              const sinStock = r.stock !== null && r.stock <= 0;
-              return (
-                <article key={r.recompensa_id} className="flex h-full flex-col justify-between gap-2 rounded-[24px] bg-surface-lowest p-2 shadow-card">
-                  <div className="flex flex-col gap-2">
-                    <div className={cn("relative flex h-24 items-center justify-center overflow-hidden rounded-[16px]", arte.fondo)}>
-                      <Icono nombre={arte.icono} relleno className={cn("text-[44px]", arte.color)} />
-                      {r.nivel_minimo && (
-                        <span className="absolute top-1.5 right-1.5 rounded-full bg-surface-lowest/90 px-2 py-0.5 text-label-sm text-primary">{nivelBonito(r.nivel_minimo)}+</span>
-                      )}
-                    </div>
-                    <h3 className="px-1 text-label-lg leading-snug text-on-surface">{r.nombre}</h3>
-                    <span className="ml-1 inline-flex items-center gap-1 self-start rounded-full bg-primary-container px-2.5 py-0.5 text-label text-primary tabular-nums">
-                      <Icono nombre="database" className="text-[14px]" />
-                      {miles(r.costo_puntos)} pts
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-1 px-1 pt-1">
-                    {r.canjeable ? (
-                      <span className="inline-flex items-center gap-1 text-label-sm text-on-success-container">
-                        <Icono nombre="check_circle" relleno className="text-[14px] text-success" />
-                        {r.stock !== null ? `Disp. (${r.stock})` : "Disponible"}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-label-sm text-on-gold-container">
-                        <Icono nombre={sinStock ? "block" : "schedule"} className="text-[14px]" />
-                        {r.motivo === "Puntos insuficientes" ? "Te faltan pts" : r.motivo === "Requiere un nivel mayor" ? "Sube de nivel" : (r.motivo ?? "No disponible")}
-                      </span>
-                    )}
-                    <Button size="xs" roundness="full" disabled={!r.canjeable} onClick={() => setACanjear(r)} className="px-3">
-                      Canjear
-                    </Button>
-                  </div>
-                </article>
-              );
-            })}
-          </section>
-        )}
-        </>
-        )}
-      </main>
+        <Saldo desde={desde} />
 
-      <AlertDialog open={aCanjear !== null} onOpenChange={(o) => !o && setACanjear(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Canjear {aCanjear?.nombre}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Se descontarán {miles(aCanjear?.costo_puntos ?? 0)} puntos de tu saldo. Recursos Humanos coordinará la entrega.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-full">Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="rounded-full" onClick={() => aCanjear && canjear.mutate(aCanjear)}>
-              Canjear
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        <section aria-label="Premios" className={cn(TARJETA, "flex flex-col gap-4 md:gap-5")}>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5">
+            <div role="tablist" aria-label="Secciones de premios" className="inline-flex items-center rounded-2xl border border-slate-200/80 bg-slate-100 p-1">
+              {pestañas.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={vista === t.id}
+                  onClick={() => setParams(t.id === "catalogo" ? {} : { vista: t.id }, { replace: true })}
+                  className={cn(
+                    "flex items-center gap-2 rounded-xl px-4 py-2 text-xs transition",
+                    vista === t.id ? "bg-white font-bold text-[#202333] shadow-xs" : "font-semibold text-slate-600 hover:text-[#202333]",
+                  )}
+                >
+                  {t.texto}
+                  {t.cuenta !== undefined && <span className={cn("rounded-md px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums", t.clase)}>{t.cuenta}</span>}
+                </button>
+              ))}
+            </div>
+            {vista === "catalogo" && (
+              <div className="flex items-center gap-2.5">
+                <label htmlFor="orden-premios" className="text-xs font-semibold text-slate-500">
+                  Ordenar por:
+                </label>
+                <select
+                  id="orden-premios"
+                  value={orden}
+                  onChange={(e) => setOrden(e.target.value as Orden)}
+                  className="cursor-pointer rounded-xl border border-slate-200 bg-[#F8FAFC] py-1.5 pr-3 pl-3 text-xs font-bold text-[#202333] focus-visible:border-[#BE123C] focus-visible:ring-2 focus-visible:ring-[#BE123C]/30 focus-visible:outline-none"
+                >
+                  {ORDEN.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.texto}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {vista === "canjes" ? (
+            <MisCanjes />
+          ) : catalogo.isPending ? (
+            <Cargando bloques={2} />
+          ) : catalogo.isError ? (
+            <ErrorCarga error={catalogo.error} reintentar={() => catalogo.refetch()} />
+          ) : (
+            <Catalogo lista={lista} orden={orden} />
+          )}
+        </section>
+
+        <Link
+          to="/aprende"
+          className="flex items-center gap-3 self-start rounded-full border border-slate-200/80 bg-white/95 px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-rose-50"
+        >
+          <Icono nombre="school" className="text-[18px] text-[#BE123C]" />
+          ¿Quieres más puntos? Aprende con cursos y minicursos
+          <Icono nombre="chevron_right" className="text-[18px] text-slate-400" />
+        </Link>
+      </main>
     </Pantalla>
   );
 }

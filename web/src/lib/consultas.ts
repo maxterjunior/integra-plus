@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
-import type { Buzon, Canje, Cursos, Duda, EventoCoyuntura, InformeResumen, Liquidacion, MiMeta, Mision, Puntos, Recompensa, RutaClientes } from "./tipos";
+import type { Buzon, Canje, Cursos, Duda, EventoCoyuntura, InformeResumen, Liquidacion, MiMeta, Mision, Puntos, Recompensa, ResumenPremios, RutaClientes } from "./tipos";
 
 export const claves = {
   miMeta: ["mi-meta"] as const,
   puntos: ["puntos"] as const,
   recompensas: ["recompensas"] as const,
   canjes: ["canjes"] as const,
+  resumenPremios: ["premios-resumen"] as const,
   misiones: ["misiones"] as const,
   eventos: ["coyuntura"] as const,
   historial: ["historial"] as const,
@@ -20,6 +21,7 @@ export const claves = {
 export const useMiMeta = () => useQuery({ queryKey: claves.miMeta, queryFn: () => api<MiMeta>("/mi-meta") });
 export const usePuntos = () => useQuery({ queryKey: claves.puntos, queryFn: () => api<Puntos>("/puntos") });
 export const useRecompensas = () => useQuery({ queryKey: claves.recompensas, queryFn: () => api<Recompensa[]>("/recompensas") });
+export const useResumenPremios = () => useQuery({ queryKey: claves.resumenPremios, queryFn: () => api<ResumenPremios>("/premios/resumen") });
 export const useCanjes = () => useQuery({ queryKey: claves.canjes, queryFn: () => api<Canje[]>("/canjes") });
 export const useMisiones = () => useQuery({ queryKey: claves.misiones, queryFn: () => api<Mision[]>("/misiones") });
 export const useEventos = () => useQuery({ queryKey: claves.eventos, queryFn: () => api<EventoCoyuntura[]>("/coyuntura/eventos") });

@@ -113,22 +113,53 @@ export interface Recompensa {
   recompensa_id: number;
   nombre: string;
   categoria: "FORMACION" | "MENTORIA" | "RECONOCIMIENTO" | "EXPERIENCIA" | "TIEMPO_LIBRE";
+  descripcion: string | null;
+  /** ruta en web/public; sin imagen se dibuja el arte de la categoría */
+  imagen: string | null;
   costo_puntos: number;
   costo_soles: number;
-  nivel_minimo: string | null;
   stock: number | null;
   canjeable?: boolean;
   motivo?: string | null;
 }
 
+export type ModalidadEntrega = "AGENCIA" | "SUPERVISOR";
+export type HorarioEntrega = "MANANA" | "TARDE";
+
 export interface Canje {
   canje_id: string;
+  codigo: string;
   estado: "SOLICITADO" | "APROBADO" | "ENTREGADO" | "ANULADO";
   creado_en: string;
+  modalidad: ModalidadEntrega | null;
+  horario: HorarioEntrega | null;
   recompensa_id: number;
   recompensa: string;
   categoria: Recompensa["categoria"];
+  imagen: string | null;
   puntos: number;
+}
+
+/** Lo que devuelve POST /canjes. */
+export interface CanjeHecho {
+  canje_id: string;
+  codigo: string;
+  recompensa: string;
+  modalidad: ModalidadEntrega;
+  horario: HorarioEntrega;
+  /** negativo: lo descontado */
+  puntos: number;
+  saldo_restante: number;
+}
+
+/** Movimiento del mes en Premios, agencia del analista y el último teléfono que dejó al canjear. */
+export interface ResumenPremios {
+  periodo_id: number;
+  ganados_mes: number;
+  canjeados_mes: number;
+  entregados_mes: number;
+  agencia: string | null;
+  telefono: string | null;
 }
 
 export interface Mision {

@@ -15,7 +15,7 @@ cliente y crédito no son públicos. Más detalle en [`postgres/FUENTES_DE_DATOS
 |---|---|---|
 | **Mi Meta** | Analista | Meta Segura y Retadora con su probabilidad, compromiso con la Retadora y el simulador "Tu yo del futuro" (colocación, colaboración y aprendizaje) |
 | **Mi Ruta** | Analista | Camino del mes hacia la meta Segura o la Retadora, clientes sugeridos con un plan de visitas y llamadas (por reglas o redactado por IA) y buzón de dudas: la IA responde con la normativa (RAG) y recomienda colegas con éxito en clientes parecidos, que ganan puntos si ayudan |
-| **Misiones y Premios** | Analista | Evidencias, validación, saldo de puntos, niveles y canje del catálogo |
+| **Misiones y Premios** | Analista | Evidencias, validación, saldo de puntos y canje del catálogo sin restricciones de nivel, con datos de entrega y código de seguimiento |
 | **Ciclos y compromisos** | Jefatura | Revisión de ofertas (ajuste ≤ ±10 %), envío, aprobación contra presupuesto, publicación y liquidación |
 | **Modo Coyuntura** | Jefatura | Eventos (Niño Costero, COVID, Yaku…) que ajustan las metas con factores medidos en la SBS |
 | **Informes con IA** | Jefatura | El LLM redacta el borrador y la base comprueba que cada cifra `[Tn]` coincida con la tabla del mes y que no haya lenguaje punitivo |
@@ -85,6 +85,8 @@ vuelve a generar los datos y reinstala las funciones.
 Para guardar en la base la ruta armada con IA, aplica también `postgres/migracion_ruta_ia.sql` (no hace falta
 recargar datos). Para el buzón de dudas, los cursos y el aporte a la Caja, aplica `postgres/migracion_colaboracion.sql`
 y vuelve a correr `bun run db:funciones` (tampoco recarga datos).
+Para el rediseño de Premios (catálogo sin niveles, datos de entrega y código de seguimiento del canje), aplica
+`postgres/migracion_premios.sql` y reinstala las funciones.
 
 ### Usuarios de demostración
 
