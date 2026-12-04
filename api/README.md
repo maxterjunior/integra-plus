@@ -63,7 +63,8 @@ Todas cuelgan de `/api` (por ejemplo `GET /api/mi-meta`).
 | Ciclos | `GET /ciclos` · `GET /ciclos/:id` · `POST /ofertas/:id/revision` · `POST /ciclos/:id/enviar` · `POST /ciclos/:id/decision` · `POST /ciclos/:id/publicar` · `GET /ciclos/:id/liquidacion` |
 | Compromisos | `GET /compromisos` · `POST /compromisos/:id/decision` |
 | Misiones | `GET /misiones` · `GET /misiones/:id` · `POST /misiones/:id/evidencias` · `POST /misiones/:id/validacion` |
-| Puntos | `GET /puntos` · `GET /recompensas` · `GET /canjes` · `POST /canjes` |
+| Puntos | `GET /puntos` · `GET /recompensas` · `GET /canjes` · `POST /canjes` · `GET /cursos` · `POST /cursos/:id/completar` |
+| Buzón de dudas | `GET /dudas` · `POST /dudas` (la IA responde en segundo plano) · `GET /dudas/:id` · `POST /dudas/:id/reintentar` · `POST /dudas/:id/mensajes` · `POST /dudas/mensajes/:id/util` · `POST /dudas/:id/cerrar` (analistas) |
 | Coyuntura | `GET /coyuntura/eventos` · `GET /coyuntura/eventos/:id` · `POST /coyuntura/eventos/:id/decision` |
 | Informes | `GET /informes` · `GET /informes/:id` · `GET /informes/ia` · `POST /informes` (crea + IA) · `POST /informes/:id/generar` (IA) · `POST /informes/:id/versiones` · `POST /informes/:id/aprobar` · `POST /informes/:id/publicar` |
 | Gerencia | `GET /gerencia/tablero` (`?agencia=` opcional; Gerencia, Admin) |
@@ -117,6 +118,21 @@ Cloudflare a los 100 s), así que `POST /ruta/ia` solo inicia el trabajo en segu
 `ia.estado = "ARMANDO"`. La web consulta `GET /ruta` cada 3 s hasta que `ia.estado` pasa a `LISTO` (con `aviso` si
 quedó el plan por reglas) o `ERROR`. Si la API se reinicia justo mientras arma (p. ej. un despliegue), ese trabajo
 se pierde y hay que volver a pedirlo; los planes ya guardados se conservan.
+
+## Buzón de dudas (RAG)
+
+Un analista pregunta sobre normativa o sobre cómo abordar a un cliente de su cartera. La base recupera los
+fragmentos más parecidos de `col.documento` (búsqueda de texto completo en español con peso por rareza del término)
+y, si eligió un cliente, los colegas **activos** con más éxito en clientes **parecidos** (mismo sector, tipo de
+crédito y monto; éxito = poner al día o cobrar puntual). `src/servicios/dudas.ts` le pasa todo al LLM, que solo
+redacta: cada afirmación normativa cita su fragmento `[Dn]`, las citas inexistentes se quitan y las demás se
+renumeran. Sin LLM (o si falla) responde por reglas con los mismos fragmentos. Como en la ruta con IA,
+`POST /dudas` responde al instante con `ia_estado = "PENDIENTE"` y la web consulta `GET /dudas/:id`.
+
+Los colegas invitados ven el perfil del cliente, no su código. Si quien preguntó marca "me ayudó", el colega gana
+puntos `COLABORACION` (regla `DESARROLLO`: 40 por respuesta, tope 8 al mes y 2 del mismo colega). Los cursos dan
+puntos `APRENDIZAJE` (20 minicurso, 60 curso, tope 6 al mes). El simulador de Mi Meta proyecta ambos (solo puntos,
+no monto). Necesita `postgres/migracion_colaboracion.sql`; sin ella esas rutas responden 503 `MIGRACION_PENDIENTE`.
 
 ## Errores
 

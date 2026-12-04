@@ -30,8 +30,8 @@ async function planGuardado(u: Usuario, analista: string | undefined, clave: str
   if (enMemoria) return enMemoria;
   const r = await execProcedure("meta.get_ruta_plan_ia", req(u, analista));
   if (r.error !== undefined) {
-    if (r.status !== 500) throw new ErrorApi(r.status ?? 400, r.codigo ?? "ERROR", r.error);
-    return undefined; // p. ej. falta la tabla: ya quedó en el log de [DB]
+    if (r.status !== 500 && r.codigo !== "MIGRACION_PENDIENTE") throw new ErrorApi(r.status ?? 400, r.codigo ?? "ERROR", r.error);
+    return undefined; // p. ej. falta la tabla (migracion_ruta_ia.sql): ya quedó en el log de [DB]
   }
   const plan = (r.result ?? undefined) as PlanRuta | undefined;
   if (plan) cacheIa.set(clave, plan);

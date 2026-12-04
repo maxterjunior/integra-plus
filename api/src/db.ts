@@ -31,6 +31,11 @@ function traducir(e: unknown): IPgResult {
   if (code === "23514" && /oferta/i.test(msg))
     return { error: "La meta no puede quedar por debajo de la línea base (RN-01).", codigo: "RN-01", status: 422 };
   if (code === "23505") return { error: "El registro ya existe.", codigo: "DUPLICADO", status: 409 };
+  // tabla o columna que no existe: la base no tiene aplicada una migración (postgres/migracion_*.sql)
+  if (code === "42P01" || code === "42703") {
+    console.error(`[DB] ${msg}: ¿falta aplicar una migración de postgres/?`);
+    return { error: "Esta función necesita una actualización de la base que aún no se aplicó.", codigo: "MIGRACION_PENDIENTE", status: 503 };
+  }
   if (code === "P0001" && /append-only/i.test(msg))
     return { error: "Ese registro es histórico y no se puede modificar.", codigo: "INMUTABLE", status: 409 };
   // cualquier otro es un defecto, no un mensaje de negocio

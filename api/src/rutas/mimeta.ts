@@ -31,11 +31,15 @@ export const rutasMiMeta = new Elysia({ prefix: "/mi-meta", tags: ["Mi Meta"] })
         renovaciones: t.Integer({ minimum: 0, maximum: 200 }),
         nuevos: t.Integer({ minimum: 0, maximum: 200 }),
         recuperados: t.Integer({ minimum: 0, maximum: 200 }),
+        // desarrollo: suman puntos, no monto (regla DESARROLLO, con topes por mes)
+        colaboraciones: t.Optional(t.Integer({ minimum: 0, maximum: 50 })),
+        minicursos: t.Optional(t.Integer({ minimum: 0, maximum: 50 })),
+        cursos: t.Optional(t.Integer({ minimum: 0, maximum: 50 })),
         monto_renovacion: t.Optional(t.Number({ minimum: 0, maximum: 500000 })),
         monto_nuevo: t.Optional(t.Number({ minimum: 0, maximum: 500000 })),
         analista: t.Optional(t.String({ format: "uuid" })),
       }),
-      detail: { summary: "Tu yo del futuro: proyecta bono, puntos y nivel con lo que planeas colocar" },
+      detail: { summary: "Tu yo del futuro: proyecta bono, puntos y nivel con lo que planeas colocar, colaborar y aprender" },
     },
   )
   .get("/historial", ({ usuario, query }) => proc("meta.get_historial", { ...contexto(exigirSesion(usuario), null), analista_id: query.analista }), {
