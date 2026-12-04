@@ -110,11 +110,23 @@ export function BarraSuave({ valor, etiqueta, tono = "default" }: { valor: numbe
 /** true dentro de una Pantalla con navegación: en escritorio la marca ya está en la barra lateral. */
 const ConNav = createContext(false);
 
+/**
+ * Logotipo arriba de la pantalla. En móvil (< 768 px) no se muestra para ganar espacio: queda solo el margen
+ * superior (y lo que venga en `derecha`). En escritorio con navegación lo reemplaza la barra lateral.
+ */
 export function Encabezado({ derecha }: { derecha?: ReactNode }) {
   const conNav = useContext(ConNav);
   return (
-    <header className={cn("relative z-10 flex items-center justify-between px-page pt-4 pb-2 md:pt-6", conNav && !derecha && "lg:hidden")}>
-      <Marca />
+    <header
+      className={cn(
+        "relative z-10 flex items-center justify-between px-page pt-4 pb-2 md:pt-6",
+        !derecha && "max-md:pt-3 max-md:pb-0",
+        conNav && !derecha && "lg:hidden",
+      )}
+    >
+      <span className="max-md:hidden">
+        <Marca />
+      </span>
       {derecha}
     </header>
   );
