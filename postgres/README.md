@@ -108,6 +108,7 @@ y `HINT = 'CODIGO|status'`. `execProcedure` lo traduce a `{ error, codigo, statu
 | `NO_ENCONTRADO`, `SIN_DATOS` | 404 | el registro no existe o el periodo no tiene datos |
 | `RN-01`, `RN-06`, `RN-09`, `MOTIVO_REQUERIDO`, `MONTO_REQUERIDO`, `ORDEN_METAS` | 422 | regla de negocio incumplida |
 | `PUNTOS_INSUFICIENTES`, `DATOS_INVALIDOS` | 422 | el canje no procede (puntos o datos de entrega) |
+| `NIVEL_INSUFICIENTE`, `RESPUESTA_INCORRECTA` | 422 | el curso aún no se desbloquea o el reto no se respondió bien |
 | `PARAMETROS_INVALIDOS` | 422 | parámetros del perfilado fuera de rango |
 | `OFERTAS_PENDIENTES`, `PRESUPUESTO_INSUFICIENTE`, `VERIFICACION_FALLIDA`, `EVIDENCIA_DUPLICADA` | 409 | conflicto de estado |
 | `ESTADO_INVALIDO`, `YA_DECIDIDO`, `YA_COMPROMETIDO`, `YA_EXISTE`, `CICLO_NO_EDITABLE`, `MISION_CERRADA`, `SIN_STOCK`… | 409 | la acción no corresponde al estado actual |

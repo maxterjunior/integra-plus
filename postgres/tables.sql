@@ -477,7 +477,21 @@ CREATE TABLE mis.curso (
     tema         TEXT NOT NULL,
     minutos      INT NOT NULL CHECK (minutos > 0),
     descripcion  TEXT,
-    activo       BOOLEAN NOT NULL DEFAULT true
+    activo       BOOLEAN NOT NULL DEFAULT true,
+    -- Academia Caja360: microcursos de 3 pasos (caso real, técnica clave y reto)
+    categoria    TEXT CHECK (categoria IN ('VENTAS','LIDERAZGO','MORA')),
+    nivel        SMALLINT NOT NULL DEFAULT 1,   -- nivel de la academia que lo desbloquea (mis.curso_nivel)
+    puntos       INT CHECK (puntos > 0),        -- NULL: los de la regla DESARROLLO según el tipo
+    resumen      TEXT,                          -- '3 pasos · Caso bodega Virú + reto'
+    contenido    JSONB                          -- {caso, tecnica[], pregunta, opciones[{texto, ok, feedback}]}
+);
+
+-- Niveles de la academia por puntos de aprendizaje acumulados
+CREATE TABLE mis.curso_nivel (
+    nivel       SMALLINT PRIMARY KEY,
+    nombre      TEXT NOT NULL,
+    puntos_min  INT NOT NULL UNIQUE,
+    desbloquea  TEXT
 );
 
 CREATE TABLE mis.curso_completado (
