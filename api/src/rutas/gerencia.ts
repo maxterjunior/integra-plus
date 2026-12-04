@@ -37,4 +37,24 @@ export const rutasGerencia = new Elysia({ tags: ["Gerencia"] })
           "Solo se leen los campos de puntos (y el monto promedio del cliente recuperado); el resto de la regla se copia. `restablecer: true` vuelve a la versión 1. Queda en la bitácora.",
       },
     },
+  )
+  // Mantenedor de la pestaña Contexto de Metas (regla CONTEXTO_META): secciones visibles y textos
+  .get("/gerencia/parametros/contexto", ({ usuario }) => proc("meta.get_parametros_contexto", contexto(exigirRol(usuario, "GERENCIA", "ADMIN"), null)), {
+    detail: { summary: "Cómo se presenta la pestaña Contexto de Metas: versión vigente, valores por defecto e historial" },
+  })
+  .put(
+    "/gerencia/parametros/contexto",
+    ({ usuario, body, server, request }) =>
+      proc("meta.save_parametros_contexto", { ...contexto(exigirRol(usuario, "GERENCIA", "ADMIN"), ipDe(server, request)), ...body }),
+    {
+      body: t.Object({
+        parametros: t.Optional(t.Record(t.String(), t.Any())),
+        restablecer: t.Optional(t.Boolean()),
+        motivo: t.Optional(t.String({ maxLength: 500 })),
+      }),
+      detail: {
+        summary: "Publica una versión nueva de la pestaña Contexto (el analista la ve al instante)",
+        description: "Solo se leen los textos, las secciones visibles y el número de factores. `restablecer: true` vuelve a los valores por defecto. Queda en la bitácora.",
+      },
+    },
   );

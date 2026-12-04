@@ -7,7 +7,10 @@ import { NAV_GERENCIA, PantallaJefatura } from "@/components/integra/jefatura";
 import { Campo, conValor, Version } from "@/components/integra/parametros";
 import { EditorPerfilado, type ParametrosPerfil } from "@/components/integra/editor-perfilado";
 import { toast } from "@/components/ui/toast";
+import { Checkbox } from "@/components/ui/checkbox";
 import { api, ErrorApi } from "@/lib/api";
+import { claves } from "@/lib/consultas";
+import type { ParamContexto } from "@/lib/tipos";
 import { fechaDeMarca, miles } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
@@ -226,6 +229,183 @@ function PestanaMetas() {
   return <EditorMetas key={`${q.data.MI_META.vigente.id}-${q.data.DESARROLLO.vigente.id}`} datos={q.data} />;
 }
 
+// ----------------------------------------------------------------------------- pestaña: contexto (meta.get_parametros_contexto)
+interface ParametrosContexto {
+  vigente: Regla<ParamContexto>["vigente"];
+  versiones: Regla<ParamContexto>["versiones"];
+  por_defecto: ParamContexto;
+}
+
+function Texto({ etiqueta, valor, onCambio, max, min = 0, lineas = 1, ayuda }: {
+  etiqueta: string;
+  valor: string;
+  onCambio: (v: string) => void;
+  max: number;
+  min?: number;
+  lineas?: number;
+  ayuda?: string;
+}) {
+  const id = useId();
+  const clase =
+    "w-full rounded-[12px] border border-outline-variant bg-surface-lowest px-3 text-body outline-none focus:border-primary user-invalid:border-brand-red";
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <label htmlFor={id} className="flex justify-between gap-2 text-label-sm text-on-surface-variant">
+        {etiqueta}
+        <span className="tabular-nums" aria-hidden="true">
+          {valor.length}/{max}
+        </span>
+      </label>
+      {lineas > 1 ? (
+        <textarea id={id} value={valor} rows={lineas} minLength={min} maxLength={max} required={min > 0} onChange={(e) => onCambio(e.target.value)} className={cn(clase, "py-2")} />
+      ) : (
+        <input id={id} value={valor} minLength={min} maxLength={max} required={min > 0} onChange={(e) => onCambio(e.target.value)} className={cn(clase, "h-10")} />
+      )}
+      {ayuda && <span className="text-label-sm text-on-surface-variant">{ayuda}</span>}
+    </div>
+  );
+}
+
+function EditorContexto({ datos }: { datos: ParametrosContexto }) {
+  const qc = useQueryClient();
+  const idMotivo = useId();
+  const original = datos.vigente.parametros;
+  const [c, setC] = useState<ParamContexto>(original);
+  const [motivo, setMotivo] = useState("");
+  const hayCambios = JSON.stringify(c) !== JSON.stringify(original);
+  const esDefecto = JSON.stringify(original) === JSON.stringify(datos.por_defecto);
+  const ninguna = !c.mostrar.evento && !c.mostrar.condiciones && !c.mostrar.criterios;
+  const sinFilas = c.mostrar.condiciones && !c.condiciones.evento && !c.condiciones.cierre && !c.condiciones.mora;
+
+  const terminar = (texto: string) => {
+    qc.invalidateQueries({ queryKey: ["parametros-contexto"] });
+    qc.invalidateQueries({ queryKey: claves.miMeta });
+    setMotivo("");
+    toast.success(texto);
+  };
+  const fallo = (e: unknown) => toast.error("No se guardó el contexto", { description: e instanceof ErrorApi ? e.message : undefined });
+  const guardar = useMutation({
+    mutationFn: () => api("/gerencia/parametros/contexto", { method: "PUT", body: { parametros: c, motivo: motivo || undefined } }),
+    onSuccess: () => terminar("Contexto actualizado: los analistas ya ven la versión nueva"),
+    onError: fallo,
+  });
+  const restablecer = useMutation({
+    mutationFn: () => api("/gerencia/parametros/contexto", { method: "PUT", body: { restablecer: true, motivo: "Restablecer valores iniciales" } }),
+    onSuccess: () => terminar("Se restablecieron los valores iniciales"),
+    onError: fallo,
+  });
+  const ocupado = guardar.isPending || restablecer.isPending;
+
+  function enviar(e: FormEvent) {
+    e.preventDefault();
+    if (hayCambios && !ninguna && !sinFilas) guardar.mutate();
+  }
+
+  const t = (ruta: string[]) => (x: string) => setC((p) => conValor(p, ruta, x));
+  const b = (ruta: string[]) => (x: boolean) => setC((p) => conValor(p, ruta, x));
+  const v = datos.vigente;
+
+  return (
+    <form onSubmit={enviar} className="flex flex-col gap-4">
+      <p className="text-body-sm text-on-surface-variant text-pretty">
+        Qué ve el analista en la pestaña <strong className="font-semibold text-on-surface">Contexto</strong> de Metas. Los eventos, la mora máxima y los
+        factores de la meta vienen de Coyuntura y del perfilado; aquí decides qué se muestra y con qué textos.
+        {v.aprobada_en && v.version > 0 ? ` Último cambio: ${fechaDeMarca(v.aprobada_en)}${v.aprobada_por ? `, por ${v.aprobada_por}` : ""}.` : ""}
+      </p>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <Grupo icono="title" titulo="Encabezado" detalle="Lo primero que lee el analista al abrir la pestaña." version={v.version}>
+          <Texto etiqueta="Título" valor={c.titulo} onCambio={t(["titulo"])} min={3} max={80} />
+          <Texto etiqueta="Bajada" valor={c.subtitulo} onCambio={t(["subtitulo"])} max={200} lineas={2} ayuda="Déjala vacía para no mostrarla." />
+        </Grupo>
+
+        <Grupo icono="thunderstorm" titulo="Realidad nacional" detalle="Tarjeta con el evento de coyuntura de la agencia, si hay uno en curso." version={v.version}>
+          <Checkbox variant="card" label="Mostrar la tarjeta del evento" checked={c.mostrar.evento} onCheckedChange={b(["mostrar", "evento"])} />
+          <Texto etiqueta="Mensaje cuando no hay eventos" valor={c.texto_sin_evento} onCambio={t(["texto_sin_evento"])} min={3} max={300} lineas={2} />
+        </Grupo>
+
+        <Grupo icono="event_note" titulo="Condiciones del periodo" detalle="Filas con el estado del evento, el cierre del ciclo y la mora máxima." version={v.version}>
+          <Checkbox variant="card" label="Mostrar las condiciones del periodo" checked={c.mostrar.condiciones} onCheckedChange={b(["mostrar", "condiciones"])} />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <Checkbox label="Evento climático" disabled={!c.mostrar.condiciones} checked={c.condiciones.evento} onCheckedChange={b(["condiciones", "evento"])} />
+            <Checkbox label="Cierre del ciclo" disabled={!c.mostrar.condiciones} checked={c.condiciones.cierre} onCheckedChange={b(["condiciones", "cierre"])} />
+            <Checkbox label="Mora máxima" disabled={!c.mostrar.condiciones} checked={c.condiciones.mora} onCheckedChange={b(["condiciones", "mora"])} />
+          </div>
+          {sinFilas && <p className="text-label-sm text-brand-red">Deja al menos una fila visible o desactiva la sección.</p>}
+        </Grupo>
+
+        <Grupo icono="checklist" titulo="Criterios de la meta" detalle="Los factores que más pesaron al calcular la meta Segura, de mayor a menor." version={v.version}>
+          <Checkbox variant="card" label="Mostrar los criterios" checked={c.mostrar.criterios} onCheckedChange={b(["mostrar", "criterios"])} />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Campo
+              etiqueta="Factores a mostrar"
+              valor={c.criterios.max_factores}
+              min={1}
+              max={10}
+              paso="1"
+              sufijo="máx."
+              onCambio={(x) => setC((p) => conValor(p, ["criterios", "max_factores"], x))}
+            />
+            <Checkbox
+              label="Fila de realidad nacional"
+              description="Si el evento ya ajustó la meta de la agencia"
+              disabled={!c.mostrar.criterios}
+              checked={c.criterios.realidad_nacional}
+              onCheckedChange={b(["criterios", "realidad_nacional"])}
+            />
+          </div>
+          <Checkbox label="Mostrar la nota al pie" disabled={!c.mostrar.criterios} checked={c.mostrar.nota} onCheckedChange={b(["mostrar", "nota"])} />
+          <Texto etiqueta="Nota al pie" valor={c.nota_criterios} onCambio={t(["nota_criterios"])} max={400} lineas={3} ayuda="Encierra entre **dobles asteriscos** lo que va en negrita." />
+        </Grupo>
+      </div>
+      {ninguna && <p className="text-label-sm text-brand-red">Deja visible al menos una sección.</p>}
+
+      <div className="flex flex-col gap-1">
+        <label htmlFor={idMotivo} className="text-label-sm text-on-surface-variant">
+          Motivo del cambio (opcional)
+        </label>
+        <input
+          id={idMotivo}
+          value={motivo}
+          maxLength={500}
+          onChange={(e) => setMotivo(e.target.value)}
+          className="h-10 rounded-[12px] border border-outline-variant bg-surface-lowest px-3 text-body outline-none focus:border-primary"
+        />
+      </div>
+
+      <footer className="sticky bottom-0 z-10 -mx-1 flex items-center justify-between gap-2 rounded-[20px] border border-outline-variant bg-surface-lowest px-4 py-3 shadow-card">
+        <button
+          type="button"
+          disabled={esDefecto || ocupado}
+          onClick={() => restablecer.mutate()}
+          className="rounded-full px-3 py-2.5 text-label-lg text-primary hover:bg-primary-container disabled:opacity-40 sm:px-4"
+        >
+          Restablecer<span className="hidden sm:inline"> valores iniciales</span>
+        </button>
+        <span className="flex items-center gap-3">
+          <span className="hidden text-label-sm text-on-surface-variant sm:inline" aria-live="polite">
+            {hayCambios ? "Hay cambios sin guardar" : "Sin cambios"}
+          </span>
+          <button
+            type="submit"
+            disabled={!hayCambios || ninguna || sinFilas || ocupado}
+            className="rounded-full bg-primary px-5 py-2.5 text-label-lg text-white hover:bg-brand-red disabled:opacity-40"
+          >
+            {guardar.isPending ? "Guardando…" : "Guardar y aplicar"}
+          </button>
+        </span>
+      </footer>
+    </form>
+  );
+}
+
+function PestanaContexto() {
+  const q = useQuery({ queryKey: ["parametros-contexto"], queryFn: () => api<ParametrosContexto>("/gerencia/parametros/contexto") });
+  if (q.isPending) return <Cargando bloques={2} />;
+  if (q.isError) return <ErrorCarga error={q.error} reintentar={() => q.refetch()} />;
+  return <EditorContexto key={q.data.vigente.id ?? 0} datos={q.data} />;
+}
+
 // ----------------------------------------------------------------------------- pestaña: perfilado
 function PestanaPerfilado() {
   const idTitulo = useId();
@@ -239,6 +419,7 @@ function PestanaPerfilado() {
 /** Pestañas del mantenedor: cada grupo de parámetros nuevo se agrega aquí. */
 const PESTANAS = [
   { v: "metas", texto: "Metas", icono: "flag", panel: PestanaMetas },
+  { v: "contexto", texto: "Contexto", icono: "public", panel: PestanaContexto },
   { v: "perfilado", texto: "Perfilado", icono: "person_search", panel: PestanaPerfilado },
 ] as const;
 

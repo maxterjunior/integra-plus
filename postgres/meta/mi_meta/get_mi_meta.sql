@@ -1,6 +1,7 @@
 -- Metas del ciclo (Segura, Retadora, Ambiciosa), avance y compromiso.
 -- req: usuario_id, hoy, analista_id?, periodo?
 -- El analista no ve sus metas hasta que Gerencia publica el ciclo; la jefatura sí.
+-- contexto: cómo se presenta la pestaña Contexto (regla CONTEXTO_META, la edita Gerencia).
 CREATE OR REPLACE FUNCTION meta.get_mi_meta(req json)
 RETURNS json
 LANGUAGE plpgsql
@@ -55,6 +56,7 @@ BEGIN
     END IF;
 
     RETURN json_build_object('hoy', v_hoy, 'ciclo', v_ciclo, 'ofertas', v_ofertas, 'avance', v_avance, 'compromiso', v_comp,
-        'puedeComprometerse', json_build_object('valor', v_motivo IS NULL, 'motivo', v_motivo));
+        'puedeComprometerse', json_build_object('valor', v_motivo IS NULL, 'motivo', v_motivo),
+        'contexto', meta.contexto_vigente());
 END
 $function$;

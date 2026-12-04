@@ -11,7 +11,7 @@ import { claves, useEventos, useMiMeta } from "@/lib/consultas";
 import { fechaCorta, mesMayus, miles, nivelBonito, pct, soles } from "@/lib/formato";
 import { useDebounce, useIr } from "@/lib/usar";
 import { cn } from "@/lib/utils";
-import type { MiMeta, Oferta, Simulacion } from "@/lib/tipos";
+import type { MiMeta, Oferta, ParamContexto, Simulacion } from "@/lib/tipos";
 
 const SOMBRA_TARJETA = "shadow-[0_8px_24px_-6px_rgba(15,23,42,0.07),0_0_0_1px_rgba(203,213,225,0.75)]";
 const TARJETA = cn("rounded-[24px] border border-white bg-white/95 p-4 backdrop-blur-md md:rounded-[26px] md:p-5", SOMBRA_TARJETA);
@@ -696,6 +696,22 @@ const ESTADO_EVENTO: Record<string, string> = {
   ACTIVO: "Activo por jefatura",
 };
 
+/** Valores por defecto de la regla CONTEXTO_META, por si la API aún no la entrega. */
+const CONTEXTO_POR_DEFECTO: ParamContexto = {
+  titulo: "Realidad nacional y contexto de agencia",
+  subtitulo: "Las condiciones de tu zona y los criterios con los que se calculó tu meta.",
+  texto_sin_evento: "No hay eventos climáticos ni contingencias activas. Tu meta se mantiene en condiciones estándar.",
+  nota_criterios: "Además pesan tu **historial**, la **demanda de tu zona**, tu **experiencia** y la **estacionalidad** del boletín SBS.",
+  mostrar: { evento: true, condiciones: true, criterios: true, nota: true },
+  condiciones: { evento: true, cierre: true, mora: true },
+  criterios: { max_factores: 10, realidad_nacional: true },
+};
+
+/** Texto con **negrita** (lo único que admite la nota que escribe Gerencia). */
+function ConNegrita({ texto }: { texto: string }) {
+  return <>{texto.split("**").map((parte, i) => (i % 2 ? <strong key={i}>{parte}</strong> : parte))}</>;
+}
+
 function ContextoTab({ datos }: { datos: MiMeta }) {
   const eventos = useEventos();
   const evento = eventos.data?.find((e) => ["PROPUESTO", "VALIDADO_JEFATURA", "ACTIVO", "ALERTA"].includes(e.estado));
@@ -704,121 +720,143 @@ function ContextoTab({ datos }: { datos: MiMeta }) {
   const configurado = evento && ["VALIDADO_JEFATURA", "ACTIVO"].includes(evento.estado);
   const mora = datos.avance?.mora ?? null;
   const moraOk = mora === null || mora <= segura.mora_max;
+  const cfg = datos.contexto ?? CONTEXTO_POR_DEFECTO;
+  const verEvento = cfg.mostrar.evento;
+  const verCondiciones = cfg.mostrar.condiciones && (cfg.condiciones.evento || cfg.condiciones.cierre || cfg.condiciones.mora);
+  const verCriterios = cfg.mostrar.criterios;
+  const izquierda = verEvento || verCondiciones;
 
   return (
     <div className="flex flex-col gap-3.5">
       <section className="flex flex-col gap-0.5">
         <div className="inline-flex items-start gap-1">
-          <h2 className="font-heading text-sm font-extrabold text-[#202333] md:text-lg">Realidad nacional y contexto de agencia</h2>
+          <h2 className="font-heading text-sm font-extrabold text-[#202333] md:text-lg">{cfg.titulo}</h2>
           <Destello className="-mt-0.5 size-4 shrink-0" />
         </div>
-        <p className="text-[11px] text-slate-600 md:text-xs">Las condiciones de tu zona y los criterios con los que se calculó tu meta.</p>
+        {cfg.subtitulo && <p className="text-[11px] text-slate-600 md:text-xs">{cfg.subtitulo}</p>}
       </section>
 
-      <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:items-stretch md:gap-5">
-        <div className="flex flex-col gap-3.5 md:gap-5">
-          <section className={cn(TARJETA, "flex items-center justify-between gap-3")}>
-            <div className="flex min-w-0 flex-col items-start gap-2">
-              <span className="text-[10px] font-bold tracking-wider text-slate-600 uppercase">
-                {evento ? (configurado ? "Configurado por jefatura" : `Detectado en ${datos.ciclo.agencia}`) : `Realidad nacional · ${datos.ciclo.agencia}`}
-              </span>
-              {evento ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#E11D48] to-[#BE123C] px-3 py-1 text-[11px] font-bold text-white shadow-xs">
-                  <Icono nombre="thunderstorm" className="text-[15px]" />
-                  {evento.nombre.replace(/\s*\(simulación\)/i, "")}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-700">
-                  Sin eventos extraordinarios
-                </span>
-              )}
-              <p className="text-[11px] leading-relaxed text-slate-700 text-pretty md:text-xs">
-                {evento && ajuste ? (
-                  <>
-                    {configurado ? "La meta de la agencia pasa" : "Si se activa, la meta de la agencia pasaría"} de <strong>{soles(ajuste.meta_antes)}</strong> a{" "}
-                    <strong>{soles(ajuste.meta_despues)}</strong>, según lo que pasó en {evento.analogo ?? "eventos parecidos"}.
-                  </>
-                ) : evento ? (
-                  "Tu agencia no tiene un ajuste de meta por este evento."
+      <div className={cn("flex flex-col gap-3.5 md:items-stretch md:gap-5", izquierda && verCriterios && "md:grid md:grid-cols-2")}>
+        {izquierda && (
+          <div className="flex flex-col gap-3.5 md:gap-5">
+            {verEvento && (
+              <section className={cn(TARJETA, "flex items-center justify-between gap-3")}>
+                <div className="flex min-w-0 flex-col items-start gap-2">
+                  <span className="text-[10px] font-bold tracking-wider text-slate-600 uppercase">
+                    {evento ? (configurado ? "Configurado por jefatura" : `Detectado en ${datos.ciclo.agencia}`) : `Realidad nacional · ${datos.ciclo.agencia}`}
+                  </span>
+                  {evento ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#E11D48] to-[#BE123C] px-3 py-1 text-[11px] font-bold text-white shadow-xs">
+                      <Icono nombre="thunderstorm" className="text-[15px]" />
+                      {evento.nombre.replace(/\s*\(simulación\)/i, "")}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-700">
+                      Sin eventos extraordinarios
+                    </span>
+                  )}
+                  <p className="text-[11px] leading-relaxed text-slate-700 text-pretty md:text-xs">
+                    {evento && ajuste ? (
+                      <>
+                        {configurado ? "La meta de la agencia pasa" : "Si se activa, la meta de la agencia pasaría"} de <strong>{soles(ajuste.meta_antes)}</strong> a{" "}
+                        <strong>{soles(ajuste.meta_despues)}</strong>, según lo que pasó en {evento.analogo ?? "eventos parecidos"}.
+                      </>
+                    ) : evento ? (
+                      "Tu agencia no tiene un ajuste de meta por este evento."
+                    ) : (
+                      cfg.texto_sin_evento
+                    )}
+                  </p>
+                </div>
+                {evento ? (
+                  <img src="/img/cosecha.png" alt="" className="size-16 shrink-0 rounded-[14px] border border-rose-100 object-contain mix-blend-multiply" />
                 ) : (
-                  "No hay eventos climáticos ni contingencias activas. Tu meta se mantiene en condiciones estándar."
+                  <span className="flex size-14 shrink-0 items-center justify-center rounded-[14px] border border-emerald-200 bg-emerald-50 text-emerald-700" aria-hidden="true">
+                    <Icono nombre="eco" className="text-[26px]" />
+                  </span>
                 )}
-              </p>
+              </section>
+            )}
+
+            {verCondiciones && (
+              <section className={cn(TARJETA, "flex flex-1 flex-col gap-3")}>
+                <h3 className="font-heading text-sm font-extrabold text-[#202333]">Condiciones del periodo</h3>
+                <ul className="flex flex-col gap-2.5">
+                  {cfg.condiciones.evento && (
+                    <Condicion
+                      icono="thunderstorm"
+                      fondo={evento ? "bg-rose-50 text-[#BE123C]" : "bg-slate-100 text-slate-600"}
+                      texto="Evento climático"
+                      estado={evento ? ESTADO_EVENTO[evento.estado] ?? evento.estado : "Sin eventos"}
+                      tono={evento ? (configurado ? "verde" : "rosa") : "gris"}
+                    />
+                  )}
+                  {cfg.condiciones.cierre && (
+                    <Condicion
+                      icono="calendar_today"
+                      fondo="bg-slate-100 text-slate-700"
+                      texto={`Cierre: ${fechaCorta(datos.ciclo.fecha_fin)}`}
+                      estado={datos.ciclo.estado === "PUBLICADO" ? "En curso" : nivelBonito(datos.ciclo.estado)}
+                      tono="rosa"
+                    />
+                  )}
+                  {cfg.condiciones.mora && (
+                    <Condicion
+                      icono="shield"
+                      fondo="bg-emerald-50 text-emerald-700"
+                      texto={`Mora máxima: ${pct(segura.mora_max, 1)}`}
+                      estado={`Hoy ${pct(mora, 1)}`}
+                      tono={moraOk ? "verde" : "rosa"}
+                    />
+                  )}
+                </ul>
+              </section>
+            )}
+          </div>
+        )}
+
+        {verCriterios && (
+          <section className={cn(TARJETA, "flex flex-col justify-between gap-3")}>
+            <div>
+              <h3 className="font-heading text-sm font-extrabold text-[#9F1239]">Criterios considerados para tu meta</h3>
+              <p className="text-[11px] text-slate-600">Lo que más pesó al calcular tu meta Segura</p>
             </div>
-            {evento ? (
-              <img src="/img/cosecha.png" alt="" className="size-16 shrink-0 rounded-[14px] border border-rose-100 object-contain mix-blend-multiply" />
-            ) : (
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-[14px] border border-emerald-200 bg-emerald-50 text-emerald-700" aria-hidden="true">
-                <Icono nombre="eco" className="text-[26px]" />
-              </span>
+            <ul className="flex flex-col divide-y divide-slate-200/70 text-xs">
+              {segura.factores.slice(0, cfg.criterios.max_factores).map((f) => (
+                <li key={f.orden} className="flex items-center justify-between gap-2 py-2.5">
+                  <span className="text-slate-700">
+                    {f.factor}
+                    {f.valor_texto ? (
+                      <>
+                        {" "}
+                        · <strong>{f.valor_texto}</strong>
+                      </>
+                    ) : null}
+                  </span>
+                  <span className={cn("shrink-0 font-bold whitespace-nowrap tabular-nums", f.efecto_soles >= 0 ? "text-emerald-700" : "text-[#BE123C]")}>
+                    {f.efecto_soles >= 0 ? "+" : "−"}
+                    {soles(Math.abs(f.efecto_soles))}
+                  </span>
+                </li>
+              ))}
+              {cfg.criterios.realidad_nacional && (
+                <li className="flex items-center justify-between gap-2 py-2.5">
+                  <span className="text-slate-700">
+                    Realidad nacional · <strong>{datos.ciclo.agencia}</strong>
+                  </span>
+                  <span className={cn("shrink-0 font-bold whitespace-nowrap", evento?.estado === "ACTIVO" && ajuste ? "text-amber-800" : "text-slate-600")}>
+                    {evento?.estado === "ACTIVO" && ajuste ? "Aplicado" : evento && ajuste ? "En evaluación" : "Sin ajuste"}
+                  </span>
+                </li>
+              )}
+            </ul>
+            {cfg.mostrar.nota && cfg.nota_criterios && (
+              <p className="rounded-2xl border border-slate-200/80 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700 text-pretty">
+                <ConNegrita texto={cfg.nota_criterios} />
+              </p>
             )}
           </section>
-
-          <section className={cn(TARJETA, "flex flex-1 flex-col gap-3")}>
-            <h3 className="font-heading text-sm font-extrabold text-[#202333]">Condiciones del periodo</h3>
-            <ul className="flex flex-col gap-2.5">
-              <Condicion
-                icono="thunderstorm"
-                fondo={evento ? "bg-rose-50 text-[#BE123C]" : "bg-slate-100 text-slate-600"}
-                texto="Evento climático"
-                estado={evento ? ESTADO_EVENTO[evento.estado] ?? evento.estado : "Sin eventos"}
-                tono={evento ? (configurado ? "verde" : "rosa") : "gris"}
-              />
-              <Condicion
-                icono="calendar_today"
-                fondo="bg-slate-100 text-slate-700"
-                texto={`Cierre: ${fechaCorta(datos.ciclo.fecha_fin)}`}
-                estado={datos.ciclo.estado === "PUBLICADO" ? "En curso" : nivelBonito(datos.ciclo.estado)}
-                tono="rosa"
-              />
-              <Condicion
-                icono="shield"
-                fondo="bg-emerald-50 text-emerald-700"
-                texto={`Mora máxima: ${pct(segura.mora_max, 1)}`}
-                estado={`Hoy ${pct(mora, 1)}`}
-                tono={moraOk ? "verde" : "rosa"}
-              />
-            </ul>
-          </section>
-        </div>
-
-        <section className={cn(TARJETA, "flex flex-col justify-between gap-3")}>
-          <div>
-            <h3 className="font-heading text-sm font-extrabold text-[#9F1239]">Criterios considerados para tu meta</h3>
-            <p className="text-[11px] text-slate-600">Lo que más pesó al calcular tu meta Segura</p>
-          </div>
-          <ul className="flex flex-col divide-y divide-slate-200/70 text-xs">
-            {segura.factores.map((f) => (
-              <li key={f.orden} className="flex items-center justify-between gap-2 py-2.5">
-                <span className="text-slate-700">
-                  {f.factor}
-                  {f.valor_texto ? (
-                    <>
-                      {" "}
-                      · <strong>{f.valor_texto}</strong>
-                    </>
-                  ) : null}
-                </span>
-                <span className={cn("shrink-0 font-bold whitespace-nowrap tabular-nums", f.efecto_soles >= 0 ? "text-emerald-700" : "text-[#BE123C]")}>
-                  {f.efecto_soles >= 0 ? "+" : "−"}
-                  {soles(Math.abs(f.efecto_soles))}
-                </span>
-              </li>
-            ))}
-            <li className="flex items-center justify-between gap-2 py-2.5">
-              <span className="text-slate-700">
-                Realidad nacional · <strong>{datos.ciclo.agencia}</strong>
-              </span>
-              <span className={cn("shrink-0 font-bold whitespace-nowrap", evento?.estado === "ACTIVO" && ajuste ? "text-amber-800" : "text-slate-600")}>
-                {evento?.estado === "ACTIVO" && ajuste ? "Aplicado" : evento && ajuste ? "En evaluación" : "Sin ajuste"}
-              </span>
-            </li>
-          </ul>
-          <p className="rounded-2xl border border-slate-200/80 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700 text-pretty">
-            Además pesan tu <strong>historial</strong>, la <strong>demanda de tu zona</strong>, tu <strong>experiencia</strong> y la{" "}
-            <strong>estacionalidad</strong> del boletín SBS.
-          </p>
-        </section>
+        )}
       </div>
     </div>
   );

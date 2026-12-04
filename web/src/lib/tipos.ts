@@ -51,6 +51,19 @@ export interface MiMeta {
   } | null;
   compromiso: { compromiso_id: string; estado: string; solicitado_en: string } | null;
   puedeComprometerse: { valor: boolean; motivo: string | null };
+  /** cómo se presenta la pestaña Contexto (regla CONTEXTO_META, la edita Gerencia) */
+  contexto?: ParamContexto;
+}
+
+export interface ParamContexto {
+  titulo: string;
+  subtitulo: string;
+  texto_sin_evento: string;
+  /** admite **negrita** */
+  nota_criterios: string;
+  mostrar: { evento: boolean; condiciones: boolean; criterios: boolean; nota: boolean };
+  condiciones: { evento: boolean; cierre: boolean; mora: boolean };
+  criterios: { max_factores: number; realidad_nacional: boolean };
 }
 
 export interface ReglaDesarrollo {
