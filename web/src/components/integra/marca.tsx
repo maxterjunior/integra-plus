@@ -90,23 +90,6 @@ export function OlaSuperior({ alto = "h-44", doble = false, className }: { alto?
   );
 }
 
-/** Cerro con bandera, al pie de la tarjeta de meta. */
-export function CerroMeta() {
-  return (
-    <svg viewBox="0 0 360 110" fill="none" preserveAspectRatio="xMidYMax slice" aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full lg:h-36">
-      <path d="M0 110C45 86 90 92 135 110H0Z" className="text-brand-rose-soft" fill="currentColor" opacity="0.25" />
-      <path d="M225 110C270 88 315 84 360 110H225Z" className="text-brand-rose-soft" fill="currentColor" opacity="0.25" />
-      <ellipse cx="112" cy="64" rx="18" ry="7" fill="#fff" opacity="0.22" />
-      <ellipse cx="248" cy="66" rx="16" ry="6" fill="#fff" opacity="0.22" />
-      <path d="M98 110L148 56L172 78L192 40L246 110H98Z" className="text-brand-rose-soft" fill="currentColor" opacity="0.6" />
-      <path d="M150 110L192 40L234 110H150Z" className="text-brand-red" fill="currentColor" opacity="0.75" />
-      <path d="M175 68L192 40L209 68L199 61L192 67L185 61L175 68Z" fill="#fff" />
-      <line x1="192" y1="40" x2="192" y2="14" stroke="#fff" strokeWidth="2" />
-      <path d="M192 14L216 21L192 28V14Z" className="text-brand-red" fill="currentColor" />
-    </svg>
-  );
-}
-
 /** Barra de avance blanca sobre la tarjeta guinda (Progress de baby-ui con colores de la marca). */
 export function BarraHero({ valor, etiqueta }: { valor: number; etiqueta: string }) {
   return (
