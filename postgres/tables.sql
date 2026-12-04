@@ -671,6 +671,17 @@ CREATE TABLE meta.ruta_plan_ia (
     PRIMARY KEY (analista_id, fecha)
 );
 
+-- Notas del analista sobre sus clientes ("Mi Cartera" → Notas): acuerdos, recordatorios y contexto del negocio.
+CREATE TABLE meta.nota_cliente (
+    nota_id      BIGSERIAL PRIMARY KEY,
+    analista_id  UUID NOT NULL REFERENCES org.analista,
+    cliente_id   UUID NOT NULL REFERENCES core.cliente,
+    texto        TEXT NOT NULL CHECK (length(texto) BETWEEN 3 AND 1000),
+    tipo         TEXT NOT NULL DEFAULT 'NOTA' CHECK (tipo IN ('NOTA','ACUERDO','RECORDATORIO')),
+    creado_en    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_nota_cliente_analista ON meta.nota_cliente (analista_id, cliente_id, creado_en DESC);
+
 CREATE TABLE meta.liquidacion (
     liquidacion_id SERIAL PRIMARY KEY,
     ciclo_id     INT UNIQUE NOT NULL REFERENCES meta.ciclo,

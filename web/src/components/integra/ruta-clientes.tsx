@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import type { AccionRuta, ClienteRuta, PlanRuta, RutaClientes } from "@/lib/tipos";
 
 /** Cómo se ve cada acción: nombre, nombre corto para el chip del día y tonos del ícono y del motivo. */
-const ACCION: Record<AccionRuta, { texto: string; corto: string; icono: string; chip: string; motivo: string }> = {
+export const ACCION: Record<AccionRuta, { texto: string; corto: string; icono: string; chip: string; motivo: string }> = {
   COBRANZA: {
     texto: "Cobranza",
     corto: "Cobranza",

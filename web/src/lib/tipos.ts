@@ -415,3 +415,52 @@ export interface CursoCompletado {
   puntos_academia: number;
   nuevo_nivel: NivelAcademia | null;
 }
+
+/* ------------------------------------------------------------------ Mi Cartera */
+
+export type EstadoCliente = "AL_DIA" | "ATRASO" | "MORA";
+export type TipoNota = "NOTA" | "ACUERDO" | "RECORDATORIO";
+
+export interface ClienteCartera {
+  cliente_id: string;
+  codigo: string;
+  tipo_persona: "N" | "J";
+  zona: string | null;
+  sector: string;
+  estado: EstadoCliente;
+  saldo: number;
+  dias_atraso: number;
+  creditos: number;
+  vence: string | null;
+  notas: number;
+  ultima_nota: string | null;
+  ultima_nota_en: string | null;
+}
+
+export interface Cartera {
+  hoy: string;
+  periodo_foto: number | null;
+  resumen: {
+    clientes: number;
+    /** tope de clientes de la categoría del analista; null si no tiene categoría */
+    capacidad: number | null;
+    al_dia: number;
+    atraso: number;
+    mora: number;
+    saldo: number;
+    saldo_anterior: number | null;
+    mora_pct: number;
+    mora_max: number | null;
+    con_notas: number;
+  };
+  cobros: { mes: number; cuotas_mes: number; hoy: number; cuotas_hoy: number };
+  sectores: { sector: string; clientes: number; saldo: number }[];
+  clientes: ClienteCartera[];
+}
+
+export interface NotaCliente {
+  nota_id: number;
+  texto: string;
+  tipo: TipoNota;
+  creado_en: string;
+}

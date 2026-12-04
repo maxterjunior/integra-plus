@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
-import type { Buzon, Canje, Cursos, Duda, EventoCoyuntura, InformeResumen, Liquidacion, MiMeta, Mision, Puntos, Recompensa, ResumenPremios, RutaClientes } from "./tipos";
+import type { Buzon, Canje, Cartera, NotaCliente, Cursos, Duda, EventoCoyuntura, InformeResumen, Liquidacion, MiMeta, Mision, Puntos, Recompensa, ResumenPremios, RutaClientes } from "./tipos";
 
 export const claves = {
   miMeta: ["mi-meta"] as const,
@@ -16,6 +16,8 @@ export const claves = {
   dudas: ["dudas"] as const,
   duda: (id: string) => ["dudas", id] as const,
   cursos: ["cursos"] as const,
+  cartera: ["cartera"] as const,
+  notas: (cliente: string) => ["cartera", "notas", cliente] as const,
 };
 
 export const useMiMeta = () => useQuery({ queryKey: claves.miMeta, queryFn: () => api<MiMeta>("/mi-meta") });
@@ -44,3 +46,6 @@ export const useDuda = (id: string | null) =>
     refetchInterval: (q) => (q.state.data?.ia_estado === "PENDIENTE" ? 3000 : false),
   });
 export const useCursos = () => useQuery({ queryKey: claves.cursos, queryFn: () => api<Cursos>("/cursos") });
+export const useCartera = () => useQuery({ queryKey: claves.cartera, queryFn: () => api<Cartera>("/cartera") });
+export const useNotasCliente = (cliente: string | null) =>
+  useQuery({ queryKey: claves.notas(cliente ?? ""), queryFn: () => api<NotaCliente[]>(`/cartera/clientes/${cliente}/notas`), enabled: !!cliente });
