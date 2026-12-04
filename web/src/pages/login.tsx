@@ -13,6 +13,7 @@ import { useSesion } from "@/lib/sesion";
 const DEMO = [
   { email: "rosa.vasquez41@demo.integra.test", nombre: "Rosa Elena Vásquez", rol: "Analista · Virú" },
   { email: "raul.mendoza42@demo.integra.test", nombre: "Raúl Mendoza", rol: "Analista · Virú" },
+  { email: "jhon.vasquez48@demo.integra.test", nombre: "Jhon Vásquez", rol: "Analista · Virú (meta cumplida)" },
   { email: "diego.cruz11@demo.integra.test", nombre: "Diego Cruz", rol: "Analista · Trujillo Centro" },
   { email: "martin.salazar8@demo.integra.test", nombre: "Martín Salazar", rol: "Jefatura · Virú (informes con IA)" },
   { email: "carlos.gutierrez9@demo.integra.test", nombre: "Carlos Gutiérrez", rol: "Jefatura · Virú" },
