@@ -345,28 +345,36 @@ function Hito({ nombre, monto, bono, estado, activo }: { nombre: string; monto: 
   );
 }
 
-/** Ruta sugerida para la meta que falta, con el monto promedio de cada operación según la regla vigente. */
-function recomendacion(r: Simulacion, segura: Oferta, retadora: Oferta) {
-  const total = r.colocacion;
-  if (total >= retadora.monto_vigente) {
-    return `Alcanzas tu Retadora (${soles(retadora.monto_vigente)})${retadora.bono_soles > 0 ? ` con bono de hasta ${soles(retadora.bono_soles)}` : ""}. Cuida la mora por debajo de ${pct(retadora.mora_max, 1)} para cobrarlo.`;
-  }
-  const objetivo = total >= segura.monto_vigente ? retadora : segura;
-  const nombre = objetivo === segura ? "Segura" : "Retadora";
-  const faltante = objetivo.monto_vigente - total;
-  const porRenovacion = r.criterios.renovacion.monto;
-  const porNuevo = r.criterios.nuevo.monto;
-  const prefijo = objetivo === retadora ? `Cumples tu Segura${segura.bono_soles > 0 ? ` (bono de ${soles(segura.bono_soles)})` : ""}. ` : "";
-  if (porRenovacion <= 0 && porNuevo <= 0) return `${prefijo}Te faltan ${soles(faltante)} para tu ${nombre}.`;
-  const renov = porRenovacion > 0 ? Math.ceil(faltante / porRenovacion) : null;
-  const nuevos = porNuevo > 0 ? Math.ceil(faltante / porNuevo) : null;
-  const opciones = [renov && `${renov} ${renov === 1 ? "renovación" : "renovaciones"} más`, nuevos && `${nuevos} ${nuevos === 1 ? "desembolso nuevo" : "desembolsos nuevos"} más`].filter(Boolean).join(" o ");
-  return `${prefijo}Con ${opciones} cubres los ${soles(faltante)} que faltan para tu ${nombre}.`;
+type AnalisisSimulacion = { resumen: string; pasos: string[]; cuidado: string; modelo: string; aviso?: string };
+type EstadoAnalisis = { id: string; estado: "ANALIZANDO" | "LISTO" | "ERROR"; analisis?: AnalisisSimulacion; error?: string };
+
+/** Análisis con IA: el POST lo inicia en segundo plano y se consulta cada 2 s hasta que termina. */
+function useAnalisisSimulacion() {
+  const [trabajo, setTrabajo] = useState<{ id: string; plan: PlanSimulacion } | null>(null);
+  const iniciar = useMutation({
+    mutationFn: (plan: PlanSimulacion) => api<EstadoAnalisis>("/mi-meta/simular/ia", { method: "POST", body: plan }),
+    onSuccess: (r, plan) => setTrabajo({ id: r.id, plan }),
+    onError: (e) => toast.error("No se pudo analizar", { description: e instanceof ErrorApi ? e.message : undefined }),
+  });
+  const estado = useQuery({
+    queryKey: ["simulacion-ia", trabajo?.id],
+    queryFn: () => api<EstadoAnalisis>(`/mi-meta/simular/ia/${trabajo!.id}`),
+    enabled: !!trabajo,
+    refetchInterval: (q) => (q.state.data?.estado === "LISTO" || q.state.data?.estado === "ERROR" ? false : 2000),
+  });
+  const actual = estado.data?.id === trabajo?.id ? estado.data : undefined;
+  return {
+    analizar: (plan: PlanSimulacion) => iniciar.mutate(plan),
+    analizando: iniciar.isPending || (!!trabajo && (!actual || actual.estado === "ANALIZANDO") && !estado.isError),
+    resultado: actual?.estado === "LISTO" ? actual.analisis : undefined,
+    error: actual?.estado === "ERROR" ? actual.error : estado.isError ? (estado.error as Error).message : undefined,
+    planAnalizado: trabajo?.plan,
+  };
 }
 
 function SimuladorTab({ datos }: { datos: MiMeta }) {
   const [plan, setPlan] = useState<PlanSimulacion>({ renovaciones: 4, nuevos: 2, recuperados: 1, colaboraciones: 1, minicursos: 1, cursos: 0 });
-  const [analizado, setAnalizado] = useState(false);
+  const ia = useAnalisisSimulacion();
   const ir = useIr();
   const pedido = useDebounce(plan, 300);
   const sim = useQuery({
@@ -585,12 +593,12 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
           )}
           <button
             type="button"
-            disabled={!r}
-            onClick={() => setAnalizado(true)}
+            disabled={!r || ia.analizando}
+            onClick={() => ia.analizar(plan)}
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#E11D48] to-[#BE123C] py-2.5 text-xs font-bold text-white shadow-sm shadow-rose-600/20 transition-opacity hover:opacity-95 focus-visible:ring-2 focus-visible:ring-[#BE123C] focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-60"
           >
-            <Icono nombre="auto_awesome" className="text-[16px]" />
-            Analizar mi simulación
+            <Icono nombre="auto_awesome" className={cn("text-[16px]", ia.analizando && "animate-spin")} />
+            {ia.analizando ? "Analizando con IA…" : "Analizar simulación con IA"}
           </button>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -613,42 +621,70 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
         </section>
       </div>
 
-      {/* Recomendación */}
+      {/* Recomendación con IA */}
       <section
         className={cn(
           "flex items-start gap-3 rounded-[22px] border bg-white/95 p-3.5 backdrop-blur-md transition-colors md:p-4",
-          analizado ? "border-rose-200" : "border-white",
+          ia.resultado || ia.analizando ? "border-rose-200" : "border-white",
           SOMBRA_TARJETA,
         )}
-        aria-label="Recomendación"
+        aria-label="Recomendación de IA"
         aria-live="polite"
+        aria-busy={ia.analizando}
       >
         <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-rose-100 bg-gradient-to-br from-[#FFF1F2] to-[#FEF3C7] shadow-xs" aria-hidden="true">
-          <Destello className="size-5 text-[#E11D48]" />
+          <Destello className={cn("size-5 text-[#E11D48]", ia.analizando && "animate-pulse")} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[9px] font-bold tracking-wider text-[#9F1239] uppercase">Recomendación</span>
+            <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[9px] font-bold tracking-wider text-[#9F1239] uppercase">
+              {ia.resultado?.modelo === "REGLAS" ? "Recomendación" : "Recomendación IA"}
+            </span>
             {r && (
               <span className={cn("text-[10px] font-bold", sube ? "text-emerald-700" : "text-slate-600")}>
                 {sube ? `Subes a ${nivelBonito(r.nivel)}` : `${nivelBonito(r.nivel)} · ${miles(r.puntos_12m)} pts en 12 meses`}
               </span>
             )}
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-slate-700 text-pretty md:text-xs">
-            {analizado && r ? (
-              <>
-                {recomendacion(r, segura, retadora)} {r.explicacion}
-              </>
-            ) : (
-              <>
-                Ajusta las barras y presiona <strong className="font-semibold text-[#202333]">Analizar mi simulación</strong> para recibir tu ruta del mes.
-              </>
-            )}
-          </p>
+          {ia.analizando ? (
+            <div className="mt-2 flex flex-col gap-1.5" aria-label="La IA está analizando tu simulación">
+              <span className="h-2.5 w-11/12 animate-pulse rounded-full bg-slate-200" />
+              <span className="h-2.5 w-4/5 animate-pulse rounded-full bg-slate-200" />
+              <span className="h-2.5 w-2/3 animate-pulse rounded-full bg-slate-200" />
+              <span className="mt-0.5 text-[10px] text-slate-500">Analizando tu simulación, puede tardar unos segundos…</span>
+            </div>
+          ) : ia.resultado ? (
+            <div className="mt-1 flex flex-col gap-1.5 text-[11px] leading-relaxed text-slate-700 md:text-xs">
+              <p className="text-pretty">{ia.resultado.resumen}</p>
+              <ul className="flex flex-col gap-1">
+                {ia.resultado.pasos.map((p) => (
+                  <li key={p} className="flex items-start gap-1.5 text-pretty">
+                    <Icono nombre="check_circle" relleno className="mt-0.5 shrink-0 text-[14px] text-emerald-600" />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+              {ia.resultado.cuidado && (
+                <p className="flex items-start gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-amber-900 text-pretty">
+                  <Icono nombre="shield" className="mt-0.5 shrink-0 text-[14px]" />
+                  {ia.resultado.cuidado}
+                </p>
+              )}
+              {ia.resultado.aviso && <p className="text-[10px] text-slate-500 text-pretty">{ia.resultado.aviso}</p>}
+              {ia.planAnalizado && JSON.stringify(ia.planAnalizado) !== JSON.stringify(plan) && (
+                <p className="text-[10px] font-semibold text-[#9F1239]">Cambiaste la simulación: vuelve a analizarla para actualizar la recomendación.</p>
+              )}
+            </div>
+          ) : ia.error ? (
+            <p className="mt-1 text-[11px] text-[#9F1239] text-pretty md:text-xs">{ia.error} Intenta de nuevo.</p>
+          ) : (
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-700 text-pretty md:text-xs">
+              Ajusta las barras y presiona <strong className="font-semibold text-[#202333]">Analizar simulación con IA</strong> para recibir tu ruta del mes.
+            </p>
+          )}
           <p className="mt-1.5 flex items-center gap-1 text-[10px] text-slate-500">
             <Icono nombre="verified_user" className="text-[13px]" />
-            Mismas reglas de la liquidación, sujeto a la calidad de tu cartera.
+            Cifras calculadas con las reglas de la liquidación, sujetas a la calidad de tu cartera.
           </p>
         </div>
       </section>
