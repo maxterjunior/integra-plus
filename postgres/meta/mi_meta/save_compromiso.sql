@@ -1,4 +1,5 @@
--- El analista pide comprometerse con su meta Ambiciosa del mes (RN-06: hasta el día 10).
+-- El analista pide comprometerse con su meta Retadora (oferta AMBICIOSA) del mes. RN-06: hasta el día 10 o, después,
+-- cuando ya cumplió su Segura (el reto se "desbloquea" al llegar al 100% de la meta obligatoria).
 -- req: usuario_id, hoy, ahora, ip
 CREATE OR REPLACE FUNCTION meta.save_compromiso(req json)
 RETURNS json
@@ -11,14 +12,21 @@ DECLARE
     v_ciclo   json := meta.ciclo_de_analista(v_usuario, v_periodo);
     v_regla   json := inc.regla_vigente('MI_META', v_periodo);
     v_oferta  uuid;
+    v_segura  numeric;
+    v_colocado numeric;
     k         record;
 BEGIN
     IF v_ciclo->>'estado' <> 'PUBLICADO' THEN
         PERFORM aud.fallar('CICLO_NO_ABIERTO', 409, 'El ciclo del mes no está publicado.');
     END IF;
     IF extract(day FROM v_hoy) > (v_regla->'p'->>'compromiso_dia_max')::integer THEN
-        PERFORM aud.fallar('RN-06', 422, format('El compromiso con la Retadora se pide hasta el día %s del mes.',
-                                                v_regla->'p'->>'compromiso_dia_max'));
+        SELECT monto_vigente INTO v_segura FROM meta.oferta
+        WHERE ciclo_id = (v_ciclo->>'ciclo_id')::integer AND analista_id = v_usuario AND nivel_meta = 'RETADORA';
+        v_colocado := (meta.avance_de((v_ciclo->>'ciclo_id')::integer, v_usuario, v_hoy)->>'colocado')::numeric;
+        IF v_segura IS NULL OR COALESCE(v_colocado, 0) < v_segura THEN
+            PERFORM aud.fallar('RN-06', 422, format('El compromiso con la Retadora se pide hasta el día %s del mes o al cumplir tu Segura.',
+                                                    v_regla->'p'->>'compromiso_dia_max'));
+        END IF;
     END IF;
     SELECT oferta_id INTO v_oferta FROM meta.oferta
     WHERE ciclo_id = (v_ciclo->>'ciclo_id')::integer AND analista_id = v_usuario AND nivel_meta = 'AMBICIOSA';

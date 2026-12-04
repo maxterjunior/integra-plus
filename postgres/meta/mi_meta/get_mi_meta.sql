@@ -40,8 +40,12 @@ BEGIN
         WHEN v_ciclo->>'estado' <> 'PUBLICADO' THEN 'El ciclo no está abierto.'
         WHEN v_periodo <> kpi.periodo_de(v_hoy) THEN 'Solo puedes comprometerte en el ciclo del mes en curso.'
         WHEN v_comp IS NOT NULL THEN format('Ya tienes un compromiso (%s).', v_comp->>'estado')
+        -- RN-06: pasado el día límite, la Retadora se desbloquea al cumplir la Segura
         WHEN extract(day FROM v_hoy) > (v_regla->'p'->>'compromiso_dia_max')::integer
-            THEN format('El plazo para comprometerse vence el día %s del mes (RN-06).', v_regla->'p'->>'compromiso_dia_max')
+             AND COALESCE((v_avance->>'colocado')::float8, 0) < COALESCE((v_ret->>'monto_vigente')::float8, 'infinity')
+            THEN format('Se desbloquea al cumplir tu Segura de S/ %s (el plazo para elegirla antes venció el día %s).',
+                        replace(to_char((v_ret->>'monto_vigente')::numeric, 'FM999,999,990'), ',', '.'),
+                        v_regla->'p'->>'compromiso_dia_max')
     END;
 
     IF v_avance IS NOT NULL AND v_ret IS NOT NULL THEN

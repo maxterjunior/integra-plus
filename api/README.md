@@ -46,7 +46,7 @@ El analista no ve su propio riesgo de fuga.
 ## Fecha de la demo
 
 Los datos están cortados al 19-dic-2026, así que la API trabaja con `FECHA_DEMO` como "hoy": los plazos
-(RN-06 compromiso hasta el día 10, 48 h para confirmar), el saldo de puntos y las fechas que escribe usan ese reloj.
+(RN-06 compromiso hasta el día 10 o al cumplir la Segura, 48 h para confirmar), el saldo de puntos y las fechas que escribe usan ese reloj.
 
 ## Rutas
 
@@ -81,7 +81,7 @@ Perfilado y Retención los leen Jefatura (solo su agencia), Gerencia, RRHH, Comi
 |---|---|
 | RN-01 meta ≥ línea base; probabilidad dentro de la banda del nivel (avisa si sale) | `meta.save_revision_oferta` + CHECK en la base |
 | RN-02 a RN-05, RN-07, RN-11 liquidación | `meta.liquidar` (misma función para el simulador) |
-| RN-06 compromiso hasta el día 10; 48 h para confirmar | `meta.save_compromiso`, `meta.decidir_compromiso` |
+| RN-06 compromiso hasta el día 10 o, después, al cumplir la Segura; 48 h para confirmar | `meta.save_compromiso`, `meta.decidir_compromiso` |
 | RN-09 ajuste de jefatura ≤ ±10% y con motivo | `meta.save_revision_oferta` |
 | RN-10 bonos ≤ presupuesto; se reserva al aprobar | `meta.enviar_ciclo`, `meta.decidir_ciclo` + CHECK en la base |
 | Informes: cada cifra `[Tn]` debe coincidir con la tabla y sin lenguaje punitivo | `inf.verificar_informe` |

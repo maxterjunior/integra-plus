@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Encabezado, Icono, Pantalla } from "@/components/integra/marca";
 import { Cargando, ErrorCarga } from "@/components/integra/estados";
 import { api, ErrorApi } from "@/lib/api";
 import { claves, useMiMeta, useMisiones, usePuntos } from "@/lib/consultas";
-import { iniciales, mesDe, mesMayus, miles, pct, primerNombre, soles } from "@/lib/formato";
+import { iniciales, mesDe, mesMayus, miles, nivelBonito, pct, primerNombre, soles } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
 import { useIr } from "@/lib/usar";
 import { cn } from "@/lib/utils";
@@ -229,11 +229,25 @@ function SiguientePaso({ activa }: { activa: Mision | undefined }) {
   );
 }
 
-/** Reto opcional: comprometerse con la Retadora (solo mientras el plazo y el ciclo lo permitan). */
+/**
+ * Reto opcional: comprometerse con la Retadora. Hasta el día 10 está disponible para todos; después se desbloquea al
+ * cumplir la Segura (RN-06). La primera vez que se ve desbloqueado, el popup se abre solo (una vez por ciclo).
+ */
 function RetoRetadora({ datos, segura, retadora }: { datos: MiMeta; segura: Oferta; retadora: Oferta }) {
   const qc = useQueryClient();
   const [abierto, setAbierto] = useState(false);
   const cumplida = (datos.avance?.colocado ?? 0) >= segura.monto_vigente;
+  const claveAviso = `integra.reto-desbloqueado.${retadora.oferta_id}`;
+  useEffect(() => {
+    if (!cumplida) return;
+    try {
+      if (localStorage.getItem(claveAviso)) return;
+      localStorage.setItem(claveAviso, "1");
+    } catch {
+      return; // almacenamiento bloqueado: sin popup automático
+    }
+    setAbierto(true);
+  }, [cumplida, claveAviso]);
   const extra = Math.max(0, retadora.bono_soles - segura.bono_soles);
   const comprometer = useMutation({
     mutationFn: () => api<{ mensaje: string }>("/mi-meta/compromiso", { method: "POST" }),
@@ -294,7 +308,9 @@ function RetoRetadora({ datos, segura, retadora }: { datos: MiMeta; segura: Ofer
               {cumplida && <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">¡Meta Segura 100% cumplida!</span>}
               <span className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">Reto opcional</span>
             </div>
-            <DialogTitle className="font-heading text-xl font-extrabold tracking-tight text-on-surface">¿Deseas aceptar la Meta Retadora?</DialogTitle>
+            <DialogTitle className="font-heading text-xl font-extrabold tracking-tight text-on-surface">
+              {cumplida ? "¡Desbloqueaste un nuevo reto!" : "¿Deseas aceptar la Meta Retadora?"}
+            </DialogTitle>
             <DialogDescription className="mt-2 max-w-[380px] text-xs leading-relaxed text-slate-600">
               {cumplida ? (
                 <>
@@ -433,7 +449,7 @@ export function Inicio() {
               {felicitar ? (
                 <>
                   <Indicador icono="verified" tono="from-emerald-500 to-emerald-700 shadow-emerald-500/25" etiqueta="Meta del mes" valor="100%" nota={<span className="text-emerald-700">alcanzada</span>} />
-                  <Indicador icono="payments" tono="from-rose-500 to-rose-700 shadow-rose-500/25" etiqueta="Bono" valor={soles(segura.bono_soles)} nota={<span className="text-emerald-700">· asegurado</span>} />
+                  <Indicador icono="payments" tono="from-rose-500 to-rose-700 shadow-rose-500/25" etiqueta="Bono asegurado" valor={soles(segura.bono_soles)} nota={<span className="text-emerald-700">· Fijo</span>} />
                 </>
               ) : (
                 <>
@@ -441,12 +457,16 @@ export function Inicio() {
                   <Indicador icono="flag" tono="from-sky-500 to-blue-700 shadow-blue-500/25" etiqueta="Hito" valor={activa ? `${pasoMision(activa).paso} de 3` : "—"} />
                 </>
               )}
-              <Indicador
-                icono="stars"
-                tono="from-amber-500 to-amber-700 shadow-amber-500/25"
-                etiqueta="Puntos"
-                valor={reciente ? `+${miles(reciente.puntos)} pts` : puntos.data ? `${miles(puntos.data.disponible)} pts` : "—"}
-              />
+              {felicitar && puntos.data ? (
+                <Indicador icono="stars" tono="from-amber-500 to-amber-700 shadow-amber-500/25" etiqueta="Nivel alcanzado" valor={nivelBonito(puntos.data.nivel)} />
+              ) : (
+                <Indicador
+                  icono="stars"
+                  tono="from-amber-500 to-amber-700 shadow-amber-500/25"
+                  etiqueta="Puntos"
+                  valor={reciente ? `+${miles(reciente.puntos)} pts` : puntos.data ? `${miles(puntos.data.disponible)} pts` : "—"}
+                />
+              )}
             </section>
 
             <div className="flex flex-col gap-2.5 md:grid md:grid-cols-2 md:items-start md:gap-6">
@@ -464,9 +484,11 @@ export function Inicio() {
                     <RetoRetadora datos={datos} segura={segura} retadora={retadora} />
                   </Seccion>
                 )}
-                <Seccion n={n++} titulo="Tu siguiente paso" extra={<span className="text-[11px] font-semibold text-slate-600 md:text-xs">Esta semana</span>}>
-                  <SiguientePaso activa={activa} />
-                </Seccion>
+                {!(felicitar && reto) && (
+                  <Seccion n={n++} titulo="Tu siguiente paso" extra={<span className="text-[11px] font-semibold text-slate-600 md:text-xs">Esta semana</span>}>
+                    <SiguientePaso activa={activa} />
+                  </Seccion>
+                )}
                 {reciente && (
                   <Seccion n={n++} titulo="Reconocimiento reciente">
                     <Reconocimiento origen={reciente.origen} puntos={reciente.puntos} />

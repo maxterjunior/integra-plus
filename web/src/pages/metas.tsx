@@ -1,81 +1,70 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { toast } from "@/components/ui/toast";
 import { RollingDigits } from "@/components/text/rolling-digits";
-import { BarraHero, BotonVolver, Destello, Encabezado, Icono, Pantalla, Tarjeta } from "@/components/integra/marca";
+import { Destello, Encabezado, Icono, Pantalla } from "@/components/integra/marca";
 import { Cargando, ErrorCarga } from "@/components/integra/estados";
 import { api, ErrorApi } from "@/lib/api";
 import { claves, useEventos, useMiMeta } from "@/lib/consultas";
-import { esMetaVisible, fechaCorta, mesDe, mesMayus, miles, NOMBRE_META, nivelBonito, pct, soles, type NivelVisible } from "@/lib/formato";
+import { fechaCorta, mesMayus, miles, nivelBonito, pct, soles } from "@/lib/formato";
 import { useDebounce, useIr } from "@/lib/usar";
 import { cn } from "@/lib/utils";
 import type { MiMeta, Oferta, Simulacion } from "@/lib/tipos";
 
-const TONO: Record<NivelVisible, { nombre: string; prob: string; descripcion: string }> = {
-  RETADORA: { nombre: "text-brand-red", prob: "text-primary", descripcion: "Tu meta del mes: al cumplirla cobras el bono si cuidas la mora." },
-  AMBICIOSA: { nombre: "text-primary", prob: "text-brand-red", descripcion: "Mayor exigencia comercial y bono superior. Te comprometes por decisión propia." },
-};
+const SOMBRA_TARJETA = "shadow-[0_8px_24px_-6px_rgba(15,23,42,0.07),0_0_0_1px_rgba(203,213,225,0.75)]";
+const TARJETA = cn("rounded-[24px] border border-white bg-white/95 p-4 backdrop-blur-md md:rounded-[26px] md:p-5", SOMBRA_TARJETA);
 
-/** Las dos metas del analista, de la Segura a la Retadora. */
-const metasDe = (ofertas: Oferta[]) =>
-  ofertas.filter((o): o is Oferta & { nivel_meta: NivelVisible } => esMetaVisible(o.nivel_meta)).sort((a, b) => a.monto_vigente - b.monto_vigente);
+/** Segura (oferta RETADORA, obligatoria) y Retadora (oferta AMBICIOSA, con compromiso). */
+const metasDe = (ofertas: Oferta[]) => ({
+  segura: ofertas.find((o) => o.nivel_meta === "RETADORA")!,
+  retadora: ofertas.find((o) => o.nivel_meta === "AMBICIOSA")!,
+});
 
 /* ------------------------------------------------------------------ Mi Meta */
 
-function TarjetaOferta({ o, elegida, comprometida, onElegir }: { o: Oferta & { nivel_meta: NivelVisible }; elegida: boolean; comprometida: boolean; onElegir: () => void }) {
+function Requisito({ ok, pendiente = false, children }: { ok: boolean; pendiente?: boolean; children: ReactNode }) {
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={elegida}
-      onClick={onElegir}
-      className={cn(
-        "flex w-full items-center justify-between gap-3 rounded-[24px] p-3 text-left transition-colors",
-        elegida ? "border-2 border-primary bg-primary-container/60 shadow-card-strong" : "border border-outline-variant bg-surface-lowest shadow-card",
-      )}
-    >
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={cn("text-title", TONO[o.nivel_meta].nombre)}>{NOMBRE_META[o.nivel_meta]}</span>
-          {comprometida && (
-            <Badge variant="default" fill="solid" size="sm" className="rounded-full">
-              Comprometida
-            </Badge>
-          )}
-          {elegida && !comprometida && (
-            <Badge variant="default" fill="solid" size="sm" className="rounded-full">
-              Seleccionada
-            </Badge>
-          )}
-        </div>
-        <span className="text-headline text-primary tabular-nums">{soles(o.monto_vigente)}</span>
-        <span className="text-body-sm text-on-surface-variant">
-          {o.bono_soles > 0 ? `Bono potencial hasta ${soles(o.bono_soles)}` : `${o.puntos} puntos, sin bono`}
-        </span>
-      </div>
-      <div className="flex shrink-0 flex-col items-end">
-        <span className={cn("text-headline tabular-nums", TONO[o.nivel_meta].prob)}>{pct(o.probabilidad)}</span>
-        <span className="text-label-sm text-on-surface-variant">Prob. estimada</span>
-      </div>
-    </button>
+    <li className="flex items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-slate-50/90 px-3 py-2">
+      <span
+        className={cn(
+          "flex size-4 shrink-0 items-center justify-center rounded-full text-white",
+          ok ? "bg-emerald-600" : pendiente ? "bg-amber-500" : "bg-[#E11D48]",
+        )}
+        aria-hidden="true"
+      >
+        <Icono nombre={ok ? "check" : pendiente ? "priority_high" : "close"} className="text-[12px]" />
+      </span>
+      <span className="text-xs font-medium text-slate-800">{children}</span>
+    </li>
+  );
+}
+
+function Dato({ titulo, valor, tono, borde }: { titulo: string; valor: string; tono: string; borde?: string }) {
+  return (
+    <div className={cn(borde && ["border-l pl-3", borde])}>
+      <p className="text-[10px] font-bold tracking-wider text-slate-600 uppercase">{titulo}</p>
+      <p className={cn("mt-0.5 font-heading text-xs font-extrabold tabular-nums md:text-sm", tono)}>{valor}</p>
+    </div>
   );
 }
 
 function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }) {
   const qc = useQueryClient();
-  const comprometida = datos.compromiso && ["PENDIENTE", "CONFIRMADO"].includes(datos.compromiso.estado);
-  const [nivel, setNivel] = useState<NivelVisible>(comprometida ? "AMBICIOSA" : "RETADORA");
-  const metas = metasDe(datos.ofertas);
-  const [vista, setVista] = useState<"elegir" | "seguir">(datos.compromiso?.estado === "CONFIRMADO" ? "seguir" : "elegir");
-  const [porQue, setPorQue] = useState(false);
-  const o = metas.find((x) => x.nivel_meta === nivel)!;
+  const { segura, retadora } = metasDe(datos.ofertas);
   const colocado = datos.avance?.colocado ?? 0;
-  const mes = mesDe(datos.ciclo.periodo_id);
+  const mora = datos.avance?.mora ?? null;
+  const alertas = datos.avance?.alertas_pendientes ?? 0;
+  const estado = datos.compromiso?.estado;
+  const comprometida = estado === "PENDIENTE" || estado === "CONFIRMADO";
+  const cumpleSegura = colocado >= segura.monto_vigente;
+  // Cubierta la Segura y con compromiso, el reto del mes pasa a ser la Retadora.
+  const enReto = cumpleSegura && comprometida;
+  const meta = enReto ? retadora : segura;
+  const avance = colocado / meta.monto_vigente;
+  const cumplida = colocado >= meta.monto_vigente;
+  const moraOk = mora === null || mora <= meta.mora_max;
 
   const comprometer = useMutation({
     mutationFn: () => api<{ mensaje: string }>("/mi-meta/compromiso", { method: "POST" }),
@@ -86,184 +75,193 @@ function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }
     onError: (e) => toast.error("No se pudo registrar", { description: e instanceof ErrorApi ? e.message : undefined }),
   });
 
-  if (vista === "seguir") {
-    const avance = colocado / o.monto_vigente;
-    const mora = datos.avance?.mora ?? null;
-    const moraOk = mora === null || mora <= o.mora_max;
-    return (
-      <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-x-5 md:gap-y-4 lg:gap-x-6">
-        <section className="flex items-baseline justify-between gap-2 md:col-span-2">
-          <h1 className="text-headline text-primary">{nivel === "AMBICIOSA" ? "Tu compromiso activo" : "Tu meta en curso"}</h1>
-          <button type="button" onClick={() => setVista("elegir")} className="text-label text-brand-red hover:underline">
-            Ver opciones
-          </button>
-        </section>
-        <section className="flex flex-col gap-3 rounded-[24px] bg-gradient-to-br from-brand-red to-primary p-4 text-white shadow-hero">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-label-sm tracking-wide uppercase opacity-95">
-              META {NOMBRE_META[nivel].toUpperCase()} · {mesMayus(datos.ciclo.periodo_id)}
+  const insignia = estado === "CONFIRMADO"
+    ? { texto: "Comprometida", clase: "border-emerald-300 bg-emerald-50 text-emerald-800" }
+    : estado === "PENDIENTE"
+      ? { texto: "Compromiso pendiente", clase: "border-amber-300 bg-amber-50 text-amber-800" }
+      : datos.puedeComprometerse.valor
+        ? cumpleSegura
+          ? { texto: "Desbloqueada", clase: "border-amber-300 bg-[#FDE047] text-[#202333]" }
+          : { texto: "Disponible", clase: "border-rose-200 bg-rose-50 text-[#9F1239]" }
+        : { texto: cumpleSegura ? "Cerrada" : "Bloqueada", clase: "border-rose-200 bg-rose-50 text-[#9F1239]" };
+  const desbloqueada = cumpleSegura && !comprometida && datos.puedeComprometerse.valor;
+
+  return (
+    <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:items-start md:gap-5">
+      <section className="flex flex-col gap-2.5">
+        <h2 className="px-0.5 font-heading text-sm font-extrabold text-[#202333] md:text-base">
+          {enReto ? "Tu reto Retadora en curso" : comprometida ? "Tu compromiso activo" : "Tu meta del mes"}
+        </h2>
+        <div className="relative flex flex-col gap-4 overflow-hidden rounded-[26px] bg-[radial-gradient(circle_at_top_right,#E11D48_0%,#BE123C_55%,#881337_100%)] p-5 text-white shadow-lg ring-1 shadow-rose-900/20 ring-white/25 ring-inset md:p-6">
+          <div className="pointer-events-none absolute -top-10 -right-10 size-36 rounded-full bg-white/15 blur-2xl" aria-hidden="true" />
+          <div className="relative flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold tracking-wider uppercase md:text-xs">
+              Meta {enReto ? "Retadora" : "Segura"} · {mesMayus(datos.ciclo.periodo_id)}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-lowest px-2.5 py-1 text-label-sm text-on-success-container shadow-sm">
-              <span className="size-2 rounded-full bg-success" />
-              En curso
-            </span>
+            {cumplida ? (
+              <span className="rounded-full bg-[#FDE047] px-2.5 py-0.5 text-[10px] font-extrabold text-[#202333] shadow-xs">Cumplida</span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 shadow-xs">
+                <span className="size-1.5 rounded-full bg-emerald-600" />
+                En curso
+              </span>
+            )}
           </div>
-          <div className="flex flex-wrap items-baseline gap-2">
-            <RollingDigits value={colocado} format={soles} variant="count" className="text-display tabular-nums" />
-            <span className="text-body tabular-nums opacity-90">de {soles(o.monto_vigente)}</span>
+          <div className="relative flex flex-col gap-1">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <RollingDigits value={colocado} format={soles} variant="count" className="font-heading text-3xl leading-none font-extrabold tracking-tight tabular-nums md:text-4xl" />
+              <span className="text-xs font-semibold text-white/95 tabular-nums">de {soles(meta.monto_vigente)}</span>
+            </div>
+            <p className="text-[11px] text-white/90 text-pretty md:text-xs">
+              {enReto ? "Ya cumpliste tu Segura. Vas por el bono mayor de la Retadora." : "Tu meta obligatoria del mes: al cumplirla cobras el bono si cuidas la mora."}
+            </p>
           </div>
-          <BarraHero valor={avance} etiqueta={`Avance de la meta ${NOMBRE_META[nivel]}`} />
+          <div className="relative">
+            <div
+              className="relative h-3 w-full rounded-full bg-white/25"
+              role="progressbar"
+              aria-valuenow={Math.round(Math.min(1, avance) * 100)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={`Avance de la meta ${enReto ? "Retadora" : "Segura"}`}
+            >
+              <div
+                className={cn("relative h-full rounded-full transition-[width] duration-500", enReto ? "bg-[#FDE047] shadow-[0_0_12px_rgba(253,224,71,0.55)]" : "bg-white shadow-[0_0_12px_rgba(255,255,255,0.65)]")}
+                style={{ width: `${Math.min(100, avance * 100)}%` }}
+              >
+                <span
+                  className={cn(
+                    "absolute top-1/2 right-0 size-3.5 translate-x-1/2 -translate-y-1/2 rounded-full shadow-xs",
+                    enReto ? "bg-white ring-2 ring-[#BE123C]" : "bg-[#FBBF24] ring-2 ring-white",
+                  )}
+                />
+              </div>
+            </div>
+            <div className="mt-2 flex items-center justify-between text-[11px] font-semibold tabular-nums md:text-xs">
+              <span>{pct(avance)} alcanzado</span>
+              <span>{cumplida ? "¡Meta cumplida!" : `Faltan ${soles(meta.monto_vigente - colocado)}`}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className={cn(TARJETA, "flex flex-col gap-3")}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-label tabular-nums">{pct(avance)} alcanzado</span>
-            <span className="text-body-sm tabular-nums">Faltan {soles(Math.max(0, o.monto_vigente - colocado))}</span>
-          </div>
-        </section>
-        <Tarjeta>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-title text-primary">Condiciones de calidad</span>
-            <span className="rounded-full bg-gold-container px-2.5 py-1 text-label-sm text-on-gold-container tabular-nums">
-              Bono hasta {soles(o.bono_soles)}
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-[#10B981] to-[#047857] text-white shadow-xs" aria-hidden="true">
+                <Icono nombre="verified_user" className="text-[18px]" />
+              </span>
+              <div className="min-w-0">
+                <h3 className="font-heading text-sm font-extrabold text-[#202333]">Condiciones de calidad</h3>
+                <p className="text-[11px] text-slate-600">Requisitos para cobrar el bono</p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-800 tabular-nums">
+              Hasta {soles(meta.bono_soles)}
             </span>
           </div>
           <ul className="flex flex-col gap-2">
-            <li className="flex items-center gap-2 text-body-sm">
-              <Icono nombre={moraOk ? "check_circle" : "error"} relleno className={cn("text-[18px]", moraOk ? "text-success" : "text-brand-red")} />
-              Mora {pct(mora, 1)} {moraOk ? "dentro" : "fuera"} del máximo de {pct(o.mora_max, 1)}
-            </li>
-            <li className="flex items-center gap-2 text-body-sm">
-              <Icono
-                nombre={datos.avance?.alertas_pendientes ? "pending" : "check_circle"}
-                relleno
-                className={cn("text-[18px]", datos.avance?.alertas_pendientes ? "text-gold" : "text-success")}
+            <Requisito ok={moraOk}>
+              Mora <strong>{pct(mora, 1)}</strong> {moraOk ? "dentro" : "fuera"} del máximo de {pct(meta.mora_max, 1)}
+            </Requisito>
+            <Requisito ok={alertas === 0} pendiente>
+              {alertas ? `${alertas} alerta(s) de calidad por revisar` : "Sin alertas de calidad pendientes"}
+            </Requisito>
+          </ul>
+        </div>
+      </section>
+
+      {enReto ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="px-0.5 font-heading text-sm font-extrabold text-[#202333] md:text-base">Meta Segura completada</h2>
+          <div className={cn(TARJETA, "flex flex-col gap-3 border-emerald-200")}>
+            <div className="flex items-start gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-[13px] border border-emerald-200 bg-emerald-50 text-emerald-700" aria-hidden="true">
+                <Icono nombre="task_alt" className="text-[20px]" />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-heading text-sm font-extrabold text-[#202333] tabular-nums">Meta Segura · {soles(segura.monto_vigente)}</h3>
+                  <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">Cumplida</span>
+                </div>
+                <p className="text-[11px] leading-relaxed text-slate-600 text-pretty">
+                  Alcanzaste <strong>{soles(colocado)}</strong>. La Retadora suma <strong>+ {soles(Math.max(0, retadora.bono_soles - segura.bono_soles))}</strong> de bono.
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3">
+              <Dato titulo="Bono Segura" valor={soles(segura.bono_soles)} tono="text-emerald-700" />
+              <Dato titulo="Extra Retadora" valor={`+ ${soles(Math.max(0, retadora.bono_soles - segura.bono_soles))}`} tono="text-[#9F1239]" borde="border-emerald-200" />
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="flex flex-col gap-2">
+          <h2 className="px-0.5 font-heading text-sm font-extrabold text-[#202333] md:text-base">{desbloqueada ? "Nuevo reto desbloqueado" : "Siguiente nivel opcional"}</h2>
+          <div className={cn(TARJETA, "flex flex-col gap-3", desbloqueada ? "border-amber-200/90 bg-gradient-to-br from-white via-[#FFFBEB] to-[#FEF3C7]/65" : "bg-white/85")}>
+            <div className="flex items-start gap-3">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] border border-slate-200 bg-slate-100 text-slate-600" aria-hidden="true">
+                <Icono nombre={comprometida ? "flag" : datos.puedeComprometerse.valor ? "rocket_launch" : "lock"} className="text-[20px]" />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <h3 className="font-heading text-sm font-extrabold text-[#202333] tabular-nums">Meta Retadora · {soles(retadora.monto_vigente)}</h3>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">Opcional</span>
+                  <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-bold", insignia.clase)}>{insignia.texto}</span>
+                  <span className="text-[10px] font-semibold text-slate-500 tabular-nums">{pct(retadora.probabilidad)} prob.</span>
+                </div>
+                <p className="pt-0.5 text-[11px] leading-relaxed text-slate-600 text-pretty">
+                  {comprometida ? (
+                    <>
+                      Te comprometiste el {fechaCorta(datos.compromiso!.solicitado_en)}.{" "}
+                      {cumpleSegura ? "Ya cubriste tu Segura: ve por la Retadora." : <>Primero cubre tu <strong>Segura ({soles(segura.monto_vigente)})</strong> y luego ve por la Retadora.</>}
+                    </>
+                  ) : desbloqueada ? (
+                    <>
+                      Cumpliste tu Segura y tu bono de <strong>{soles(segura.bono_soles)}</strong>. Si aceptas este reto opcional puedes sumar hasta{" "}
+                      <strong>+ {soles(Math.max(0, retadora.bono_soles - segura.bono_soles))}</strong>; mora máxima {pct(retadora.mora_max, 1)}.
+                    </>
+                  ) : datos.puedeComprometerse.valor ? (
+                    <>
+                      Mayor exigencia y bono superior. Puedes comprometerte <strong>hasta el día 10</strong> o, después, cuando cumplas tu Segura; mora máxima {pct(retadora.mora_max, 1)}.
+                    </>
+                  ) : (
+                    datos.puedeComprometerse.motivo ?? "El plazo para comprometerte con la Retadora ya cerró."
+                  )}
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200/80 bg-slate-50 p-3">
+              <Dato
+                titulo="Para tu Segura"
+                valor={cumpleSegura ? "Cumplida" : `Faltan ${soles(segura.monto_vigente - colocado)}`}
+                tono={cumpleSegura ? "text-emerald-700" : "text-[#9F1239]"}
               />
-              {datos.avance?.alertas_pendientes ? `${datos.avance.alertas_pendientes} alerta(s) de calidad por revisar` : "Sin alertas de calidad pendientes"}
-            </li>
-          </ul>
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" roundness="full" size="lg" onClick={() => irA("simulador")}>
-              <Icono nombre="tune" className="text-[16px]" />
-              Simular
-            </Button>
-            <Button roundness="full" size="lg" onClick={() => irA("contexto")}>
-              Contexto
-              <Icono nombre="arrow_forward" className="text-[18px]" />
-            </Button>
+              <Dato titulo="Bono Retadora" valor={`Hasta ${soles(retadora.bono_soles)}`} tono="text-emerald-700" borde="border-slate-200" />
+            </div>
+            <div className={cn("grid gap-2", !comprometida && datos.puedeComprometerse.valor ? "grid-cols-2" : "grid-cols-1")}>
+              <button
+                type="button"
+                onClick={() => irA("simulador")}
+                className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 transition-colors hover:border-rose-200 hover:text-[#9F1239]"
+              >
+                <Icono nombre="tune" className="text-[16px]" />
+                Simular
+              </button>
+              {!comprometida && datos.puedeComprometerse.valor && (
+                <button
+                  type="button"
+                  disabled={comprometer.isPending}
+                  onClick={() => comprometer.mutate()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-[#E11D48] to-[#BE123C] py-2.5 text-xs font-bold text-white shadow-sm shadow-rose-600/20 transition-opacity hover:opacity-95 disabled:opacity-60"
+                >
+                  {comprometer.isPending ? "Enviando…" : desbloqueada ? "Aceptar el reto" : "Comprometerme"}
+                  <Icono nombre="check" className="text-[16px]" />
+                </button>
+              )}
+            </div>
           </div>
-        </Tarjeta>
-      </div>
-    );
-  }
-
-  const esRetadora = nivel === "AMBICIOSA";
-  const estadoCompromiso = datos.compromiso?.estado;
-
-  return (
-    <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-x-5 md:gap-y-4 lg:gap-x-6">
-      <section className="flex flex-col gap-0.5 md:col-span-2">
-        <h1 className="text-headline text-primary">Tus metas de {mes}</h1>
-        <p className="text-body-sm text-on-surface-variant text-pretty">
-          La Segura es tu meta del mes. La Retadora la eliges tú, hasta el día 10.
-        </p>
-      </section>
-      <section role="radiogroup" aria-label="Alternativas de meta" className="flex flex-col gap-2 md:row-span-2">
-        {metas.map((x) => (
-          <TarjetaOferta key={x.oferta_id} o={x} elegida={x.nivel_meta === nivel} comprometida={x.nivel_meta === "AMBICIOSA" && !!comprometida} onElegir={() => setNivel(x.nivel_meta)} />
-        ))}
-      </section>
-      <Tarjeta className="md:col-start-2">
-        <span className="text-label-sm tracking-wide text-on-surface-variant uppercase">Meta seleccionada</span>
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-title text-primary tabular-nums">
-            {NOMBRE_META[nivel]} · {soles(o.monto_vigente)}
-          </span>
-          <span className="text-label text-primary tabular-nums">{pct(o.probabilidad)} prob.</span>
-        </div>
-        <p className="text-body-sm text-on-surface-variant text-pretty">
-          {TONO[nivel].descripcion} Mora máxima {pct(o.mora_max, 1)}.
-        </p>
-        {esRetadora && estadoCompromiso && (
-          <p className="rounded-[12px] bg-tile-amber px-3 py-2 text-body-sm text-on-gold-container">
-            Compromiso {estadoCompromiso.toLowerCase()} el {fechaCorta(datos.compromiso!.solicitado_en)}.
-          </p>
-        )}
-        {esRetadora && !estadoCompromiso && !datos.puedeComprometerse.valor && (
-          <p className="rounded-[12px] bg-tile-amber px-3 py-2 text-body-sm text-on-gold-container">{datos.puedeComprometerse.motivo}</p>
-        )}
-        <div className="mt-1 grid grid-cols-2 gap-2">
-          <Button variant="secondary" roundness="full" size="lg" onClick={() => irA("simulador")}>
-            <Icono nombre="tune" className="text-[16px]" />
-            Simular meta
-          </Button>
-          {esRetadora && !estadoCompromiso ? (
-            <Button
-              roundness="full"
-              size="lg"
-              disabled={!datos.puedeComprometerse.valor}
-              loading={comprometer.isPending}
-              loadingLabel="Enviando…"
-              onClick={() => comprometer.mutate()}
-            >
-              Comprometerme
-              <Icono nombre="check" className="text-[18px]" />
-            </Button>
-          ) : (
-            <Button roundness="full" size="lg" onClick={() => setVista("seguir")}>
-              Ver avance
-              <Icono nombre="arrow_forward" className="text-[18px]" />
-            </Button>
-          )}
-        </div>
-      </Tarjeta>
-      <button
-        type="button"
-        onClick={() => setPorQue(true)}
-        className="flex w-full items-center justify-between gap-3 rounded-[24px] border border-outline-variant/60 bg-tile-rose px-4 py-3 text-left md:col-start-2 transition-colors hover:bg-primary-container/50"
-      >
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-label text-primary">¿Por qué me recomiendan esta meta?</span>
-          <span className="text-label-sm text-on-surface-variant">Historial, cartera, zona, experiencia y estacionalidad.</span>
-        </div>
-        <Icono nombre="chevron_right" className="shrink-0 text-primary" />
-      </button>
-
-      <Drawer open={porQue} onOpenChange={setPorQue}>
-        <DrawerContent className="mx-auto max-w-[430px] md:max-w-xl">
-          <DrawerHeader>
-            <DrawerTitle className="text-title-lg text-primary">Cálculo de tu meta</DrawerTitle>
-            <DrawerDescription>
-              Parte de analistas comparables (zona, segmento y antigüedad) y de tu historial. Lo que más pesó:
-            </DrawerDescription>
-          </DrawerHeader>
-          <ul className="flex flex-col gap-2 px-4">
-            {o.factores.map((f) => (
-              <li key={f.orden} className="flex items-center justify-between gap-3 rounded-[16px] bg-surface-container px-4 py-3">
-                <span className="flex flex-col">
-                  <span className="text-label-lg text-on-surface">{f.factor}</span>
-                  {f.valor_texto && <span className="text-body-sm text-on-surface-variant">{f.valor_texto}</span>}
-                </span>
-                <span className={cn("text-label-lg tabular-nums", f.efecto_soles >= 0 ? "text-success" : "text-brand-red")}>
-                  {f.efecto_soles >= 0 ? "+" : "−"}
-                  {soles(Math.abs(f.efecto_soles))}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="p-4">
-            <Button
-              roundness="full"
-              size="lg"
-              className="w-full"
-              onClick={() => {
-                setPorQue(false);
-                irA("contexto");
-              }}
-            >
-              Ver Contexto Inteligente
-              <Icono nombre="arrow_forward" className="text-[18px]" />
-            </Button>
-          </div>
-        </DrawerContent>
-      </Drawer>
+        </section>
+      )}
     </div>
   );
 }
@@ -271,8 +269,6 @@ function MiMetaTab({ datos, irA }: { datos: MiMeta; irA: (tab: string) => void }
 /* ------------------------------------------------------------------ Simulador */
 
 type PlanSimulacion = { renovaciones: number; nuevos: number; recuperados: number; colaboraciones: number; minicursos: number; cursos: number };
-
-const SOMBRA_TARJETA = "shadow-[0_8px_24px_-6px_rgba(15,23,42,0.07),0_0_0_1px_rgba(203,213,225,0.75)]";
 
 const PASTILLA = {
   rosa: "border-rose-200 bg-rose-50 text-[#9F1239]",
@@ -382,8 +378,7 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
     queryFn: () => api<Simulacion>("/mi-meta/simular", { body: pedido }),
     placeholderData: keepPreviousData,
   });
-  const segura = datos.ofertas.find((o) => o.nivel_meta === "RETADORA")!;
-  const retadora = datos.ofertas.find((o) => o.nivel_meta === "AMBICIOSA")!;
+  const { segura, retadora } = metasDe(datos.ofertas);
   const r = sim.data;
   const hoy = datos.avance?.colocado ?? 0;
   const total = r?.colocacion ?? hoy;
@@ -410,9 +405,9 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
   return (
     <div className="flex flex-col gap-3.5">
       <section className="flex flex-col gap-0.5">
-        <h1 className="font-heading text-sm font-extrabold text-[#202333] md:text-lg">
+        <h2 className="font-heading text-sm font-extrabold text-[#202333] md:text-lg">
           Tu yo del futuro{retoHoy ? " · Reto Retadora" : ""}
-        </h1>
+        </h2>
         <p className="text-[11px] text-slate-600 text-pretty md:text-xs">
           {retoHoy
             ? `Meta Segura cumplida. Proyecta tu cierre hacia ${soles(retadora.monto_vigente)}.`
@@ -694,97 +689,173 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
 
 /* ------------------------------------------------------------------ Contexto */
 
+const ESTADO_EVENTO: Record<string, string> = {
+  ALERTA: "En alerta",
+  PROPUESTO: "En evaluación",
+  VALIDADO_JEFATURA: "Validado por jefatura",
+  ACTIVO: "Activo por jefatura",
+};
+
 function ContextoTab({ datos }: { datos: MiMeta }) {
   const eventos = useEventos();
   const evento = eventos.data?.find((e) => ["PROPUESTO", "VALIDADO_JEFATURA", "ACTIVO", "ALERTA"].includes(e.estado));
   const ajuste = evento?.agencias.find((a) => a.agencia === datos.ciclo.agencia);
-  const segura = datos.ofertas.find((o) => o.nivel_meta === "RETADORA")!;
-  const estadoEvento: Record<string, string> = {
-    ALERTA: "En alerta",
-    PROPUESTO: "En evaluación",
-    VALIDADO_JEFATURA: "Validado por jefatura",
-    ACTIVO: "Activo",
-  };
+  const { segura } = metasDe(datos.ofertas);
+  const configurado = evento && ["VALIDADO_JEFATURA", "ACTIVO"].includes(evento.estado);
+  const mora = datos.avance?.mora ?? null;
+  const moraOk = mora === null || mora <= segura.mora_max;
 
   return (
-    <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-x-5 md:gap-y-4 lg:gap-x-6">
-      <section className="flex flex-col gap-0.5 md:col-span-2">
+    <div className="flex flex-col gap-3.5">
+      <section className="flex flex-col gap-0.5">
         <div className="inline-flex items-start gap-1">
-          <h1 className="text-headline text-primary">Contexto Inteligente</h1>
-          <Destello className="-mt-1 size-4 shrink-0" />
+          <h2 className="font-heading text-sm font-extrabold text-[#202333] md:text-lg">Realidad nacional y contexto de agencia</h2>
+          <Destello className="-mt-0.5 size-4 shrink-0" />
         </div>
-        <p className="text-body-sm text-on-surface-variant text-pretty">Lo que la IA consideró para tu meta.</p>
+        <p className="text-[11px] text-slate-600 md:text-xs">Las condiciones de tu zona y los criterios con los que se calculó tu meta.</p>
       </section>
-      <section className="relative flex items-center justify-between gap-2 overflow-hidden rounded-[24px] bg-tile-rose p-4 shadow-card md:col-start-1">
-        <div className="flex max-w-[230px] flex-col items-start gap-2 md:max-w-none">
-          <span className="text-label-sm tracking-wider text-primary uppercase">Detectado en {datos.ciclo.agencia}</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-red px-3 py-2 text-label text-white shadow-sm">
-            <Icono nombre={evento ? "thunderstorm" : "eco"} className="text-[18px]" />
-            {evento ? evento.nombre.replace(/\s*\(simulación\)/i, "") : "Temporada regular"}
-          </span>
-          <p className="text-body-sm text-on-surface-variant text-pretty">
-            {evento && ajuste
-              ? `Si Gerencia lo activa, la meta de la agencia pasa de ${soles(ajuste.meta_antes)} a ${soles(ajuste.meta_despues)}, según lo que pasó en ${evento.analogo ?? "eventos parecidos"}.`
-              : "No hay eventos que justifiquen ajustar tu meta este mes."}
-          </p>
-        </div>
-        <img src="/img/cosecha.png" alt="" className="size-20 shrink-0 rounded-[12px] object-contain mix-blend-multiply" />
-      </section>
-      <Tarjeta className="gap-2 md:col-start-1">
-        <span className="text-title text-primary">Condiciones del periodo</span>
-        <Condicion icono="thunderstorm" texto="Evento climático" estado={evento ? estadoEvento[evento.estado] ?? evento.estado : "Sin incidencias"} activo={!!evento} />
-        <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
-        <Condicion icono="calendar_today" texto={`Cierre del ciclo: ${fechaCorta(datos.ciclo.fecha_fin)}`} estado={datos.ciclo.estado === "PUBLICADO" ? "En curso" : datos.ciclo.estado} />
-        <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
-        <Condicion icono="shield" texto={`Mora máxima de tu Segura: ${pct(segura.mora_max, 1)}`} estado={`Hoy ${pct(datos.avance?.mora, 1)}`} activo={(datos.avance?.mora ?? 0) <= segura.mora_max} />
-      </Tarjeta>
-      <article className="flex flex-col gap-2 rounded-[24px] border border-outline-variant/60 bg-surface-low p-4 md:col-start-2 md:row-span-2 md:row-start-2">
-        <span className="text-label text-primary">Variables consideradas por la IA</span>
-        <ul className="flex flex-col gap-1.5">
-          {segura.factores.map((f) => (
-            <li key={f.orden} className="flex items-center justify-between gap-3 text-body-sm">
-              <span className="text-on-surface">
-                {f.factor}
-                {f.valor_texto ? <span className="text-on-surface-variant"> · {f.valor_texto}</span> : null}
+
+      <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:items-stretch md:gap-5">
+        <div className="flex flex-col gap-3.5 md:gap-5">
+          <section className={cn(TARJETA, "flex items-center justify-between gap-3")}>
+            <div className="flex min-w-0 flex-col items-start gap-2">
+              <span className="text-[10px] font-bold tracking-wider text-slate-600 uppercase">
+                {evento ? (configurado ? "Configurado por jefatura" : `Detectado en ${datos.ciclo.agencia}`) : `Realidad nacional · ${datos.ciclo.agencia}`}
               </span>
-              <span className={cn("shrink-0 tabular-nums", f.efecto_soles >= 0 ? "text-success" : "text-brand-red")}>
-                {f.efecto_soles >= 0 ? "+" : "−"}
-                {soles(Math.abs(f.efecto_soles))}
+              {evento ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#E11D48] to-[#BE123C] px-3 py-1 text-[11px] font-bold text-white shadow-xs">
+                  <Icono nombre="thunderstorm" className="text-[15px]" />
+                  {evento.nombre.replace(/\s*\(simulación\)/i, "")}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-700">
+                  Sin eventos extraordinarios
+                </span>
+              )}
+              <p className="text-[11px] leading-relaxed text-slate-700 text-pretty md:text-xs">
+                {evento && ajuste ? (
+                  <>
+                    {configurado ? "La meta de la agencia pasa" : "Si se activa, la meta de la agencia pasaría"} de <strong>{soles(ajuste.meta_antes)}</strong> a{" "}
+                    <strong>{soles(ajuste.meta_despues)}</strong>, según lo que pasó en {evento.analogo ?? "eventos parecidos"}.
+                  </>
+                ) : evento ? (
+                  "Tu agencia no tiene un ajuste de meta por este evento."
+                ) : (
+                  "No hay eventos climáticos ni contingencias activas. Tu meta se mantiene en condiciones estándar."
+                )}
+              </p>
+            </div>
+            {evento ? (
+              <img src="/img/cosecha.png" alt="" className="size-16 shrink-0 rounded-[14px] border border-rose-100 object-contain mix-blend-multiply" />
+            ) : (
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-[14px] border border-emerald-200 bg-emerald-50 text-emerald-700" aria-hidden="true">
+                <Icono nombre="eco" className="text-[26px]" />
+              </span>
+            )}
+          </section>
+
+          <section className={cn(TARJETA, "flex flex-1 flex-col gap-3")}>
+            <h3 className="font-heading text-sm font-extrabold text-[#202333]">Condiciones del periodo</h3>
+            <ul className="flex flex-col gap-2.5">
+              <Condicion
+                icono="thunderstorm"
+                fondo={evento ? "bg-rose-50 text-[#BE123C]" : "bg-slate-100 text-slate-600"}
+                texto="Evento climático"
+                estado={evento ? ESTADO_EVENTO[evento.estado] ?? evento.estado : "Sin eventos"}
+                tono={evento ? (configurado ? "verde" : "rosa") : "gris"}
+              />
+              <Condicion
+                icono="calendar_today"
+                fondo="bg-slate-100 text-slate-700"
+                texto={`Cierre: ${fechaCorta(datos.ciclo.fecha_fin)}`}
+                estado={datos.ciclo.estado === "PUBLICADO" ? "En curso" : nivelBonito(datos.ciclo.estado)}
+                tono="rosa"
+              />
+              <Condicion
+                icono="shield"
+                fondo="bg-emerald-50 text-emerald-700"
+                texto={`Mora máxima: ${pct(segura.mora_max, 1)}`}
+                estado={`Hoy ${pct(mora, 1)}`}
+                tono={moraOk ? "verde" : "rosa"}
+              />
+            </ul>
+          </section>
+        </div>
+
+        <section className={cn(TARJETA, "flex flex-col justify-between gap-3")}>
+          <div>
+            <h3 className="font-heading text-sm font-extrabold text-[#9F1239]">Criterios considerados para tu meta</h3>
+            <p className="text-[11px] text-slate-600">Lo que más pesó al calcular tu meta Segura</p>
+          </div>
+          <ul className="flex flex-col divide-y divide-slate-200/70 text-xs">
+            {segura.factores.map((f) => (
+              <li key={f.orden} className="flex items-center justify-between gap-2 py-2.5">
+                <span className="text-slate-700">
+                  {f.factor}
+                  {f.valor_texto ? (
+                    <>
+                      {" "}
+                      · <strong>{f.valor_texto}</strong>
+                    </>
+                  ) : null}
+                </span>
+                <span className={cn("shrink-0 font-bold whitespace-nowrap tabular-nums", f.efecto_soles >= 0 ? "text-emerald-700" : "text-[#BE123C]")}>
+                  {f.efecto_soles >= 0 ? "+" : "−"}
+                  {soles(Math.abs(f.efecto_soles))}
+                </span>
+              </li>
+            ))}
+            <li className="flex items-center justify-between gap-2 py-2.5">
+              <span className="text-slate-700">
+                Realidad nacional · <strong>{datos.ciclo.agencia}</strong>
+              </span>
+              <span className={cn("shrink-0 font-bold whitespace-nowrap", evento?.estado === "ACTIVO" && ajuste ? "text-amber-800" : "text-slate-600")}>
+                {evento?.estado === "ACTIVO" && ajuste ? "Aplicado" : evento && ajuste ? "En evaluación" : "Sin ajuste"}
               </span>
             </li>
-          ))}
-        </ul>
-        <p className="text-body-sm text-on-surface-variant text-pretty">
-          Además pesan tu <strong className="font-semibold text-on-surface">historial</strong>, la demanda de tu{" "}
-          <strong className="font-semibold text-on-surface">zona</strong>, tu <strong className="font-semibold text-on-surface">experiencia</strong> y la{" "}
-          <strong className="font-semibold text-on-surface">estacionalidad</strong> del boletín SBS.
-        </p>
-      </article>
+          </ul>
+          <p className="rounded-2xl border border-slate-200/80 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700 text-pretty">
+            Además pesan tu <strong>historial</strong>, la <strong>demanda de tu zona</strong>, tu <strong>experiencia</strong> y la{" "}
+            <strong>estacionalidad</strong> del boletín SBS.
+          </p>
+        </section>
+      </div>
     </div>
   );
 }
 
-function Condicion({ icono, texto, estado, activo = false }: { icono: string; texto: string; estado: string; activo?: boolean }) {
+const TONO_CONDICION = {
+  verde: "border-emerald-300 bg-emerald-50 text-emerald-800",
+  rosa: "border-rose-200 bg-rose-50 text-[#9F1239]",
+  gris: "border-slate-300 bg-slate-100 text-slate-700",
+} as const;
+
+function Condicion({ icono, fondo, texto, estado, tono }: { icono: string; fondo: string; texto: string; estado: string; tono: keyof typeof TONO_CONDICION }) {
   return (
-    <div className="flex items-center justify-between gap-2 py-1">
-      <div className="flex items-center gap-2">
-        <Icono nombre={icono} className={cn("text-[20px]", activo ? "text-brand-red" : "text-on-surface-variant")} />
-        <span className="text-body text-on-surface">{texto}</span>
+    <li className="flex items-center justify-between gap-2 text-xs">
+      <div className="flex items-center gap-2.5 font-medium text-slate-800">
+        <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-[9px]", fondo)} aria-hidden="true">
+          <Icono nombre={icono} className="text-[16px]" />
+        </span>
+        {texto}
       </div>
-      <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-label-sm", activo ? "bg-success-container text-on-success-container" : "bg-surface-container text-on-surface-variant")}>
-        {estado}
-      </span>
-    </div>
+      <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap", TONO_CONDICION[tono])}>{estado}</span>
+    </li>
   );
 }
 
 /* ------------------------------------------------------------------ Página */
 
 const TABS = ["mi-meta", "simulador", "contexto"] as const;
+const SUBTITULO: Record<(typeof TABS)[number], string> = {
+  "mi-meta": "Tu avance del mes",
+  simulador: "Proyecta tu cierre",
+  contexto: "Contexto de tu meta",
+};
 
 export function Metas() {
   const [params, setParams] = useSearchParams();
-  const tab = TABS.includes(params.get("tab") as (typeof TABS)[number]) ? (params.get("tab") as string) : "mi-meta";
+  const tab = TABS.includes(params.get("tab") as (typeof TABS)[number]) ? (params.get("tab") as (typeof TABS)[number]) : "mi-meta";
   const meta = useMiMeta();
   const ir = useIr();
   const irA = useMemo(() => (t: string) => setParams(t === "mi-meta" ? {} : { tab: t }, { replace: true }), [setParams]);
@@ -792,32 +863,56 @@ export function Metas() {
   return (
     <Pantalla>
       <Encabezado />
-      <div className="relative z-10 flex items-center justify-between px-page pt-1 pb-2 md:justify-start md:gap-3 md:pt-2">
-        <BotonVolver />
-        <span className="text-headline text-primary">Metas</span>
-        <span className="size-9 shrink-0 md:hidden" aria-hidden="true" />
-      </div>
-      <Tabs value={tab} onValueChange={irA} variant="underline" className="relative z-10">
-        <div className="px-page">
-          <TabsList className="grid w-full grid-cols-3 border-outline-variant md:max-w-md">
-            <TabsTrigger value="mi-meta" className="text-label">Mi Meta</TabsTrigger>
-            <TabsTrigger value="simulador" className="text-label">Simulador</TabsTrigger>
-            <TabsTrigger value="contexto" className="text-label">Contexto</TabsTrigger>
+      <Tabs value={tab} onValueChange={irA} variant="pill" className="relative z-10">
+        <div className="flex flex-col gap-3 px-page pt-2 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-4">
+          <div className="flex min-w-0 items-center gap-2.5 md:gap-3.5">
+            <Link
+              to="/"
+              aria-label="Volver a Inicio"
+              className="flex size-9 shrink-0 items-center justify-center rounded-2xl border border-slate-200/80 bg-white/95 text-slate-600 shadow-2xs transition hover:text-[#9F1239] md:size-10"
+            >
+              <Icono nombre="arrow_back" className="text-[18px]" />
+            </Link>
+            <div className="min-w-0">
+              <h1 className="font-heading text-xl leading-tight font-extrabold tracking-tight text-[#202333] md:text-2xl">Metas</h1>
+              <p className="text-[11px] font-medium text-slate-600 md:text-xs">
+                {meta.data ? `${meta.data.ciclo.agencia} · ` : ""}
+                {SUBTITULO[tab]}
+              </p>
+            </div>
+          </div>
+          <TabsList
+            aria-label="Vistas de metas"
+            className="grid h-auto w-full grid-cols-3 gap-1 rounded-2xl border border-slate-200/80 bg-white/95 p-1 shadow-2xs backdrop-blur-md md:inline-flex md:w-auto [&>[data-slot=tabs-indicator]]:inset-y-1 [&>[data-slot=tabs-indicator]]:rounded-xl [&>[data-slot=tabs-indicator]]:bg-gradient-to-r [&>[data-slot=tabs-indicator]]:from-[#E11D48] [&>[data-slot=tabs-indicator]]:to-[#BE123C] [&>[data-slot=tabs-indicator]]:shadow-xs"
+          >
+            {TABS.map((t) => (
+              <TabsTrigger
+                key={t}
+                value={t}
+                className="rounded-xl py-2 text-xs font-semibold text-slate-700 hover:text-[#9F1239] aria-selected:font-bold aria-selected:text-white md:px-4"
+              >
+                {t === "mi-meta" ? "Mi Meta" : t === "simulador" ? "Simulador" : "Contexto"}
+              </TabsTrigger>
+            ))}
           </TabsList>
         </div>
-        <main className="px-page pt-4">
+        <main className="px-page pt-3.5 md:pt-5">
           {meta.isPending ? (
             <Cargando />
           ) : meta.isError ? (
             <ErrorCarga error={meta.error} reintentar={() => meta.refetch()} />
           ) : meta.data.ofertas.length === 0 ? (
-            <Tarjeta>
-              <h2 className="text-title text-primary">Tus metas aún no están publicadas</h2>
-              <p className="text-body-sm text-on-surface-variant">{meta.data.puedeComprometerse.motivo}</p>
-              <Button variant="secondary" roundness="full" onClick={ir("/")}>
+            <section className={cn(TARJETA, "flex flex-col gap-2")}>
+              <h2 className="font-heading text-sm font-extrabold text-[#202333]">Tus metas aún no están publicadas</h2>
+              <p className="text-xs text-slate-600">{meta.data.puedeComprometerse.motivo}</p>
+              <button
+                type="button"
+                onClick={ir("/")}
+                className="self-start rounded-2xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:text-[#9F1239]"
+              >
                 Volver a Inicio
-              </Button>
-            </Tarjeta>
+              </button>
+            </section>
           ) : (
             <>
               <TabsContent value="mi-meta">
