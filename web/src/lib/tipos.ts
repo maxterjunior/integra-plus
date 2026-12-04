@@ -371,15 +371,47 @@ export interface Curso {
   nombre: string;
   tipo: "MINICURSO" | "CURSO";
   tema: string;
+  categoria: "VENTAS" | "LIDERAZGO" | "MORA" | null;
+  /** nivel de la academia que lo desbloquea */
+  nivel: number;
   minutos: number;
   descripcion: string | null;
+  /** '3 pasos · Caso bodega Virú + reto' */
+  resumen: string | null;
+  contenido: ContenidoCurso | null;
   puntos: number;
+  bloqueado: boolean;
   completado_en: string | null;
   puntos_ganados: number | null;
+}
+
+/** Microcurso de 3 pasos: caso real, técnica clave y reto. */
+export interface ContenidoCurso {
+  caso: string;
+  tecnica: string[];
+  pregunta: string;
+  opciones: { texto: string; ok: boolean; feedback: string }[];
+}
+
+export interface NivelAcademia {
+  nivel: number;
+  nombre: string;
+  puntos_min: number;
+  desbloquea: string | null;
 }
 
 export interface Cursos {
   regla: ReglaDesarrollo["aprendizaje"];
   mes: DesarrolloMes;
+  academia: { puntos: number; racha_dias: number; nivel: NivelAcademia; siguiente: NivelAcademia | null; niveles: NivelAcademia[] };
   cursos: Curso[];
+}
+
+/** Lo que devuelve POST /cursos/:id/completar. */
+export interface CursoCompletado {
+  curso_id: number;
+  puntos: number;
+  motivo: string | null;
+  puntos_academia: number;
+  nuevo_nivel: NivelAcademia | null;
 }

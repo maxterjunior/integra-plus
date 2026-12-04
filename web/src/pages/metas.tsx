@@ -457,7 +457,7 @@ function TarjetaDesarrollo({ plan, setPlan, r, ir }: {
           <Icono nombre="forum" className="text-[16px]" />
           Buzón de dudas
         </Button>
-        <Button variant="secondary" roundness="full" onClick={ir("/premios?vista=aprende")}>
+        <Button variant="secondary" roundness="full" onClick={ir("/aprende")}>
           <Icono nombre="school" className="text-[16px]" />
           Ver cursos
         </Button>

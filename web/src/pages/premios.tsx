@@ -314,7 +314,7 @@ export function Premios() {
           className="flex items-center gap-3 self-start rounded-full border border-slate-200/80 bg-white/95 px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-rose-50"
         >
           <Icono nombre="school" className="text-[18px] text-[#BE123C]" />
-          ¿Quieres más puntos? Aprende con cursos y minicursos
+          ¿Quieres más puntos? Aprende en la Academia Caja360
           <Icono nombre="chevron_right" className="text-[18px] text-slate-400" />
         </Link>
       </main>

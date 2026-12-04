@@ -87,6 +87,8 @@ recargar datos). Para el buzón de dudas, los cursos y el aporte a la Caja, apli
 y vuelve a correr `bun run db:funciones` (tampoco recarga datos).
 Para el rediseño de Premios (catálogo sin niveles, datos de entrega y código de seguimiento del canje), aplica
 `postgres/migracion_premios.sql` y reinstala las funciones.
+Para la Academia Caja360 de Aprende (microcursos con reto y niveles), aplica `postgres/migracion_aprende.sql` y
+reinstala las funciones (cargan los microcursos).
 
 ### Usuarios de demostración
 

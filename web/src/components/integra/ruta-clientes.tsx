@@ -158,13 +158,13 @@ function Kpi({ color, etiqueta, valor }: { color: string; etiqueta: string; valo
   );
 }
 
-/** Acceso a los cursos de Premios con los puntos de aprendizaje que aún se pueden ganar este mes. */
+/** Acceso a la Academia (Aprende) con los puntos de los microcursos disponibles que aún no hace. */
 function AccesoAprende() {
   const q = useCursos();
-  const quedan = q.data ? Math.max(0, q.data.regla.tope_mes - q.data.mes.puntos_aprendizaje) : 0;
+  const quedan = q.data ? q.data.cursos.filter((c) => !c.bloqueado && !c.completado_en).reduce((t, c) => t + c.puntos, 0) : 0;
   return (
     <Link
-      to="/premios"
+      to="/aprende"
       className="group flex items-center justify-between gap-2 rounded-2xl border border-rose-200/80 bg-gradient-to-r from-rose-50 via-white to-amber-50 px-3 py-2 shadow-2xs transition active:scale-[0.99] md:inline-flex md:justify-start md:to-amber-50/70 md:px-3.5 md:hover:border-brand-red/50"
     >
       <span className="flex min-w-0 items-center gap-2">
