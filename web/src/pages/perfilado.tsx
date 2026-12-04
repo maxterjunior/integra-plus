@@ -822,7 +822,7 @@ function FichaAnalista({ a, tituloId, par }: { a: PerfilAnalista; tituloId: stri
 
         <Seccion icono="trending_up" titulo="Productividad">
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <Dato etiqueta="Colocación del mes" valor={solesN(p.colocacion)} nota={`meta ${titulo(p.nivel_meta.toLowerCase())} ${solesN(p.meta)} · ${pct(p.cumplimiento_meta)}`} />
+            <Dato etiqueta="Colocación del mes" valor={solesN(p.colocacion)} nota={`meta ${p.nivel_meta === "AMBICIOSA" ? "retadora" : "segura"} ${solesN(p.meta)} · ${pct(p.cumplimiento_meta)}`} />
             <Dato etiqueta="Crecimiento mensual" valor={solesN(p.crecimiento_mensual)} nota={`meta ${solesN(p.meta_crecimiento)}`} />
             <Dato etiqueta="Desembolsos" valor={num(p.desembolsos)} nota={`${num(p.clientes_nuevos)} clientes nuevos`} />
             <Dato etiqueta="Tasa de renovación" valor={pct(p.tasa_renovacion)} />

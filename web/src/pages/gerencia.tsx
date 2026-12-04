@@ -48,7 +48,6 @@ interface Tablero {
   cierre: {
     periodo: number | null;
     analistas: number;
-    ambiciosa: number;
     retadora: number;
     segura: number;
     bloqueados: number;
@@ -250,8 +249,7 @@ function Tendencia({ datos }: { datos: Tablero["tendencia"] }) {
 
 function Cierre({ c }: { c: NonNullable<Tablero["cierre"]> }) {
   const filas = [
-    { texto: "Ambiciosa", n: c.ambiciosa, color: "bg-ambiciosa" },
-    { texto: "Retadora", n: c.retadora, color: "bg-retadora" },
+    { texto: "Retadora", n: c.retadora, color: "bg-ambiciosa" },
     { texto: "Segura", n: c.segura, color: "bg-success" },
     { texto: "No alcanzó la Segura", n: c.no_alcanzo, color: "bg-outline" },
     { texto: "Bloqueado por mora", n: c.bloqueados, color: "bg-brand-red" },
@@ -284,7 +282,7 @@ function TablaAnalistas({ analistas, ritmo, varias }: { analistas: AnalistaMes[]
   const [filtro, setFiltro] = useState("");
   // al filtrar se busca en todos, no solo en el top
   const visibles = filtro.trim()
-    ? analistas.filter((a) => coincide(filtro, a.analista, a.agencia, ESTADO[estadoDe(a.avance, ritmo)].texto, a.con_ambiciosa ? "Ambiciosa" : null))
+    ? analistas.filter((a) => coincide(filtro, a.analista, a.agencia, ESTADO[estadoDe(a.avance, ritmo)].texto, a.con_ambiciosa ? "Retadora" : null))
     : todos
       ? analistas
       : analistas.slice(0, 6);
@@ -311,7 +309,7 @@ function TablaAnalistas({ analistas, ritmo, varias }: { analistas: AnalistaMes[]
             <thead>
               <tr className="border-b border-outline-variant text-label-sm tracking-wider text-on-surface-variant uppercase">
                 <th className="py-2 pr-3 font-semibold">Analista</th>
-                <th className="py-2 px-3 font-semibold">Avance vs. Retadora</th>
+                <th className="py-2 px-3 font-semibold">Avance vs. Segura</th>
                 <th className="py-2 px-3 text-right font-semibold">Mora</th>
                 <th className="py-2 pl-3 text-right font-semibold">Estado</th>
               </tr>
@@ -326,7 +324,7 @@ function TablaAnalistas({ analistas, ritmo, varias }: { analistas: AnalistaMes[]
                       <span className="flex flex-col leading-tight">
                         <span className="font-medium text-on-surface">
                           {nombreCorto(a.analista)}
-                          {a.con_ambiciosa && <span className="ml-1.5 rounded-full bg-ambiciosa-container px-1.5 text-label-sm text-on-ambiciosa-container">Ambiciosa</span>}
+                          {a.con_ambiciosa && <span className="ml-1.5 rounded-full bg-ambiciosa-container px-1.5 text-label-sm text-on-ambiciosa-container">Retadora</span>}
                         </span>
                         {varias && <span className="text-label-sm text-on-surface-variant">{sinAgencia(a.agencia)}</span>}
                       </span>
@@ -375,7 +373,7 @@ function Alertas({ t, ritmo }: { t: Tablero; ritmo: number }) {
       nivel: "riesgo",
     });
   if (enRiesgo.length)
-    items.push({ icono: "warning", titulo: "Analistas lejos del ritmo", detalle: `${enRiesgo.length} proyectan menos del 85% de su Retadora`, nivel: "atencion" });
+    items.push({ icono: "warning", titulo: "Analistas lejos del ritmo", detalle: `${enRiesgo.length} proyectan menos del 85% de su Segura`, nivel: "atencion" });
   if (agenciasBajo.length)
     items.push({
       icono: "storefront",
@@ -579,7 +577,7 @@ export function TableroGerencia() {
           />
           <Kpi
             icono="insights"
-            titulo="Probabilidad media de la Retadora"
+            titulo="Probabilidad media de la Segura"
             valor={pct(probMedia)}
             nota={probs.length > 1 ? `entre ${pct(Math.min(...probs))} y ${pct(Math.max(...probs))} por agencia` : "según el modelo de metas"}
             borde="border-gold"

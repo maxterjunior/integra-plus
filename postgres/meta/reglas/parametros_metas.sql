@@ -133,7 +133,7 @@ BEGIN
         v_nuevos := jsonb_set(v_nuevos, c.ruta, v_valor, true);
     END LOOP;
     IF (v_nuevos #>> '{segura,puntos}')::numeric > (v_nuevos #>> '{retadora,puntos}')::numeric THEN
-        PERFORM aud.fallar('PARAMETROS_INVALIDOS', 422, 'La Segura no puede dar más puntos que la Retadora.');
+        PERFORM aud.fallar('PARAMETROS_INVALIDOS', 422, 'El piso no puede dar más puntos que la Segura.');
     END IF;
     IF v_nuevos = v_base THEN
         PERFORM aud.fallar('SIN_CAMBIOS', 422, 'No hay cambios que guardar.');

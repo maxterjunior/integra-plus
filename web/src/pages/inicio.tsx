@@ -11,9 +11,9 @@ import { useIr } from "@/lib/usar";
 import type { Mision } from "@/lib/tipos";
 
 const ORIGEN: Record<string, string> = {
-  META_RETADORA: "por cumplir tu meta Retadora",
-  META_SEGURA: "por cumplir tu meta Segura",
-  META_TRAMO: "por tu avance en la Ambiciosa",
+  META_RETADORA: "por cumplir tu meta Segura",
+  META_SEGURA: "por llegar al piso de tu meta Segura",
+  META_TRAMO: "por tu avance en la Retadora",
   MISION: "por completar una misión",
   RECUPERACION: "por recuperar clientes en mora",
   PISO_COYUNTURA: "por tu esfuerzo en coyuntura",
@@ -96,7 +96,7 @@ export function Inicio() {
         ) : (
           <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:gap-6">
             <section
-              aria-label={`Meta Retadora de ${mesDe(meta.data.ciclo.periodo_id)}`}
+              aria-label={`Meta Segura de ${mesDe(meta.data.ciclo.periodo_id)}`}
               className="relative flex flex-col gap-3 overflow-hidden rounded-[24px] bg-gradient-to-br from-brand-red to-primary p-4 pb-20 text-white shadow-hero md:min-h-[300px] md:p-6 md:pb-24 lg:min-h-[340px] lg:pb-36"
             >
               <div className="relative z-10 flex items-center justify-between gap-2">
@@ -111,7 +111,7 @@ export function Inicio() {
                 <span className="text-body tabular-nums opacity-90">de {soles(retadora.monto_vigente)}</span>
               </div>
               <div className="relative z-10">
-                <BarraHero valor={avance} etiqueta="Avance de la meta Retadora" />
+                <BarraHero valor={avance} etiqueta="Avance de la meta Segura" />
               </div>
               <div className="relative z-10 flex items-center justify-between gap-2">
                 <span className="text-label tabular-nums">{pct(avance)} alcanzado</span>
@@ -156,7 +156,7 @@ export function Inicio() {
                       <Icono nombre="sync" className="text-[24px]" />
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <h3 className="text-title leading-tight text-primary">Acércate a tu Retadora</h3>
+                      <h3 className="text-title leading-tight text-primary">Acércate a tu Segura</h3>
                       <span className="text-body-sm text-on-surface-variant">Simula cuántas renovaciones necesitas para llegar.</span>
                     </div>
                   </div>

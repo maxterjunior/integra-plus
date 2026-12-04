@@ -1297,7 +1297,7 @@ def construir_informes(T, analistas, ctx, kpi):
                              f"{tabla[k][1]:.1f}".replace(".", ",") if k == "T11" else str(tabla[k][1]))
             cumple = tabla["T3"][1] >= 100
             contenido = {
-                "resumen": f"En el mes colocaste {fmt('T1')} [T1] frente a una meta Retadora de {fmt('T2')} [T2], "
+                "resumen": f"En el mes colocaste {fmt('T1')} [T1] frente a una meta Segura de {fmt('T2')} [T2], "
                            f"es decir {fmt('T3')} [T3] de cumplimiento.",
                 "fortalezas": [f"La mora de tu cartera fue {fmt('T4')} [T4]; el mes anterior era {fmt('T5')} [T5].",
                                f"Renovaste {fmt('T6')} [T6] de {fmt('T7')} [T7] clientes renovables y sumaste "

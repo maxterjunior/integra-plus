@@ -22,9 +22,9 @@ export function Avisos() {
   const avisos: Aviso[] = [];
   const k = meta.data?.compromiso;
   if (k?.estado === "PENDIENTE")
-    avisos.push({ icono: "hourglass_top", titulo: "Compromiso por confirmar", texto: "Tu jefatura tiene 48 horas para confirmar tu compromiso con la Ambiciosa.", a: "/metas" });
+    avisos.push({ icono: "hourglass_top", titulo: "Compromiso por confirmar", texto: "Tu jefatura tiene 48 horas para confirmar tu compromiso con la Retadora.", a: "/metas" });
   if (k?.estado === "CONFIRMADO")
-    avisos.push({ icono: "verified", titulo: "Compromiso confirmado", texto: "Vas por la Ambiciosa este mes. Si llegas al 85% cobras parte del extra.", a: "/metas" });
+    avisos.push({ icono: "verified", titulo: "Compromiso confirmado", texto: "Vas por la Retadora este mes. Si llegas al 85% cobras parte del extra.", a: "/metas" });
   for (const m of misiones.data ?? []) {
     if (m.estado === "EN_VALIDACION")
       avisos.push({ icono: "fact_check", titulo: `${m.nombre}: en validación`, texto: "Tu jefatura está revisando las evidencias que cargaste.", a: "/ruta" });

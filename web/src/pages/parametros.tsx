@@ -126,10 +126,10 @@ function EditorMetas({ datos }: { datos: ParametrosMetas }) {
       </p>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Grupo icono="flag" titulo="Por cumplir la meta" detalle="Una vez por ciclo, al cierre. La Segura no puede dar más que la Retadora." version={datos.MI_META.vigente.version}>
+        <Grupo icono="flag" titulo="Por cumplir la meta" detalle="Una vez por ciclo, al cierre. El piso no puede dar más que la Segura." version={datos.MI_META.vigente.version}>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <Campo etiqueta="Cumplir la Segura" valor={meta.segura?.puntos ?? null} onCambio={m(["segura", "puntos"])} paso="1" sufijo="pts" />
-            <Campo etiqueta="Cumplir la Retadora" valor={meta.retadora?.puntos ?? null} onCambio={m(["retadora", "puntos"])} paso="1" sufijo="pts" />
+            <Campo etiqueta="Llegar al piso de la Segura" valor={meta.segura?.puntos ?? null} onCambio={m(["segura", "puntos"])} paso="1" sufijo="pts" />
+            <Campo etiqueta="Cumplir la Segura" valor={meta.retadora?.puntos ?? null} onCambio={m(["retadora", "puntos"])} paso="1" sufijo="pts" />
             <Campo etiqueta="Extra al 100 % de la Retadora" valor={meta.ambiciosa?.puntos_extra ?? null} onCambio={m(["ambiciosa", "puntos_extra"])} paso="1" sufijo="pts" />
           </div>
           {Object.keys(tramos).length > 0 && (

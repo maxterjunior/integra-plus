@@ -72,7 +72,7 @@ BEGIN
         WHERE c.periodo_id = v_periodo AND (v_agencia IS NULL OR c.agencia_id = v_agencia)
     ) t;
 
-    -- analistas ordenados por avance frente a su Retadora
+    -- analistas ordenados por avance frente a su Segura (oferta RETADORA)
     SELECT json_agg(t ORDER BY t.avance DESC NULLS LAST, t.analista) INTO v_analistas
     FROM (
         SELECT analista_id, analista, agencia, colocado::float8, retadora::float8, mora::float8, mora_max::float8, con_ambiciosa,
@@ -95,19 +95,19 @@ BEGIN
         GROUP BY c.periodo_id
     ) t;
 
-    -- resultado del último ciclo liquidado: hasta qué meta llegó cada analista
+    -- resultado del último ciclo liquidado: hasta qué meta llegó cada analista. Solo hay dos metas: la Retadora
+    -- (compromiso confirmado y algún tramo alcanzado) y la Segura (oferta RETADORA cumplida); el piso no es meta.
     SELECT max(c.periodo_id) INTO v_cerrado
     FROM meta.ciclo c WHERE c.estado = 'LIQUIDADO' AND (v_agencia IS NULL OR c.agencia_id = v_agencia);
 
     SELECT json_build_object(
                'periodo', v_cerrado,
                'analistas', count(*),
-               'ambiciosa', count(*) FILTER (WHERE d.comprometido AND d.tramo_ambiciosa <> 'NINGUNO' AND NOT d.bloqueado_por_calidad),
-               'retadora', count(*) FILTER (WHERE d.cumple_retadora AND NOT d.bloqueado_por_calidad
-                                            AND NOT (d.comprometido AND d.tramo_ambiciosa <> 'NINGUNO')),
-               'segura', count(*) FILTER (WHERE d.cumple_segura AND NOT d.cumple_retadora AND NOT d.bloqueado_por_calidad),
+               'retadora', count(*) FILTER (WHERE d.comprometido AND d.tramo_ambiciosa <> 'NINGUNO' AND NOT d.bloqueado_por_calidad),
+               'segura', count(*) FILTER (WHERE d.cumple_retadora AND NOT d.bloqueado_por_calidad
+                                          AND NOT (d.comprometido AND d.tramo_ambiciosa <> 'NINGUNO')),
                'bloqueados', count(*) FILTER (WHERE d.bloqueado_por_calidad),
-               'no_alcanzo', count(*) FILTER (WHERE NOT d.cumple_segura AND NOT d.bloqueado_por_calidad),
+               'no_alcanzo', count(*) FILTER (WHERE NOT d.cumple_retadora AND NOT d.bloqueado_por_calidad),
                'bonos', COALESCE(sum(d.bono_soles), 0)::float8)
     INTO v_cierre
     FROM meta.ciclo c
