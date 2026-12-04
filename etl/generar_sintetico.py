@@ -737,16 +737,25 @@ MISIONES = [  # codigo, nombre, indicador, puntos, ventana, recursos, evidencias
     ("MENTORIA_PAR", "Mentoría entre pares", "PRACTICAS", 150, 30,
      {"formato": "Ficha de buena práctica"}, ["ARCHIVO"], 0.7),
 ]
-RECOMPENSAS = [("Curso certificado de finanzas MYPE", "FORMACION", 900, 350, "PLATA"),
-               ("Mentoría con gerente regional", "MENTORIA", 600, 0, "ORO"),
-               ("Reconocimiento público de Gerencia", "RECONOCIMIENTO", 300, 0, None),
-               ("Almuerzo familiar", "EXPERIENCIA", 700, 180, "ORO"),
-               ("Medio día libre", "TIEMPO_LIBRE", 800, 0, "PLATA"),
-               ("Día de bienestar", "TIEMPO_LIBRE", 1200, 0, "PLATINO"),
-               ("Certificación externa en riesgos", "FORMACION", 1500, 900, "PLATINO"),
-               ("Entradas de cine x2", "EXPERIENCIA", 250, 40, None),
-               ("Programa de líderes", "FORMACION", 2000, 1500, "DIAMANTE"),
-               ("Kit de campo (mochila + power bank)", "RECONOCIMIENTO", 400, 120, None)]
+# Catálogo de premios (sin nivel mínimo: se canjea sin restricciones de nivel). Los canjes usan los ids 3, 8 y 10.
+RECOMPENSAS = [("Curso certificado de finanzas", "FORMACION", 1200, 350, None, 9,
+                "Especialización en análisis de microfinanzas.", True),
+               ("Mentoría con gerente regional", "MENTORIA", 600, 0, None, 16,
+                "Sesión 1 a 1 de crecimiento y línea de carrera.", True),
+               ("Reconocimiento público de Gerencia", "RECONOCIMIENTO", 300, 0, None, 22,
+                "Mención oficial en boletín y reunión mensual.", True),
+               ("Almuerzo familiar", "EXPERIENCIA", 750, 180, None, 8,
+                "Vale de consumo hasta S/ 180 en restaurantes aliados.", True),
+               ("Medio día libre", "TIEMPO_LIBRE", 900, 0, None, 14,
+                "Coordina tu turno libre con tu jefatura directa.", True),
+               ("Día de bienestar", "TIEMPO_LIBRE", 1800, 0, None, 5,
+                "Día libre completo + acceso a circuito spa aliado.", True),
+               ("Certificación externa en riesgos", "FORMACION", 1500, 900, None, 5, None, False),
+               ("Entradas de cine x2", "EXPERIENCIA", 250, 40, None, 10,
+                "Válido cualquier día en salas Cineplanet.", True),
+               ("Programa de líderes", "FORMACION", 2000, 1500, None, 31, None, False),
+               ("Kit de campo (mochila + power bank)", "EXPERIENCIA", 400, 120, None, 12,
+                "Equipamiento impermeable para visitas en ruta.", True)]
 
 
 def construir_app(T, agencias, analistas, staff, jefes, kpi, core, calib):
@@ -772,8 +781,9 @@ def construir_app(T, agencias, analistas, staff, jefes, kpi, core, calib):
          PROG_INI, None, staff["gerencia"], ts(date(2026, 5, 20)))]
     for n, o, a, b, ben in NIVELES:
         T["inc.nivel_def"].append((n, o, a, b, json.dumps(ben, ensure_ascii=False)))
-    for i, (nom, cat, pts, soles, nv) in enumerate(RECOMPENSAS, 1):
-        T["inc.recompensa"].append((i, nom, cat, pts, soles, nv, R.randint(5, 40), True))
+    for i, (nom, cat, pts, soles, nv, stock, desc, activa) in enumerate(RECOMPENSAS, 1):
+        R.randint(5, 40)  # el stock era aleatorio: se consume igual para no mover la secuencia de la semilla
+        T["inc.recompensa"].append((i, nom, cat, pts, soles, nv, stock, activa, desc))
     T["meta.modelo_version"] += [
         (1, "REGLAS_GRUPO", "r1.0", "PRODUCCION", json.dumps({"descripcion": "Segura 90%, Retadora 110%, Ambiciosa 130% del grupo"}), ts(date(2026, 5, 25))),
         (2, "LGBM_CUANTILES", "r2.0-sombra", "SOMBRA", json.dumps({"pinball_p50": None, "nota": "entrenamiento pendiente"}), None),
@@ -1693,7 +1703,7 @@ COLS = {
     "kpi.indicador_valor": "analista_id,periodo_id,indicador_id,valor,referencia_agencia",
     "inc.regla_version": "regla_version_id,codigo,version,parametros,vigente_desde_periodo,vigente_hasta_periodo,aprobada_por,aprobada_en",
     "inc.nivel_def": "nivel,orden,puntos_min,puntos_max,beneficios",
-    "inc.recompensa": "recompensa_id,nombre,categoria,costo_puntos,costo_soles,nivel_minimo,stock,activa",
+    "inc.recompensa": "recompensa_id,nombre,categoria,costo_puntos,costo_soles,nivel_minimo,stock,activa,descripcion",
     "inc.presupuesto": "presupuesto_id,agencia_id,periodo_id,tipo,monto_asignado,monto_reservado,monto_ejecutado",
     "inc.libro_puntos": "movimiento_id,idempotency_key,analista_id,periodo_id,origen,origen_id,puntos,estado,disponible_desde,regla_version_id,creado_en",
     "inc.nivel_analista": "analista_id,periodo_id,puntos_12m,nivel,congelado,racha_meses,apelacion_estado",

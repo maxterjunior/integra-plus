@@ -515,8 +515,13 @@ CREATE TABLE inc.recompensa (
     costo_soles   NUMERIC(10,2) NOT NULL DEFAULT 0,
     nivel_minimo  TEXT REFERENCES inc.nivel_def,
     stock         INT,
-    activa        BOOLEAN NOT NULL DEFAULT true
+    activa        BOOLEAN NOT NULL DEFAULT true,
+    descripcion   TEXT,
+    imagen        TEXT                        -- ruta en web/public; sin imagen la web dibuja el arte de la categoría
 );
+
+-- Código de seguimiento del canje (C360-NNNN)
+CREATE SEQUENCE inc.canje_codigo_seq START 8401;
 
 CREATE TABLE inc.canje (
     canje_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -525,7 +530,13 @@ CREATE TABLE inc.canje (
     presupuesto_id INT REFERENCES inc.presupuesto,
     movimiento_id BIGINT REFERENCES inc.libro_puntos,
     estado        TEXT NOT NULL DEFAULT 'SOLICITADO' CHECK (estado IN ('SOLICITADO','APROBADO','ENTREGADO','ANULADO')),
-    creado_en     TIMESTAMPTZ NOT NULL DEFAULT now()
+    creado_en     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    codigo        TEXT NOT NULL UNIQUE DEFAULT 'C360-' || nextval('inc.canje_codigo_seq'),
+    -- coordinación de la entrega
+    modalidad     TEXT CHECK (modalidad IN ('AGENCIA','SUPERVISOR')),
+    horario       TEXT CHECK (horario IN ('MANANA','TARDE')),
+    telefono      TEXT,
+    nota          TEXT
 );
 
 -- Reconocimientos (no monetarios) que recibe el analista

@@ -6,8 +6,8 @@ LANGUAGE sql STABLE
 AS $function$
     SELECT COALESCE(json_agg(t ORDER BY t.creado_en DESC), '[]'::json)
     FROM (
-        SELECT c.canje_id, c.estado, c.creado_en,
-               r.recompensa_id, r.nombre AS recompensa, r.categoria,
+        SELECT c.canje_id, c.codigo, c.estado, c.creado_en, c.modalidad, c.horario,
+               r.recompensa_id, r.nombre AS recompensa, r.categoria, r.imagen,
                COALESCE(-l.puntos, r.costo_puntos) AS puntos
         FROM inc.canje c
         JOIN inc.recompensa r ON r.recompensa_id = c.recompensa_id
