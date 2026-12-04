@@ -337,19 +337,19 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
       <Tarjeta className="gap-4 md:col-start-2 md:row-start-2">
         <Contador
           titulo="Renovaciones"
-          detalle={`+ ${soles(r?.entradas.montoRenovacion ?? 0)} promedio c/u`}
+          detalle={r ? `+ ${soles(r.criterios.renovacion.monto)} y ${r.criterios.renovacion.puntos} pts c/u` : "…"}
           valor={plan.renovaciones}
           onCambio={(v) => setPlan((p) => ({ ...p, renovaciones: v }))}
         />
         <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
         <Contador
           titulo="Nuevos desembolsos"
-          detalle={`+ ${soles(r?.entradas.montoNuevo ?? 0)} promedio c/u`}
+          detalle={r ? `+ ${soles(r.criterios.nuevo.monto)} y ${r.criterios.nuevo.puntos} pts c/u` : "…"}
           valor={plan.nuevos}
           onCambio={(v) => setPlan((p) => ({ ...p, nuevos: v }))}
         />
         <span className="h-px w-full bg-outline-variant" aria-hidden="true" />
-        <Contador titulo="Clientes recuperados" detalle="+ 40 puntos c/u" valor={plan.recuperados} onCambio={(v) => setPlan((p) => ({ ...p, recuperados: v }))} />
+        <Contador titulo="Clientes recuperados" detalle={r ? `+ ${soles(r.criterios.recuperado.monto)} y ${r.criterios.recuperado.puntos} pts c/u` : "…"} valor={plan.recuperados} onCambio={(v) => setPlan((p) => ({ ...p, recuperados: v }))} />
       </Tarjeta>
       <TarjetaDesarrollo plan={plan} setPlan={setPlan} r={r} ir={ir} />
       {r && (
@@ -361,7 +361,7 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
           <div className="flex flex-col gap-0.5 rounded-[20px] bg-surface-lowest p-3 shadow-card">
             <span className="text-label-sm text-on-surface-variant">Puntos</span>
             <span className="text-title-lg text-primary tabular-nums">+{miles(r.puntos)}</span>
-            {(r.puntos_detalle.colaboracion > 0 || r.puntos_detalle.aprendizaje > 0) && (
+            {r.puntos !== r.puntos_detalle.meta && (
               <span className="text-label-sm text-on-surface-variant tabular-nums">{miles(r.puntos_detalle.meta)} de tu meta</span>
             )}
           </div>
@@ -371,9 +371,10 @@ function SimuladorTab({ datos }: { datos: MiMeta }) {
           </div>
         </section>
       )}
-      {r && (r.puntos_detalle.colaboracion > 0 || r.puntos_detalle.aprendizaje > 0) && (
+      {r && r.puntos !== r.puntos_detalle.meta && (
         <section className="flex flex-wrap gap-2 md:col-start-1" aria-label="De dónde salen tus puntos">
           <FuentePuntos icono="flag" texto="Meta" valor={r.puntos_detalle.meta} />
+          <FuentePuntos icono="handshake" texto="Clientes" valor={r.puntos_detalle.gestion} />
           <FuentePuntos icono="diversity_3" texto="Colaboración" valor={r.puntos_detalle.colaboracion} />
           <FuentePuntos icono="school" texto="Aprendizaje" valor={r.puntos_detalle.aprendizaje} />
         </section>

@@ -18,6 +18,7 @@ import { Mas } from "@/pages/mas";
 import { Equipo, InformeEquipo } from "@/pages/equipo";
 import { MetasEquipo } from "@/pages/equipo-metas";
 import { TableroGerencia } from "@/pages/gerencia";
+import { ParametrosGerencia } from "@/pages/parametros";
 import { Perfilado } from "@/pages/perfilado";
 import "./index.css";
 
@@ -88,6 +89,7 @@ function Rutas() {
       <Route path="/equipo/informes" element={<Protegida rol="jefatura"><Equipo /></Protegida>} />
       <Route path="/equipo/informes/:id" element={<Protegida rol="jefatura"><InformeEquipo /></Protegida>} />
       <Route path="/gerencia" element={<Protegida rol="gerencia"><TableroGerencia /></Protegida>} />
+      <Route path="/gerencia/parametros" element={<Protegida rol="gerencia"><ParametrosGerencia /></Protegida>} />
       <Route path="/perfilado" element={<Protegida rol="perfilado"><Perfilado /></Protegida>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

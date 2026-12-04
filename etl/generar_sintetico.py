@@ -720,7 +720,10 @@ REGLA_META = {"segura": {"pct_grupo": 0.90, "prob": [0.85, 0.95], "puntos": 200,
               "ambiciosa": {"pct_grupo": 1.30, "prob": [0.30, 0.50], "extra_pct": 0.00357, "puntos_extra": 280,
                             "tramos": {"T85": 0.30, "T95": 0.60, "T100": 1.0}, "pago_no_llega": 0.90},
               "mora_max": 0.06, "ajuste_jefatura_max": 0.10, "compromiso_dia_max": 10,
-              "confirmacion_horas": 48, "puntos_recuperado": 40}
+              "confirmacion_horas": 48, "puntos_recuperado": 40,
+              # puntos por cada renovación y nuevo desembolso, y lo que suma a la meta cada cliente recuperado
+              # (los edita Gerencia en su mantenedor: postgres/meta/reglas/parametros_metas.sql)
+              "puntos_renovacion": 15, "puntos_nuevo": 25, "monto_recuperado": 3000}
 # Colaboración (respuesta del buzón de dudas que a un colega le ayudó) y aprendizaje (cursos): solo puntos
 REGLA_DESARROLLO = {"colaboracion": {"puntos_util": 40, "tope_mes": 8, "tope_mismo_colega_mes": 2},
                     "aprendizaje": {"puntos_minicurso": 20, "puntos_curso": 60, "tope_mes": 6}}

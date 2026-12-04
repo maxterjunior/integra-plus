@@ -19,7 +19,7 @@ postgres/
 ├─ kpi/                       ← periodos, indicadores y series por analista; perfilado y ponderación con reglas editables
 ├─ inc/                       ← reglas versionadas, niveles, puntos, recompensas, canje y puntos de desarrollo (regla DESARROLLO)
 ├─ meta/
-│  ├─ reglas/                 ← liquidar (RN-02…RN-11), bonos y normal estándar
+│  ├─ reglas/                 ← liquidar (RN-02…RN-11), bonos, normal estándar y mantenedor de puntos de las metas
 │  ├─ mi_meta/                ← metas del analista, compromiso, simulador "Tu yo del futuro", historial
 │  ├─ ciclos/                 ← revisión de ofertas (RN-01, RN-09), envío, aprobación (RN-10), publicación, liquidación
 │  ├─ compromisos/            ← confirmación de la Ambiciosa (48 h)

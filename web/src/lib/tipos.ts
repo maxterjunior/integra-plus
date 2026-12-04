@@ -73,6 +73,7 @@ export interface Simulacion {
     recuperados: number;
     montoRenovacion: number;
     montoNuevo: number;
+    montoRecuperado: number;
     colaboraciones: number;
     minicursos: number;
     cursos: number;
@@ -84,7 +85,10 @@ export interface Simulacion {
     contadas: { colaboraciones: number; minicursos: number; cursos: number };
     topado: boolean;
   };
-  puntos_detalle: { meta: number; colaboracion: number; aprendizaje: number };
+  /** meta: por cumplir la Segura o la Retadora; gestion: por cada renovación, nuevo y recuperado. */
+  puntos_detalle: { meta: number; gestion: number; colaboracion: number; aprendizaje: number };
+  /** Lo que aporta cada criterio según la regla MI_META vigente (puntos y monto promedio). */
+  criterios: Record<"renovacion" | "nuevo" | "recuperado", { puntos: number; monto: number }>;
   colocado_hoy: number;
   mora_hoy: number;
   colocacion: number;

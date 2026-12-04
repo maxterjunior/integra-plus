@@ -14,7 +14,11 @@ export const NAV_JEFATURA: ItemNav[] = [
   { a: "/equipo/informes", icono: "description", texto: "Informes", fin: false },
   PERFILADO,
 ];
-export const NAV_GERENCIA: ItemNav[] = [{ a: "/gerencia", icono: "speed", texto: "Tablero", fin: true }, PERFILADO];
+export const NAV_GERENCIA: ItemNav[] = [
+  { a: "/gerencia", icono: "speed", texto: "Tablero", fin: true },
+  PERFILADO,
+  { a: "/gerencia/parametros", icono: "tune", texto: "Parámetros", fin: true },
+];
 /** RRHH, Comité y Auditoría solo tienen el perfilado. */
 export const NAV_INSTITUCIONAL: ItemNav[] = [PERFILADO];
 const NAV = NAV_JEFATURA;
