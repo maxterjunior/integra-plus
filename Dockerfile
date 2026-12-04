@@ -1,4 +1,4 @@
-# INTEGRA+ · imagen única: la API (Bun + Elysia) sirve la web compilada y la API bajo /api.
+# INTEGRA 360 · imagen única: la API (Bun + Elysia) sirve la web compilada y la API bajo /api.
 # Al arrancar instala/actualiza las funciones SQL de postgres/ (reejecutable) y luego levanta el servidor.
 
 FROM oven/bun:1.4.4 AS web

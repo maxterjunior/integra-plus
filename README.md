@@ -1,4 +1,4 @@
-# INTEGRA+
+# INTEGRA 360
 
 Demo para el **Cajathon de Caja Trujillo**: una plataforma de metas e incentivos para los analistas de crédito.
 Cada mes el analista tiene dos metas, la Segura (obligatoria) y la Retadora (si se compromete), y sigue su avance. Además
@@ -122,8 +122,8 @@ instala o actualiza las funciones SQL y luego levanta el servidor en el puerto `
 `JWT_SECRET`, `FECHA_DEMO`, `CORS_ORIGIN` y `LLM_*`.
 
 ```bash
-docker build -t integra-plus .
-docker run -p 3000:3000 --env-file api/.env integra-plus
+docker build -t integra-360 .
+docker run -p 3000:3000 --env-file api/.env integra-360
 ```
 
 Dentro del contenedor, `[::1]` no apunta a tu equipo. Ajusta `DATABASE_URL` para que llegue a la base, por

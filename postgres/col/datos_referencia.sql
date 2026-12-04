@@ -100,18 +100,18 @@ INSERT INTO col.documento (codigo, titulo, fuente, tema, texto) VALUES
   'una operación inusual (pagos en efectivo que no calzan con sus ventas, terceros que pagan por él, prepagos grandes sin '
   'explicación) repórtala al oficial de cumplimiento por el canal interno. Está prohibido avisarle al cliente que fue reportado.'),
  ('GUIA-MORA-TEMPRANA', 'Guía: cliente con atraso de 1 a 30 días',
-  'Guía de gestión de cartera INTEGRA+ (demo)', 'GESTION',
+  'Guía de gestión de cartera INTEGRA 360 (demo)', 'GESTION',
   'Llama en los primeros días de atraso: la mayoría de atrasos cortos son olvido o un descalce de caja. Pregunta qué pasó antes de '
   'hablar de montos, acuerda una fecha concreta y confírmala por escrito. Si el atraso pasa de 8 días el cliente ya cae a CPP: '
   'visítalo, revisa el negocio y evalúa si el problema es temporal (reprogramación) o estructural (refinanciación con nueva '
   'evaluación). Registra cada gestión en la visita.'),
  ('GUIA-RENOVACION', 'Guía: renovación responsable de un buen cliente',
-  'Guía de gestión de cartera INTEGRA+ (demo)', 'GESTION',
+  'Guía de gestión de cartera INTEGRA 360 (demo)', 'GESTION',
   'Un cliente con 60 % o más de cuotas pagadas y buen historial es candidato a renovar. Antes de ofrecer más monto revisa su deuda '
   'total en el sistema y actualiza la evaluación si no lo visitas hace más de 90 días. Renueva por la necesidad real del negocio, '
   'no por la meta: una renovación sobredimensionada es la mora de dentro de seis meses.'),
  ('GUIA-RECUPERAR', 'Guía: recuperar a un cliente que se fue',
-  'Guía de gestión de cartera INTEGRA+ (demo)', 'GESTION',
+  'Guía de gestión de cartera INTEGRA 360 (demo)', 'GESTION',
   'Un cliente que canceló con buen historial y no volvió suele haber recibido una oferta de otra entidad. Llámalo para saber cómo '
   'le fue, compara con transparencia la TCEA (no solo la cuota) y ofrécele lo que valoró de la Caja: rapidez, trato y '
   'acompañamiento. No insistas si no tiene una necesidad real de crédito.')

@@ -23,15 +23,13 @@ export const NAV_GERENCIA: ItemNav[] = [
 export const NAV_INSTITUCIONAL: ItemNav[] = [PERFILADO];
 const NAV = NAV_JEFATURA;
 
-/** Integra+ en blanco sobre el guinda, con la cruz dorada. */
+/** Integra 360 en blanco sobre el guinda, con el 360 en rosa suave. */
 function LogoBlanco() {
   return (
     <span className="flex items-center gap-2.5">
-      <span className="inline-flex items-start text-title-lg font-bold tracking-tight text-white">
+      <span className="inline-flex items-baseline text-title-lg font-bold tracking-tight text-white">
         Integra
-        <svg viewBox="0 0 16 16" aria-hidden="true" className="mt-0.5 ml-0.5 size-3.5 shrink-0 text-brand-rose-soft">
-          <path d="M8 2V14M2 8H14" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-        </svg>
+        <span className="ml-1 font-extrabold text-brand-rose-soft">360</span>
       </span>
     </span>
   );

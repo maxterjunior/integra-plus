@@ -24,7 +24,7 @@ export const rutasAuth = new Elysia({ prefix: "/auth", tags: ["Sesión"] })
       const claveOk = await Bun.password.verify(body.password, existe ? r.clave_hash : HASH_RELLENO);
       if (!existe || !claveOk) throw new ErrorApi(401, "CREDENCIALES", "Correo o contraseña incorrectos.");
       const { usuario } = r;
-      if (usuario.roles.length === 0) throw new ErrorApi(403, "SIN_ROL", "Tu usuario no tiene un rol vigente en INTEGRA+.");
+      if (usuario.roles.length === 0) throw new ErrorApi(403, "SIN_ROL", "Tu usuario no tiene un rol vigente en INTEGRA 360.");
       const token = await jwt.sign({ sub: usuario.id });
       return { token, usuario };
     },

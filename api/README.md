@@ -1,6 +1,6 @@
-# INTEGRA+ API
+# INTEGRA 360 API
 
-API de la demo INTEGRA+ (Cajathon, Caja Trujillo) con **Bun + Elysia** sobre la base PostgreSQL `integra`.
+API de la demo INTEGRA 360 (Cajathon, Caja Trujillo) con **Bun + Elysia** sobre la base PostgreSQL `integra`.
 Sigue la plantilla CorAll: la lógica de negocio vive en **funciones PostgreSQL** (`postgres/`) y cada endpoint
 solo autoriza por rol, arma el `req` y llama `proc('esquema.funcion', req)` (`src/db.ts`, sobre `execProcedure`).
 En TypeScript solo quedan las llamadas al LLM (`src/servicios/llm.ts`) y el reparto en días de la ruta de clientes

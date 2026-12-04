@@ -1,4 +1,4 @@
-"""INTEGRA+ · Generador de datos sintéticos calibrados con el boletín SBS (tablas ref.*).
+"""INTEGRA 360 · Generador de datos sintéticos calibrados con el boletín SBS (tablas ref.*).
 
 Qué es real y qué es sintético
   * Real (SBS, Caja Trujillo): oficinas y su cartera, mezcla por tipo de crédito, ticket promedio,
@@ -251,7 +251,7 @@ def construir_org(calib):
         "gerencia": nuevo_usuario("Ana Lucía", "Bazán Torres", ["GERENCIA", "COMITE"]),
         "rrhh": nuevo_usuario("Patricia", "Linares Vega", ["RRHH", "COMITE"]),
         "riesgos": nuevo_usuario("Jorge", "Valdivia Chávez", ["COMITE"]),
-        "admin": nuevo_usuario("Equipo", "INTEGRA Plus", ["ADMIN"]),
+        "admin": nuevo_usuario("Equipo", "INTEGRA 360", ["ADMIN"]),
         "auditor": nuevo_usuario("Elena", "Rojas Campos", ["AUDITOR"]),
     }
     jefes = {}

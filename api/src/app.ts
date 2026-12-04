@@ -27,10 +27,10 @@ export const app = new Elysia({ systemRouter: false, prefix: "/api" })
       path: "/docs",
       documentation: {
         info: {
-          title: "INTEGRA+ API",
+          title: "INTEGRA 360 API",
           version: "0.1.0",
           description:
-            "API de la demo INTEGRA+ (Cajathon, Caja Trujillo). Datos sintéticos calibrados con el boletín SBS. " +
+            "API de la demo INTEGRA 360 (Cajathon, Caja Trujillo). Datos sintéticos calibrados con el boletín SBS. " +
             `Fecha de la demo: ${config.fechaDemo}. Inicia sesión en POST /api/auth/login y usa el token como Bearer.`,
         },
         components: { securitySchemes: { bearer: { type: "http", scheme: "bearer", bearerFormat: "JWT" } } },

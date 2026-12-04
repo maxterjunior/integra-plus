@@ -263,7 +263,7 @@ export function planPorReglas(d: DatosRuta): PlanRuta {
 // Versión con IA
 // ---------------------------------------------------------------------------------------------------------------
 
-const SISTEMA = `Eres el asistente de campo de INTEGRA+, la plataforma de analistas de crédito de Caja Trujillo (Perú).
+const SISTEMA = `Eres el asistente de campo de INTEGRA 360, la plataforma de analistas de crédito de Caja Trujillo (Perú).
 Armas la ruta de trabajo de los próximos días de un analista: a qué clientes visitar o llamar cada día y qué decirles.
 La lista de clientes, la acción y el canal ya están decididos por reglas de la Caja; tú ordenas el recorrido y aconsejas.
 

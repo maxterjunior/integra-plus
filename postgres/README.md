@@ -1,4 +1,4 @@
-# `postgres/` — Base de datos de INTEGRA+
+# `postgres/` — Base de datos de INTEGRA 360
 
 PostgreSQL 18, organizada **por esquema** siguiendo la plantilla
 [CorAll code-app-base](https://github.com/CorAll-Software/code-app-base): la lógica de negocio vive en
@@ -119,7 +119,7 @@ y `HINT = 'CODIGO|status'`. `execProcedure` lo traduce a `{ error, codigo, statu
 ## Diferencias con la plantilla
 
 La plantilla también fija convenciones de tabla (columnas `status`/`user_cr`/`token_cr`/`date_cr`…,
-fechas epoch `BIGINT`, auditoría por trigger genérico en `auditoria.log`). El esquema de INTEGRA+
+fechas epoch `BIGINT`, auditoría por trigger genérico en `auditoria.log`). El esquema de INTEGRA 360
 (`tables.sql`) es anterior y conserva su modelo: `aud.bitacora` y `meta.aprobacion` como bitácoras
 append-only y fechas `date`/`timestamptz`. Adoptar esas convenciones implica remodelar las tablas y el
 generador sintético.

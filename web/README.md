@@ -1,4 +1,4 @@
-# INTEGRA+ Web
+# INTEGRA 360 Web
 
 App móvil (PWA en el navegador) del analista, más las vistas de jefatura, gerencia y perfilado, en
 **React 19 + Vite + Tailwind v4** con componentes de **baby-ui**. Las pantallas se adaptan a tablet y escritorio.

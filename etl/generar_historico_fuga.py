@@ -1,4 +1,4 @@
-"""INTEGRA+ · Población histórica SINTÉTICA para entrenar el modelo de riesgo de fuga.
+"""INTEGRA 360 · Población histórica SINTÉTICA para entrenar el modelo de riesgo de fuga.
 
 Por qué existe
   En los datos de la demo (50 analistas, 35 meses) nadie se va, y aunque simuláramos salidas serían ~30:

@@ -1,5 +1,5 @@
 -- =====================================================================
--- INTEGRA+ · Migración: colaboración, aprendizaje y aporte a la Caja (2026-12)
+-- INTEGRA 360 · Migración: colaboración, aprendizaje y aporte a la Caja (2026-12)
 -- Para bases creadas con una versión anterior de tables.sql. Es reejecutable y no necesita recargar datos.
 --
 --   psql "$DATABASE_URL" -f postgres/migracion_colaboracion.sql

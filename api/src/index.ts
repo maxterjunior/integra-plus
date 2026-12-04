@@ -8,6 +8,6 @@ const servidor = config.staticDir ? new Elysia({ systemRouter: false }).use(app)
 
 servidor.listen({ port: config.port, hostname: "0.0.0.0" });
 console.log(
-  `INTEGRA+ en http://localhost:${config.port}${config.staticDir ? " (web + /api)" : "/api"}  ·  ` +
+  `INTEGRA 360 en http://localhost:${config.port}${config.staticDir ? " (web + /api)" : "/api"}  ·  ` +
     `docs: http://localhost:${config.port}/api/docs  ·  hoy = ${config.fechaDemo}`,
 );

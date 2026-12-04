@@ -260,7 +260,7 @@ export function InformeEquipo() {
             <Panel>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-title-lg text-on-surface">Indicadores de entrada</h2>
-                <span className="rounded-[10px] bg-success-container px-2.5 py-1 text-label text-on-success-container">Fuente: core e Integra+</span>
+                <span className="rounded-[10px] bg-success-container px-2.5 py-1 text-label text-on-success-container">Fuente: core e Integra 360</span>
               </div>
               <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
                 <table className="w-full min-w-[420px] border-collapse text-body">

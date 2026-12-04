@@ -57,7 +57,7 @@ const CRITERIO: Record<ExpertoDuda["criterio"], string> = {
   PAGO_PUNTUAL: "colocó créditos a clientes parecidos que pagaron puntual",
 };
 
-const SISTEMA = `Eres el asistente del buzón de dudas de INTEGRA+, la plataforma de los analistas de crédito de Caja Trujillo (Perú).
+const SISTEMA = `Eres el asistente del buzón de dudas de INTEGRA 360, la plataforma de los analistas de crédito de Caja Trujillo (Perú).
 Respondes a un analista que tiene una duda sobre normativa o sobre cómo abordar a un cliente.
 
 Reglas obligatorias:

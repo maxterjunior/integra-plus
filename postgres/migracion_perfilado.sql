@@ -1,5 +1,5 @@
 -- =====================================================================
--- INTEGRA+ · Migración: perfilado y ponderación del analista (2026-12)
+-- INTEGRA 360 · Migración: perfilado y ponderación del analista (2026-12)
 -- Para bases creadas con una versión anterior de tables.sql. Es reejecutable.
 -- Después de aplicarla hay que recargar los datos (python etl/generar_sintetico.py)
 -- y reinstalar las funciones (bun run db:funciones).

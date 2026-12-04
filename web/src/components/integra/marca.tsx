@@ -30,15 +30,12 @@ export function Destello({ className }: { className?: string }) {
   );
 }
 
-function Mas({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" className={cn("shrink-0 text-gold", className)}>
-      <path d="M8 2V14M2 8H14" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    </svg>
-  );
+/** "360" dorado que acompaña a "Integra" en el logotipo. */
+function TresSesenta({ className }: { className?: string }) {
+  return <span className={cn("shrink-0 font-extrabold not-italic tracking-tight text-gold", className)}>360</span>;
 }
 
-/** Logotipo Caja Trujillo | Integra+ */
+/** Logotipo Caja Trujillo | Integra 360 */
 export function Marca({ grande = false }: { grande?: boolean }) {
   return (
     <div className={cn("flex items-center", grande ? "gap-3" : "gap-2")}>
@@ -60,7 +57,7 @@ export function Marca({ grande = false }: { grande?: boolean }) {
       <span aria-hidden="true" className={cn("w-px bg-outline-variant", grande ? "h-7" : "mx-1 h-6")} />
       <div className="flex items-center">
         <span className={cn("font-bold italic tracking-tight text-brand-red", grande ? "text-headline" : "text-title-lg")}>Integra</span>
-        <Mas className={grande ? "-mt-3 ml-0.5 size-4" : "-mt-2.5 ml-0.5 size-3.5"} />
+        <TresSesenta className={cn("ml-1", grande ? "text-headline" : "text-title-lg")} />
       </div>
     </div>
   );
@@ -68,9 +65,9 @@ export function Marca({ grande = false }: { grande?: boolean }) {
 
 export function TituloIntegra({ children }: { children: ReactNode }) {
   return (
-    <span className="relative inline-flex items-center">
+    <span className="relative inline-flex items-baseline">
       {children}
-      <Mas className="-mt-3 ml-0.5 size-3.5" />
+      <TresSesenta className="ml-1.5" />
     </span>
   );
 }

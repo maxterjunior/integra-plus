@@ -40,7 +40,7 @@ def bajar(y, m, c, s):
 
 if __name__ == "__main__":
     s = requests.Session()
-    s.headers["User-Agent"] = "Mozilla/5.0 (integra-plus hackathon ETL)"
+    s.headers["User-Agent"] = "Mozilla/5.0 (integra-360 hackathon ETL)"
     trabajos = [(y, m, c) for y, m in periodos(202412, 202611) for c in CUADROS_SERIE]
     # Eventos análogos: Niño Costero 2017 y COVID-19 2020 (más 2023 Yaku)
     for a, b in [(201607, 201712), (201907, 202106), (202301, 202312)]:

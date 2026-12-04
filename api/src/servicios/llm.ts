@@ -73,7 +73,7 @@ function filas(tabla: TablaEntrada) {
     .join("\n");
 }
 
-const SISTEMA = `Eres el redactor de INTEGRA+, la plataforma de desarrollo de analistas de crédito de Caja Trujillo (Perú).
+const SISTEMA = `Eres el redactor de INTEGRA 360, la plataforma de desarrollo de analistas de crédito de Caja Trujillo (Perú).
 Escribes el informe mensual que un analista leerá sobre su propio desempeño. Tu jefatura lo revisará antes de publicarlo.
 
 Reglas obligatorias:

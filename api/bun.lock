@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "integra-plus-api",
+      "name": "integra-360-api",
       "dependencies": {
         "@elysiajs/cors": "1.4.3",
         "@elysiajs/jwt": "1.4.2",

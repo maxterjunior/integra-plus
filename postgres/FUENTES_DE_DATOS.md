@@ -1,4 +1,4 @@
-# INTEGRA+ · Datos: qué es real y qué es sintético
+# INTEGRA 360 · Datos: qué es real y qué es sintético
 
 Los datos por **analista, cliente y crédito** de Caja Trujillo no son públicos (secreto bancario, Ley 29733).
 La demo usa **datos sintéticos calibrados con el boletín estadístico real de la SBS** (Cajas Municipales).

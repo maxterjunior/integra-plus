@@ -64,7 +64,7 @@ function SinVista() {
   return (
     <Pantalla nav={false}>
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-page text-center">
-        <p className="text-body text-on-surface-variant">Tu rol todavía no tiene una vista en Integra+.</p>
+        <p className="text-body text-on-surface-variant">Tu rol todavía no tiene una vista en Integra 360.</p>
         <button type="button" onClick={salir} className="rounded-full bg-primary px-5 py-2.5 text-label-lg text-white">
           Cerrar sesión
         </button>

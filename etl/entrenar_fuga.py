@@ -1,4 +1,4 @@
-"""INTEGRA+ · Modelo de riesgo de fuga: entrena, valida y puntúa a los analistas reales.
+"""INTEGRA 360 · Modelo de riesgo de fuga: entrena, valida y puntúa a los analistas reales.
 
   1. Lee la población histórica sintética (ret.hist_analista_mes, etl/generar_historico_fuga.py).
   2. Validación temporal: entrena hasta sep-2022, ajusta iteraciones con ene–sep 2023 y prueba con 2024.

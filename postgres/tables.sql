@@ -1,5 +1,5 @@
 -- =====================================================================
--- INTEGRA+  ·  Esquema PostgreSQL (R1 + preparado para R2)
+-- INTEGRA 360  ·  Esquema PostgreSQL (R1 + preparado para R2)
 -- Fuente: INTEGRA_Propuesta_Integral_v3.docx (secc. 6 "Modelo de datos" y Anexo C)
 -- Convenciones:
 --   * Todo hecho de negocio lleva fecha_evento, fecha_proceso, fuente y lote_id.

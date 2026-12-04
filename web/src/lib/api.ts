@@ -1,4 +1,4 @@
-/** Cliente de la API INTEGRA+ (siempre bajo /api). En desarrollo Vite lo redirige a http://localhost:3000. */
+/** Cliente de la API INTEGRA 360 (siempre bajo /api). En desarrollo Vite lo redirige a http://localhost:3000. */
 
 const BASE = import.meta.env.VITE_API_URL ?? "/api";
 const CLAVE_TOKEN = "integra.token";
