@@ -8,34 +8,73 @@ PostgreSQL 18, organizada **por esquema** siguiendo la plantilla
 
 ```
 postgres/
-├─ tables.sql                 ← DDL de toda la base (10 esquemas, restricciones, triggers append-only)
+├─ tables.sql                 ← DDL de toda la base (11 esquemas, restricciones, triggers append-only)
+├─ migracion_perfilado.sql    ← lleva una base anterior al perfilado (luego recargar datos)
+├─ migracion_ruta_ia.sql      ← agrega meta.ruta_plan_ia (no hace falta recargar datos)
 ├─ FUENTES_DE_DATOS.md        ← qué datos son reales (SBS) y cuáles sintéticos
 │
 ├─ aud/                       ← fallar() (errores de negocio) y registrar_bitacora()
-├─ org/                       ← alcance por rol, sesión, agencias y analistas
-├─ kpi/                       ← periodos, indicadores y series por analista
-├─ inc/                       ← reglas versionadas, niveles, puntos, recompensas y canje
+├─ org/                       ← alcance por rol (alcance.sql) y, por carpeta, agencias, analistas y usuarios (login y sesión)
+├─ kpi/                       ← periodos, indicadores y series por analista; perfilado y ponderación con reglas editables
+├─ inc/                       ← reglas versionadas, niveles, puntos, recompensas, canje e historial de canjes
 ├─ meta/
 │  ├─ reglas/                 ← liquidar (RN-02…RN-11), bonos y normal estándar
 │  ├─ mi_meta/                ← metas del analista, compromiso, simulador "Tu yo del futuro", historial
 │  ├─ ciclos/                 ← revisión de ofertas (RN-01, RN-09), envío, aprobación (RN-10), publicación, liquidación
 │  ├─ compromisos/            ← confirmación de la Ambiciosa (48 h)
-│  └─ aprobaciones/           ← registro inmutable de decisiones
+│  ├─ aprobaciones/           ← registro inmutable de decisiones
+│  ├─ gerencia/               ← tablero gerencial con el avance de todas las agencias
+│  └─ ruta/                   ← clientes sugeridos de Mi Ruta y plan con IA guardado por analista y día
 ├─ mis/                       ← misiones: evidencias y validación
 ├─ coy/                       ← Modo Coyuntura: validar, activar (ajusta metas), descartar
-└─ inf/                       ← informes: verificador de cifras, versiones (humana o LLM), aprobación
+├─ inf/                       ← informes: verificador de cifras, versiones (humana o LLM), aprobación
+└─ ret/                       ← retención: variables del modelo de fuga, costo de perder al analista, priorización y fondo
 ```
+
+### Esquemas
+
+| Esquema | Contenido |
+|---|---|
+| `org` | agencias, zonas, usuarios y roles, analistas (trayectoria, ausencias), competencia por zona y grupos comparables |
+| `core` | cartera sintética: clientes, créditos, cuotas, pagos, saldos, expedientes, visitas, encuestas |
+| `kpi` | periodos, definición de indicadores y valores mensuales por analista |
+| `inc` | reglas versionadas (`regla_version`), presupuesto, libro de puntos, niveles, recompensas, canjes y reconocimientos |
+| `meta` | ciclos, ofertas y sus factores, compromisos, aprobaciones, avance diario, liquidaciones, simulaciones y plan de ruta con IA |
+| `mis` | tipos de misión, asignaciones, evidencias y validaciones |
+| `coy` | señales externas, eventos análogos, factores de shock SBS, eventos y clientes priorizados |
+| `inf` | informes, versiones y cifras de la tabla `[Tn]` |
+| `aud` | bitácora, lotes de carga y rechazos |
+| `ref` | boletín estadístico SBS (solo lectura, lo carga `etl/parse_sbs.py`) |
+| `ret` | población histórica sintética, versiones del modelo, riesgo de fuga y parámetros de retención |
+
+`aud.bitacora`, `meta.aprobacion` y `core.pago` son append-only: un trigger (`aud.bloquear_cambios`) rechaza
+cualquier `UPDATE` o `DELETE`.
 
 ## Instalación
 
 ```bash
 podman exec -i integra-pg psql -U integra -d integra < postgres/tables.sql   # una vez, base vacía
 python etl/parse_sbs.py && python etl/generar_sintetico.py                     # datos
+python etl/generar_historico_fuga.py && python etl/entrenar_fuga.py           # riesgo de fuga (esquema ret)
 cd api && bun run db:funciones                                                 # funciones (reejecutable)
 ```
 
 `db:funciones` aplica todos los `.sql` de las subcarpetas en una sola transacción (`CREATE OR REPLACE`),
-con `check_function_bodies` apagado para que el orden de los archivos no importe.
+con `check_function_bodies` apagado para que el orden de los archivos no importe. No toca tablas ni datos.
+La imagen de producción lo ejecuta en cada arranque.
+
+### Migraciones
+
+Los `.sql` de la raíz de `postgres/` (`tables.sql` y `migracion_*.sql`) no los aplica `db:funciones`: cambian
+tablas y se corren a mano, una vez. Ambas migraciones se pueden volver a ejecutar sin problema.
+
+```bash
+psql "$DATABASE_URL" -f postgres/migracion_perfilado.sql   # luego: python etl/generar_sintetico.py y bun run db:funciones
+psql "$DATABASE_URL" -f postgres/migracion_ruta_ia.sql     # no necesita recargar datos
+```
+
+Mientras no se aplique `migracion_ruta_ia.sql`, la API sigue funcionando y guarda el plan de Mi Ruta con IA solo
+en memoria.
 
 ## Funciones (patrón de la plantilla)
 
@@ -59,10 +98,14 @@ y `HINT = 'CODIGO|status'`. `execProcedure` lo traduce a `{ error, codigo, statu
 
 | Código | Status | Cuándo |
 |---|---|---|
-| `NO_ENCONTRADO` | 404 | el registro no existe |
+| `VALIDACION` | 400 | dato de entrada inválido |
 | `PROHIBIDO` | 403 | fuera del alcance del usuario |
-| `RN-01`, `RN-06`, `RN-09`, `MOTIVO_REQUERIDO` | 422 | regla de negocio incumplida |
+| `NO_ENCONTRADO`, `SIN_DATOS` | 404 | el registro no existe o el periodo no tiene datos |
+| `RN-01`, `RN-06`, `RN-09`, `MOTIVO_REQUERIDO`, `MONTO_REQUERIDO`, `ORDEN_METAS` | 422 | regla de negocio incumplida |
+| `PUNTOS_INSUFICIENTES`, `NIVEL_INSUFICIENTE` | 422 | el canje no procede |
+| `PARAMETROS_INVALIDOS` | 422 | parámetros del perfilado fuera de rango |
 | `OFERTAS_PENDIENTES`, `PRESUPUESTO_INSUFICIENTE`, `VERIFICACION_FALLIDA`, `EVIDENCIA_DUPLICADA` | 409 | conflicto de estado |
+| `ESTADO_INVALIDO`, `YA_DECIDIDO`, `YA_COMPROMETIDO`, `YA_EXISTE`, `CICLO_NO_EDITABLE`, `MISION_CERRADA`, `SIN_STOCK`… | 409 | la acción no corresponde al estado actual |
 
 `meta.decidir_compromiso` devuelve `{ error }` dentro del JSON cuando el compromiso venció: así el cambio a
 `VENCIDO` queda grabado (un `RAISE` lo revertiría). La API lo convierte en 409.
